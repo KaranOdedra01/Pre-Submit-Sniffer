@@ -1,0 +1,61 @@
+import { copyFileSync, mkdirSync, readFileSync } from "node:fs";
+import { dirname, resolve } from "node:path";
+import { fileURLToPath } from "node:url";
+import tailwindcss from "@tailwindcss/vite";
+import react from "@vitejs/plugin-react";
+import { defineConfig, type Plugin } from "vite";
+
+const rootDir = dirname(fileURLToPath(import.meta.url));
+const extensionDir = resolve(rootDir, "extension");
+const distDir = resolve(rootDir, "dist");
+
+function copyManifestPlugin(): Plugin {
+  return {
+    name: "copy-extension-manifest",
+    writeBundle() {
+      const manifestSrc = resolve(extensionDir, "manifest.json");
+      const manifestDest = resolve(distDir, "manifest.json");
+      const parsed: unknown = JSON.parse(readFileSync(manifestSrc, "utf8"));
+
+      if (
+        typeof parsed !== "object" ||
+        parsed === null ||
+        !("manifest_version" in parsed) ||
+        parsed.manifest_version !== 3
+      ) {
+        throw new Error("Invalid Manifest V3 file at extension/manifest.json");
+      }
+
+      mkdirSync(distDir, { recursive: true });
+      copyFileSync(manifestSrc, manifestDest);
+    },
+  };
+}
+
+export default defineConfig({
+  root: extensionDir,
+  base: "./",
+  plugins: [react(), tailwindcss(), copyManifestPlugin()],
+  build: {
+    outDir: distDir,
+    emptyOutDir: true,
+    sourcemap: false,
+    rollupOptions: {
+      input: {
+        popup: resolve(extensionDir, "popup.html"),
+        "service-worker": resolve(
+          extensionDir,
+          "src/background/service-worker.ts",
+        ),
+      },
+      output: {
+        entryFileNames: (chunkInfo) =>
+          chunkInfo.name === "service-worker"
+            ? "service-worker.js"
+            : "assets/[name]-[hash].js",
+        chunkFileNames: "assets/[name]-[hash].js",
+        assetFileNames: "assets/[name]-[hash][extname]",
+      },
+    },
+  },
+});

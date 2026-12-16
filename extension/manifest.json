@@ -1,0 +1,15 @@
+{
+  "manifest_version": 3,
+  "name": "Pre-Submit Sniffer",
+  "version": "0.1.0",
+  "description": "Local-first privacy tool foundation to investigate sensitive form data access and pre-submit transmissions.",
+  "action": {
+    "default_title": "Pre-Submit Sniffer",
+    "default_popup": "popup.html"
+  },
+  "background": {
+    "service_worker": "service-worker.js",
+    "type": "module"
+  },
+  "permissions": []
+}
