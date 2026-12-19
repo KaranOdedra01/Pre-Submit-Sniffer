@@ -1,0 +1,541 @@
+import { createSyntheticFieldId } from "../security/redaction.js";
+import { getChromeRuntime } from "../shared/chrome-runtime.js";
+import type {
+  ContentFieldInteraction,
+  FieldControlKind,
+  FieldInteractionType,
+  FieldSensitivityHint,
+  SupportedFieldType,
+} from "../shared/types.js";
+import {
+  isExtensionToContentMessage,
+  isMonitoringRuntimeResponse,
+} from "../shared/validation.js";
+import { createDomObserver } from "./dom-observer.js";
+import {
+  ContentMessageBridge,
+  type MessageBridgeDiagnostics,
+  type MessageBridgeTransport,
+  type PageHideFlushResult,
+} from "./message-bridge.js";
+
+const ACTIVE_MONITOR_SYMBOL = Symbol.for("pss.fieldMonitorActive.v1");
+
+const IGNORED_INPUT_TYPES: ReadonlySet<string> = new Set([
+  "hidden",
+  "button",
+  "submit",
+  "reset",
+  "image",
+]);
+
+const SUPPORTED_INPUT_TYPES: ReadonlySet<SupportedFieldType> = new Set([
+  "text",
+  "password",
+  "email",
+  "tel",
+  "number",
+  "search",
+  "url",
+  "date",
+  "datetime-local",
+  "month",
+  "week",
+  "time",
+  "checkbox",
+  "radio",
+  "file",
+]);
+
+const AUTOCOMPLETE_HINT_MAP: ReadonlyMap<string, FieldSensitivityHint> =
+  new Map([
+    ["current-password", "password"],
+    ["new-password", "password"],
+    ["one-time-code", "password"],
+    ["email", "email"],
+    ["tel", "tel"],
+    ["tel-national", "tel"],
+    ["tel-country-code", "tel"],
+    ["tel-area-code", "tel"],
+    ["tel-local", "tel"],
+    ["tel-extension", "tel"],
+    ["cc-number", "card_like"],
+    ["cc-exp", "card_like"],
+    ["cc-exp-month", "card_like"],
+    ["cc-exp-year", "card_like"],
+    ["cc-csc", "card_like"],
+    ["cc-name", "card_like"],
+    ["name", "text_or_other"],
+    ["given-name", "text_or_other"],
+    ["family-name", "text_or_other"],
+    ["username", "text_or_other"],
+    ["street-address", "text_or_other"],
+    ["postal-code", "text_or_other"],
+    ["country", "text_or_other"],
+  ]);
+
+const AUTOCOMPLETE_IGNORED_PREFIXES: ReadonlySet<string> = new Set([
+  "shipping",
+  "billing",
+]);
+
+interface ClassifiedControl {
+  readonly element: Element;
+  readonly controlKind: FieldControlKind;
+  readonly fieldType: SupportedFieldType;
+  readonly sensitivityHint: FieldSensitivityHint;
+}
+
+export interface FieldMonitorHandle {
+  teardown(): void;
+  flushOnPageHide(): Promise<PageHideFlushResult>;
+  getDiagnostics(): MessageBridgeDiagnostics;
+}
+
+export interface InitFieldMonitorOptions {
+  readonly documentRef?: Document;
+  readonly windowRef?: Window;
+  readonly transport?: MessageBridgeTransport;
+  readonly now?: () => number;
+  readonly createId?: () => string;
+}
+
+function createEventId(): string {
+  if (
+    typeof globalThis.crypto !== "undefined" &&
+    typeof globalThis.crypto.randomUUID === "function"
+  ) {
+    return globalThis.crypto.randomUUID();
+  }
+  const rand = Math.random().toString(36).slice(2, 12);
+  return `evt_${String(Date.now())}_${rand}`;
+}
+
+/**
+ * Inspects the element's autocomplete attribute transiently in memory against
+ * an explicit allowlist of recognized tokens, returning only a predefined
+ * FieldSensitivityHint. Raw autocomplete strings are never retained or emitted.
+ */
+function classifyAutocompleteHint(
+  element: Element,
+): FieldSensitivityHint | null {
+  const rawAutocomplete = element.getAttribute("autocomplete");
+  if (rawAutocomplete === null) {
+    return null;
+  }
+
+  const tokens = rawAutocomplete.trim().toLowerCase().split(/\s+/);
+  let candidateToken: string | undefined;
+
+  for (const token of tokens) {
+    if (
+      token.length === 0 ||
+      AUTOCOMPLETE_IGNORED_PREFIXES.has(token) ||
+      token.startsWith("section-")
+    ) {
+      continue;
+    }
+    candidateToken = token;
+  }
+
+  if (candidateToken === undefined) {
+    return "unknown";
+  }
+
+  return AUTOCOMPLETE_HINT_MAP.get(candidateToken) ?? "unknown";
+}
+
+function resolveContentEditableHost(start: Element): Element | null {
+  let current: Element | null = start;
+  while (current !== null) {
+    const attr = current.getAttribute("contenteditable");
+    if (attr !== null) {
+      const normalized = attr.trim().toLowerCase();
+      if (normalized === "false") {
+        return null;
+      }
+      if (
+        normalized === "" ||
+        normalized === "true" ||
+        normalized === "plaintext-only"
+      ) {
+        return current;
+      }
+    }
+    current = current.parentElement;
+  }
+  return null;
+}
+
+function classifyControlElement(start: Element): ClassifiedControl | null {
+  const tag = start.tagName.toUpperCase();
+
+  if (tag === "INPUT") {
+    const rawType = (start.getAttribute("type") ?? "text").trim().toLowerCase();
+    const effectiveType = rawType.length === 0 ? "text" : rawType;
+    if (IGNORED_INPUT_TYPES.has(effectiveType)) {
+      return null;
+    }
+
+    const fieldType: SupportedFieldType = SUPPORTED_INPUT_TYPES.has(
+      effectiveType as SupportedFieldType,
+    )
+      ? (effectiveType as SupportedFieldType)
+      : "other";
+
+    let sensitivityHint: FieldSensitivityHint;
+    if (fieldType === "password") {
+      sensitivityHint = "password";
+    } else {
+      const acHint = classifyAutocompleteHint(start);
+      if (acHint !== null && acHint !== "unknown") {
+        sensitivityHint = acHint;
+      } else if (fieldType === "email") {
+        sensitivityHint = "email";
+      } else if (fieldType === "tel") {
+        sensitivityHint = "tel";
+      } else {
+        sensitivityHint = "unknown";
+      }
+    }
+
+    return {
+      element: start,
+      controlKind: "input",
+      fieldType,
+      sensitivityHint,
+    };
+  }
+
+  if (tag === "TEXTAREA") {
+    return {
+      element: start,
+      controlKind: "textarea",
+      fieldType: "textarea",
+      sensitivityHint: classifyAutocompleteHint(start) ?? "unknown",
+    };
+  }
+
+  if (tag === "SELECT") {
+    return {
+      element: start,
+      controlKind: "select",
+      fieldType: start.hasAttribute("multiple")
+        ? "select-multiple"
+        : "select-one",
+      sensitivityHint: classifyAutocompleteHint(start) ?? "unknown",
+    };
+  }
+
+  const editableHost = resolveContentEditableHost(start);
+  if (editableHost !== null) {
+    return {
+      element: editableHost,
+      controlKind: "contenteditable",
+      fieldType: "contenteditable",
+      sensitivityHint: "unknown",
+    };
+  }
+
+  return null;
+}
+
+function mapDomEventToInteractionType(
+  domEventType: string,
+): FieldInteractionType | null {
+  switch (domEventType) {
+    case "focusin":
+      return "focus";
+    case "focusout":
+      return "blur";
+    case "input":
+      return "input";
+    case "change":
+      return "change";
+    case "submit":
+      return "submit";
+    default:
+      return null;
+  }
+}
+
+function isNodeShadowRoot(node: Node): boolean {
+  return typeof ShadowRoot !== "undefined" && node instanceof ShadowRoot;
+}
+
+export function initFieldMonitor(
+  options: InitFieldMonitorOptions = {},
+): FieldMonitorHandle {
+  const globalScope = globalThis as Record<symbol, unknown>;
+  const existing = globalScope[ACTIVE_MONITOR_SYMBOL] as
+    | FieldMonitorHandle
+    | undefined;
+  if (existing !== undefined) {
+    return existing;
+  }
+
+  const doc = options.documentRef ?? document;
+  const win = options.windowRef ?? window;
+  const now = options.now ?? Date.now;
+  const createId = options.createId ?? createEventId;
+  const runtime = getChromeRuntime();
+
+  const transport: MessageBridgeTransport = options.transport ?? {
+    sendMessage: (message: unknown) => {
+      if (!runtime) {
+        return Promise.reject(
+          new Error("Extension context invalidated."),
+        );
+      }
+      return runtime.sendMessage(message);
+    },
+    now,
+    createId,
+  };
+
+  let tornDown = false;
+  let nextFieldIndex = 1;
+  let nextSequence = 1;
+  const fieldIds = new WeakMap<Element, string>();
+  const handledEvents = new WeakSet<Event>();
+  const attachedRoots: Array<Document | ShadowRoot> = [];
+
+  const getOrAssignFieldId = (element: Element): string => {
+    const existingId = fieldIds.get(element);
+    if (existingId !== undefined) {
+      return existingId;
+    }
+    const assigned = createSyntheticFieldId(nextFieldIndex);
+    nextFieldIndex += 1;
+    fieldIds.set(element, assigned);
+    return assigned;
+  };
+
+  let removeRuntimeListener: (() => void) | null = null;
+  let domObserver: ReturnType<typeof createDomObserver> | null = null;
+
+  const teardown = (): void => {
+    if (tornDown) {
+      return;
+    }
+    tornDown = true;
+
+    for (const root of attachedRoots) {
+      root.removeEventListener("focusin", handleCaptureEvent, true);
+      root.removeEventListener("focusout", handleCaptureEvent, true);
+      root.removeEventListener("input", handleCaptureEvent, true);
+      root.removeEventListener("change", handleCaptureEvent, true);
+      root.removeEventListener("submit", handleCaptureEvent, true);
+    }
+    attachedRoots.length = 0;
+
+    win.removeEventListener("pagehide", onPageHide);
+    domObserver?.disconnectAll();
+    removeRuntimeListener?.();
+    bridge.stop();
+
+    if (globalScope[ACTIVE_MONITOR_SYMBOL] === handle) {
+      Reflect.deleteProperty(globalScope, ACTIVE_MONITOR_SYMBOL);
+    }
+  };
+
+  const bridge = new ContentMessageBridge(transport, teardown);
+
+  const handleCaptureEvent = (event: Event): void => {
+    if (tornDown || handledEvents.has(event)) {
+      return;
+    }
+    handledEvents.add(event);
+
+    const interactionType = mapDomEventToInteractionType(event.type);
+    if (interactionType === null) {
+      return;
+    }
+
+    const path =
+      typeof event.composedPath === "function"
+        ? event.composedPath()
+        : event.target
+          ? [event.target]
+          : [];
+
+    // Discover open ShadowRoots along composedPath() without prototype patching.
+    // Composed events (focusin, focusout, input) reveal post-load open ShadowRoots
+    // on first interaction so subsequent non-composed events (change, submit) are
+    // also observed; pre-focus non-composed events and closed Shadow DOM remain unobserved.
+    for (const entry of path) {
+      if (entry instanceof Element && entry.shadowRoot !== null) {
+        domObserver?.observeOpenShadowRoot(entry);
+      }
+    }
+
+    const rawTarget = path[0] ?? event.target;
+    let targetElement: Element | null = null;
+    if (rawTarget instanceof Element) {
+      targetElement = rawTarget;
+    } else if (rawTarget instanceof Node) {
+      targetElement = rawTarget.parentElement;
+    }
+
+    if (targetElement === null) {
+      return;
+    }
+
+    if (interactionType === "submit") {
+      let formElement: Element | null = null;
+      if (targetElement.tagName.toUpperCase() === "FORM") {
+        formElement = targetElement;
+      } else {
+        for (const entry of path) {
+          if (entry instanceof Element && entry.tagName.toUpperCase() === "FORM") {
+            formElement = entry;
+            break;
+          }
+        }
+      }
+
+      if (formElement === null) {
+        return;
+      }
+
+      const interaction: ContentFieldInteraction = {
+        eventId: createId(),
+        fieldId: getOrAssignFieldId(formElement),
+        controlKind: "form",
+        fieldType: "form",
+        sensitivityHint: "unknown",
+        eventType: "submit",
+        inShadowDom: isNodeShadowRoot(formElement.getRootNode()),
+        timestamp: now(),
+        sequence: nextSequence,
+      };
+      nextSequence += 1;
+      bridge.enqueueInteraction(interaction);
+      return;
+    }
+
+    const classified = classifyControlElement(targetElement);
+    if (classified === null) {
+      return;
+    }
+
+    const interaction: ContentFieldInteraction = {
+      eventId: createId(),
+      fieldId: getOrAssignFieldId(classified.element),
+      controlKind: classified.controlKind,
+      fieldType: classified.fieldType,
+      sensitivityHint: classified.sensitivityHint,
+      eventType: interactionType,
+      inShadowDom: isNodeShadowRoot(classified.element.getRootNode()),
+      timestamp: now(),
+      sequence: nextSequence,
+    };
+    nextSequence += 1;
+    bridge.enqueueInteraction(interaction);
+  };
+
+  const attachRootListeners = (root: Document | ShadowRoot): void => {
+    attachedRoots.push(root);
+    root.addEventListener("focusin", handleCaptureEvent, true);
+    root.addEventListener("focusout", handleCaptureEvent, true);
+    root.addEventListener("input", handleCaptureEvent, true);
+    root.addEventListener("change", handleCaptureEvent, true);
+    root.addEventListener("submit", handleCaptureEvent, true);
+  };
+
+  const activeDomObserver = createDomObserver(attachRootListeners);
+  domObserver = activeDomObserver;
+  activeDomObserver.observeDocument(doc);
+
+  const onPageHide = (): void => {
+    if (tornDown) {
+      return;
+    }
+    for (const root of attachedRoots) {
+      root.removeEventListener("focusin", handleCaptureEvent, true);
+      root.removeEventListener("focusout", handleCaptureEvent, true);
+      root.removeEventListener("input", handleCaptureEvent, true);
+      root.removeEventListener("change", handleCaptureEvent, true);
+      root.removeEventListener("submit", handleCaptureEvent, true);
+    }
+    activeDomObserver.disconnectAll();
+    void bridge.flushOnPageHide().finally(() => {
+      teardown();
+    });
+  };
+
+  win.addEventListener("pagehide", onPageHide);
+
+  const handle: FieldMonitorHandle = {
+    teardown,
+    flushOnPageHide: async () => {
+      for (const root of attachedRoots) {
+        root.removeEventListener("focusin", handleCaptureEvent, true);
+        root.removeEventListener("focusout", handleCaptureEvent, true);
+        root.removeEventListener("input", handleCaptureEvent, true);
+        root.removeEventListener("change", handleCaptureEvent, true);
+        root.removeEventListener("submit", handleCaptureEvent, true);
+      }
+      activeDomObserver.disconnectAll();
+      const result = await bridge.flushOnPageHide();
+      teardown();
+      return result;
+    },
+    getDiagnostics: () => bridge.getDiagnostics(),
+  };
+
+  globalScope[ACTIVE_MONITOR_SYMBOL] = handle;
+
+  if (runtime) {
+    const onRuntimeMessage = (
+      message: unknown,
+      sender: chrome.runtime.MessageSender,
+      sendResponse: (response?: unknown) => void,
+    ): boolean => {
+      if (
+        sender.id === runtime.id &&
+        sender.tab === undefined &&
+        isExtensionToContentMessage(message)
+      ) {
+        teardown();
+        sendResponse({ ok: true });
+      }
+      return false;
+    };
+
+    runtime.onMessage.addListener(onRuntimeMessage);
+    removeRuntimeListener = () => {
+      runtime.onMessage.removeListener(onRuntimeMessage);
+    };
+
+    const isMonitorTornDown = (): boolean => tornDown;
+
+    void (async () => {
+      try {
+        const response = await transport.sendMessage({
+          type: "FIELD_MONITOR_READY",
+        });
+        if (isMonitorTornDown()) {
+          return;
+        }
+        if (
+          !isMonitoringRuntimeResponse(response) ||
+          !response.ok ||
+          response.kind !== "MONITOR_READY_RECORDED"
+        ) {
+          teardown();
+        }
+      } catch {
+        if (!isMonitorTornDown()) {
+          teardown();
+        }
+      }
+    })();
+  }
+
+  return handle;
+}
+
+if (typeof document !== "undefined" && getChromeRuntime() !== undefined) {
+  initFieldMonitor();
+}

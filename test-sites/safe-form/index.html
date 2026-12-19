@@ -1,0 +1,73 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Pre-Submit Sniffer Test — Safe Form</title>
+  </head>
+  <body>
+    <main>
+      <h1>Synthetic Safe Form</h1>
+      <p>Uses synthetic data only. No data is transmitted automatically.</p>
+      <form id="safe-contact-form" action="#submitted">
+        <label>
+          Full Name
+          <input
+            id="full-name"
+            name="fullName"
+            type="text"
+            autocomplete="name"
+          />
+        </label>
+
+        <label>
+          Email
+          <input
+            id="email-input"
+            name="email"
+            type="email"
+            autocomplete="email"
+          />
+        </label>
+
+        <label>
+          Phone
+          <input id="phone-input" name="phone" type="tel" autocomplete="tel" />
+        </label>
+
+        <label>
+          Passphrase
+          <input
+            id="password-input"
+            name="password"
+            type="password"
+            autocomplete="current-password"
+          />
+        </label>
+
+        <label>
+          Notes
+          <textarea id="notes-input" name="notes"></textarea>
+        </label>
+
+        <label>
+          Region
+          <select id="region-select" name="region">
+            <option value="">Select</option>
+            <option value="in">Region A</option>
+            <option value="us">Region B</option>
+          </select>
+        </label>
+
+        <div
+          id="rich-note"
+          contenteditable="true"
+          role="textbox"
+          aria-label="Rich Note"
+        ></div>
+
+        <button type="submit">Submit Synthetic Form</button>
+      </form>
+    </main>
+  </body>
+</html>

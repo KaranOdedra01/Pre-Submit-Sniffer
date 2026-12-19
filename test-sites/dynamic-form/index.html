@@ -1,0 +1,35 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Pre-Submit Sniffer Test — Dynamic Form</title>
+  </head>
+  <body>
+    <main>
+      <h1>Synthetic Dynamic Form</h1>
+      <button id="add-field-btn" type="button">Add Dynamic Field</button>
+      <form id="dynamic-form">
+        <div id="dynamic-container"></div>
+        <button type="submit">Submit</button>
+      </form>
+    </main>
+    <script>
+      const container = document.getElementById("dynamic-container");
+      const btn = document.getElementById("add-field-btn");
+      let count = 0;
+      if (btn && container) {
+        btn.addEventListener("click", () => {
+          count += 1;
+          const wrapper = document.createElement("div");
+          const input = document.createElement("input");
+          input.type = "email";
+          input.autocomplete = "email";
+          input.setAttribute("data-dynamic-index", String(count));
+          wrapper.appendChild(input);
+          container.appendChild(wrapper);
+        });
+      }
+    </script>
+  </body>
+</html>

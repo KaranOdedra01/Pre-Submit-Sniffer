@@ -15,13 +15,14 @@ interface ManifestShape {
   };
   permissions?: unknown;
   optional_permissions?: unknown;
+  optional_host_permissions?: unknown;
   host_permissions?: unknown;
   content_scripts?: unknown;
   externally_connectable?: unknown;
   web_accessible_resources?: unknown;
 }
 
-describe("M0 Manifest V3 configuration", () => {
+describe("WS2 Manifest V3 configuration", () => {
   const manifestPath = resolve(process.cwd(), "extension/manifest.json");
   const manifest = JSON.parse(
     readFileSync(manifestPath, "utf8"),
@@ -36,8 +37,13 @@ describe("M0 Manifest V3 configuration", () => {
     expect(manifest.background?.type).toBe("module");
   });
 
-  it("requests zero unnecessary permissions or external exposure in M0", () => {
-    expect(manifest.permissions).toEqual([]);
+  it("requests only minimal WS2 permissions with optional per-origin host ceiling and no broad host access", () => {
+    expect(manifest.permissions).toEqual(["activeTab", "scripting", "storage"]);
+    expect(manifest.optional_host_permissions).toEqual([
+      "http://*/*",
+      "https://*/*",
+    ]);
+    expect(manifest.optional_host_permissions).not.toContain("<all_urls>");
     expect(manifest.optional_permissions).toBeUndefined();
     expect(manifest.host_permissions).toBeUndefined();
     expect(manifest.content_scripts).toBeUndefined();

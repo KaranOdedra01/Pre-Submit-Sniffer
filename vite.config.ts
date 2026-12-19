@@ -3,7 +3,7 @@ import { dirname, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import tailwindcss from "@tailwindcss/vite";
 import react from "@vitejs/plugin-react";
-import { defineConfig, type Plugin } from "vite";
+import { build as viteBuild, defineConfig, type Plugin } from "vite";
 
 const rootDir = dirname(fileURLToPath(import.meta.url));
 const extensionDir = resolve(rootDir, "extension");
@@ -32,10 +32,44 @@ function copyManifestPlugin(): Plugin {
   };
 }
 
+function buildContentScriptIifePlugin(): Plugin {
+  return {
+    name: "build-content-script-iife",
+    async closeBundle() {
+      await viteBuild({
+        configFile: false,
+        root: extensionDir,
+        logLevel: "silent",
+        build: {
+          outDir: distDir,
+          emptyOutDir: false,
+          sourcemap: false,
+          lib: {
+            entry: resolve(extensionDir, "src/content/field-monitor.ts"),
+            name: "PreSubmitSnifferFieldMonitor",
+            formats: ["iife"],
+            fileName: () => "content-field-monitor.js",
+          },
+          rollupOptions: {
+            output: {
+              inlineDynamicImports: true,
+            },
+          },
+        },
+      });
+    },
+  };
+}
+
 export default defineConfig({
   root: extensionDir,
   base: "./",
-  plugins: [react(), tailwindcss(), copyManifestPlugin()],
+  plugins: [
+    react(),
+    tailwindcss(),
+    copyManifestPlugin(),
+    buildContentScriptIifePlugin(),
+  ],
   build: {
     outDir: distDir,
     emptyOutDir: true,

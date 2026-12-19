@@ -1,0 +1,42 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Pre-Submit Sniffer Test — Shadow DOM</title>
+  </head>
+  <body>
+    <main>
+      <h1>Synthetic Open vs Closed Shadow DOM</h1>
+      <div id="open-host"></div>
+      <div id="closed-host"></div>
+    </main>
+    <script>
+      const openHost = document.getElementById("open-host");
+      if (openHost) {
+        const openRoot = openHost.attachShadow({ mode: "open" });
+        const outerInput = document.createElement("input");
+        outerInput.type = "email";
+        outerInput.autocomplete = "email";
+        openRoot.appendChild(outerInput);
+
+        const nestedHost = document.createElement("div");
+        nestedHost.id = "nested-open-host";
+        openRoot.appendChild(nestedHost);
+        const nestedRoot = nestedHost.attachShadow({ mode: "open" });
+        const nestedInput = document.createElement("input");
+        nestedInput.type = "tel";
+        nestedInput.autocomplete = "tel";
+        nestedRoot.appendChild(nestedInput);
+      }
+
+      const closedHost = document.getElementById("closed-host");
+      if (closedHost) {
+        const closedRoot = closedHost.attachShadow({ mode: "closed" });
+        const closedInput = document.createElement("input");
+        closedInput.type = "password";
+        closedRoot.appendChild(closedInput);
+      }
+    </script>
+  </body>
+</html>
