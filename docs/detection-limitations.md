@@ -1,5 +1,9 @@
 # Detection coverage
 
+## Popup status
+
+Permission, field monitor readiness and request coverage are separate. A ready top-frame check cannot verify every iframe or earlier activity. A missing reply can be temporary. Reloading may restore checks after a site changes a wrapper. Queue overflow and recording failures can leave permanent gaps in saved history. Rechecking the tab refreshes the displayed state without replaying requests.
+
 ## Reading protection decisions
 
 The filter includes page-reported allows and cancellations, excluding observed and unverified attempts. Historical records do not identify a prompt, rule or site mode as the cause. A cancelled call may be retried. HTTP and HTTPS overrides cover the entire destination origin, including all paths. WebSocket messages remain observation only. Previously stored WebSocket preferences can be removed. The editor rejects new WebSocket overrides.

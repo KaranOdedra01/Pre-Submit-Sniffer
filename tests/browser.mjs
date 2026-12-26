@@ -140,7 +140,9 @@ try {
   if (process.env.PSS_SCREENSHOTS || process.env.PSS_GITHUB_CAPTURE)
     await ui.locator("main").screenshot({ path: "docs/guide.png" });
   await ui.getByRole("button", { name: "Next" }).click();
+  await expect(ui.locator(".walk")).toContainText("Always-on site access is optional");
   await ui.getByRole("button", { name: "Next" }).click();
+  await expect(ui.locator(".walk")).toContainText("review request coverage");
   await ui.getByText("Finish guide").click();
   const sandbox = ui.locator(".playground");
   const practice = async (name) =>
@@ -212,8 +214,14 @@ try {
   }
   assert.equal(await badge(), "");
   assert.equal(hits.length, 0);
+  await ui.getByRole("button", { name: "Check tab status" }).click();
+  await expect(ui.getByText("Not started", {exact:true})).toBeVisible();
+  await expect(ui.locator(".network-health")).toHaveCount(0);
   await ui.getByText("Activate on this tab").click({ timeout: 4000 });
   await ui.getByText(/Checking requests/).waitFor({ timeout: 6000 });
+  await ui.getByRole("button", { name: "Check tab status" }).click();
+  await expect(ui.getByText("Monitoring Active", {exact:true})).toBeVisible();
+  await expect(ui.locator(".network-health")).toContainText("Checking requests");
   console.log("Activated", hits.length);
   const boundary = await ui.evaluate(async () => {
     const [tab] = await chrome.tabs.query({active: true, lastFocusedWindow: true});

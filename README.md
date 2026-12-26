@@ -1,9 +1,17 @@
-# Pre-Submit Sniffer 0.28.0
+# Pre-Submit Sniffer 0.29.0
 
 A local-first Chrome Manifest V3 extension that helps you see when websites read sensitive form fields or attempt to send matching data before you intentionally submit a form. Page telemetry is best-effort and server delivery remains unverified.
 
 ![Popup with example monitoring data](docs/popup.png)
 ![Investigation dashboard with synthetic data](docs/dashboard.png)
+
+## First use and troubleshooting
+
+1. Open **Guide** and try the simulated playground without granting site access. Use synthetic data.
+2. On a regular website, open the extension before typing. **Not started** means you can choose **Activate on this tab**. For future visits, review the address pattern under **Settings and history** before choosing **Always monitor this site**. Sites on non-default ports require per-tab activation.
+3. Look for **Monitoring Active** and check the request status separately. **Check tab status** refreshes the current tab without requesting permission. If the popup cannot reach the extension, use **Try again**.
+
+If paused, check both the site and global settings. If authorized but unavailable, reload the website when convenient, reopen the popup and check again. Heavy traffic can cause omitted attempts. Retrying cannot reconstruct missing records. The request status describes the top frame and does not guarantee full coverage.
 
 ## Features
 

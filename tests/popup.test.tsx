@@ -63,6 +63,101 @@ afterEach(() => {
 });
 
 describe("M1 WS4 Popup Controls and Privacy", () => {
+  const tab = { tabId: 10, incognito: false, pageOrigin: "https://example.com" };
+  const state = (summary: MonitoringStateSummary) => ({ ok: true, kind: "MONITORING_STATE", summary });
+
+  it("redacts unknown runtime errors and retries without activating or requesting access", async () => {
+    let failed = true;
+    const permission = vi.fn(() => Promise.resolve(true));
+    const messages: string[] = [];
+    render(<App getActiveTab={() => Promise.resolve(tab)} requestOriginPermission={permission}
+      sendMessage={req => {
+        messages.push(req.type);
+        if (failed) return Promise.reject(new Error("https://example.com/private?token=synthetic"));
+        return Promise.resolve(req.type === "GET_EXTENSION_STATUS" ? makeExtensionStatus() : state(makeSummary()));
+      }} />);
+    expect(await screen.findByRole("alert")).not.toHaveTextContent(/private|token|synthetic/);
+    failed = false;
+    fireEvent.click(screen.getByRole("button", { name: "Try again" }));
+    await screen.findByText("Not started");
+    expect(messages).toEqual(["GET_EXTENSION_STATUS", "GET_EXTENSION_STATUS", "GET_MONITORING_STATE"]);
+    expect(permission).not.toHaveBeenCalled();
+  });
+
+  it("checks the current tab again and suppresses activation and health when globally paused", async () => {
+    const health = vi.fn(() => Promise.resolve("Page hooks reported ready"));
+    (globalThis as {chrome?: unknown}).chrome = { tabs: {sendMessage: health} };
+    let paused = true;
+    render(<App getActiveTab={() => Promise.resolve(tab)}
+      sendMessage={req => Promise.resolve(req.type === "GET_EXTENSION_STATUS" ? makeExtensionStatus()
+        : state(makeSummary({ globalEnabled: !paused })))} />);
+    await screen.findByText("Monitoring Paused");
+    expect(screen.queryByText("Activate on this tab")).toBeNull();
+    expect(screen.getByText("Open dashboard")).toHaveAttribute("href", "dashboard.html#tab=10");
+    paused = false;
+    fireEvent.click(screen.getByText("Check tab status"));
+    expect(await screen.findByText("Activate on this tab")).toBeVisible();
+    expect(health).not.toHaveBeenCalled();
+  });
+
+  it("waits for readiness after a persistent grant without repeating the permission request", async () => {
+    let synced = false;
+    let ready = false;
+    const permission = vi.fn(() => Promise.resolve(true));
+    render(<App getActiveTab={() => Promise.resolve(tab)}
+      requestOriginPermission={permission}
+      sendMessage={req => {
+        if (req.type === "GET_EXTENSION_STATUS") return Promise.resolve(makeExtensionStatus());
+        if (req.type === "SYNC_ORIGIN_PERMISSIONS") {
+          synced = true;
+          return Promise.resolve({ ok: true, kind: "PERMISSIONS_SYNCED", authorizedOrigins: [tab.pageOrigin] });
+        }
+        return Promise.resolve(state(synced ? makeSummary({
+          siteAccessMode: "persistent_origin", status: ready ? "active" : "unavailable",
+          authorizedOrigins: [tab.pageOrigin],
+        }) : makeSummary()));
+      }} />);
+    fireEvent.click(await screen.findByText("Always monitor this site"));
+    await screen.findByText("Monitoring Unavailable");
+    expect(screen.queryByText("Monitoring Active")).toBeNull();
+    ready = true;
+    expect(await screen.findByText("Monitoring Active")).toBeVisible();
+    expect(permission).toHaveBeenCalledTimes(1);
+  });
+
+  it("does not announce activation success for a changed origin", async () => {
+    let activated = false;
+    render(<App getActiveTab={() => Promise.resolve(tab)} sendMessage={req => {
+      if (req.type === "GET_EXTENSION_STATUS") return Promise.resolve(makeExtensionStatus());
+      if (req.type === "ACTIVATE_TAB_MONITORING") {
+        activated = true;
+        return Promise.resolve({ ok: true, kind: "TAB_ACTIVATED", tabId: 10,
+          pageOrigin: tab.pageOrigin, siteAccessMode: "active_tab_temporary" });
+      }
+      return Promise.resolve(state(activated ? makeSummary({ status: "active",
+        currentOrigin: "https://other.invalid", siteAccessMode: "active_tab_temporary" }) : makeSummary()));
+    }} />);
+    fireEvent.click(await screen.findByText("Activate on this tab"));
+    expect(await screen.findByRole("alert")).toHaveTextContent("The page changed");
+    expect(screen.queryByText("Monitoring is on for this tab.")).toBeNull();
+  });
+
+  it.each([
+    ["Queue full, attempts omitted", "High traffic."],
+    ["Coverage reduced", "Some request checks stopped."],
+    ["Recording unavailable", "Recording failed."],
+    ["unexpected synthetic value", "No response from request checks."],
+  ])("explains request health for %s without displaying raw replies", async (response, message) => {
+    const health = vi.fn(() => Promise.resolve(response));
+    (globalThis as {chrome?: unknown}).chrome = { tabs: {sendMessage: health} };
+    render(<App getActiveTab={() => Promise.resolve(tab)}
+      sendMessage={req => Promise.resolve(req.type === "GET_EXTENSION_STATUS" ? makeExtensionStatus()
+        : state(makeSummary({status: "active", siteAccessMode: "active_tab_temporary"})))} />);
+    await screen.findByText(message, {exact: false});
+    expect(health).toHaveBeenCalledWith(10, "PSS_HEALTH", {frameId: 0});
+    expect(screen.queryByText(/unexpected synthetic/)).not.toBeInTheDocument();
+  });
+
   it("renders monitoring status, normalized origin, counts, and never displays safe badge or raw field IDs", async () => {
     const requestPermissionSpy = vi.fn(() => Promise.resolve(true));
 
@@ -99,7 +194,7 @@ describe("M1 WS4 Popup Controls and Privacy", () => {
     expect(screen.getByText("Checking the extension...")).toBeInTheDocument();
 
     await waitFor(() => {
-      expect(screen.getByText("Monitoring Paused")).toBeInTheDocument();
+      expect(screen.getByText("Not started")).toBeInTheDocument();
     });
 
     expect(screen.getByTestId("current-origin")).toHaveTextContent(
@@ -420,6 +515,7 @@ describe("M1 WS4 Popup Controls and Privacy", () => {
     });
 
     // Denial case: does NOT sync permissions
+    expect(screen.getByText("https://example.com/*")).toBeInTheDocument();
     fireEvent.click(alwaysBtn);
     await waitFor(() => {
       expect(
@@ -429,6 +525,7 @@ describe("M1 WS4 Popup Controls and Privacy", () => {
     expect(requestOriginPermission).toHaveBeenCalledWith(
       "https://example.com/*",
     );
+    expect(screen.getByText(/still use temporary tab access/)).toBeInTheDocument();
     expect(sendMessage).not.toHaveBeenCalledWith({
       type: "SYNC_ORIGIN_PERMISSIONS",
     });

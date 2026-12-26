@@ -1,3 +1,9 @@
+# 0.29.0 onboarding, activation and troubleshooting
+
+Windows, Node 22.18.0, Chromium 161.0.8219.4. `npm run typecheck`, `npm run lint`, `npm test` and `npm run build` passed. Vitest reported 252 passing tests in 20 files. The eight new cases cover redacted retry, paused status, delayed persistent readiness, origin changes, queue overflow, reduced coverage, recording failures and unexpected health replies. Permission denial and match-pattern assertions were also expanded.
+
+All three suites in `npm run test:browser` passed. Chromium checked onboarding, status rechecks before and after activation, tamper feedback, reload and worker recovery, cross-origin observation and the 1,000-event dashboard. The first fetch reached the worker in 7 ms and the alert appeared within 37 ms on this run. The persistent permission transition tests used mocked adapters. The final rebuild matched all 35 browser-tested files by path and SHA-256.
+
 # 0.28.0 protection controls and decision history
 
 Windows, Node 22.18.0, Chromium 161.0.8219.4. `npm run lint`, `npm run typecheck`, `npm test` and `npm run build` passed. Vitest reported 244 passing tests in 20 files. Coverage includes conflicting and duplicate normalized origins, unsupported WebSocket overrides, reset confirmation and cancellation, and scoped decision history.

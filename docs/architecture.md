@@ -1,5 +1,11 @@
 # Architecture
 
+## Popup readiness in 0.29.0
+
+The popup reads extension status, the active tab and the worker summary on initial load and explicit recheck. A recheck cancels the previous readiness subscription and invalidates late poll results. Both temporary activation and persistent access can enter a bounded readiness check. The popup checks the activation response against the tab ID and origin before reporting success. It distinguishes absent access from a site or global pause while retaining the existing worker status values.
+
+While active, the popup checks the top frame every 1.5 seconds. It accepts only recognized diagnostic labels and ignores superseded responses. A paused tab retains its site-scoped dashboard links without polling the page.
+
 ## Protection controls in 0.28.0
 
 The rule list puts saved overrides first, followed by destinations from fetch, XHR and sendBeacon reports. Keys retain the existing `fetch-rule:` prefix for compatibility. Adding a rule checks the current key before writing. Existing entries are edited via their selector. The form remounts when changing sites and reset requires confirmation for the listed site keys. Monitor leaves overrides inactive. Warn and Strict apply an exact destination rule before the default prompt or cancellation for eligible calls.

@@ -1,6 +1,6 @@
 {
   "name": "pre-submit-sniffer",
-  "version": "0.28.0",
+  "version": "0.29.0",
   "private": true,
   "license": "MIT",
   "description": "Local-first Chrome Manifest V3 extension for Pre-Submit Sniffer.",

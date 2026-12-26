@@ -15,6 +15,7 @@ import type {
 import {
   createPopupClient,
   type ActiveTabInfo,
+  type PersistentPermissionSupport,
   type PopupBrowserAdapters,
 } from "./popup-client.js";
 
@@ -32,6 +33,26 @@ type ClearConfirmScope = "none" | "origin" | "all";
 
 const READINESS_POLL_INTERVAL_MS = 100;
 const MAX_READINESS_POLL_ATTEMPTS = 10;
+
+// Never render arbitrary browser errors, which can include a full page URL.
+const knownErrors = new Set([
+  "Service worker asleep or unavailable",
+  "Received an unexpected response from the service worker.",
+  "Failed to gather extension status.",
+  "Chrome extension runtime API is unavailable.",
+  "Extension storage or permission APIs are unavailable.",
+  "Target tab is not the active tab in the current window.",
+  "Target tab is not active.",
+  "Active tab uses a restricted or unsupported URL.",
+  "Unable to inject field monitoring script into the active tab.",
+  "Target tab navigated or closed during activation.",
+]);
+
+function diagnostic(error: unknown) {
+  return error instanceof Error && knownErrors.has(error.message)
+    ? error.message
+    : "Could not verify the result. Check the current tab and try again.";
+}
 
 export type AppProps = PopupBrowserAdapters;
 
@@ -134,6 +155,7 @@ export function App({
   );
 
   const [loadState, setLoadState] = useState<LoadState>({ kind: "loading" });
+  const [revision, setRevision] = useState(0);
   const [busyAction, setBusyAction] = useState<boolean>(false);
   const [actionFeedback, setActionFeedback] = useState<string | number | null>(
     null,
@@ -189,11 +211,7 @@ export function App({
         if (cancelled || !mountedRef.current) {
           return;
         }
-        const message =
-          error instanceof Error
-            ? error.message
-            : "Could not contact the extension service worker.";
-        setLoadState({ kind: "error", message });
+        setLoadState({ kind: "error", message: diagnostic(error) });
       }
     }
 
@@ -202,13 +220,23 @@ export function App({
     return () => {
       cancelled = true;
     };
-  }, [client]);
+  }, [client, revision]);
+
+  function recheck() {
+    clearReadinessWaiters();
+    setActionError(null);
+    setActionFeedback(null);
+    setConfirmClear("none");
+    setLoadState({ kind: "loading" });
+    setRevision(value => value + 1);
+  }
 
   async function refreshSummary(
     tabId: number | null,
+    attemptId = readinessAttemptIdRef.current,
   ): Promise<MonitoringStateSummary> {
     const nextSummary = await client.getMonitoringState(tabId);
-    if (mountedRef.current) {
+    if (mountedRef.current && attemptId === readinessAttemptIdRef.current) {
       setLoadState((prev) =>
         prev.kind === "ready" ? { ...prev, summary: nextSummary } : prev,
       );
@@ -225,11 +253,7 @@ export function App({
       await task();
     } catch (error: unknown) {
       if (mountedRef.current) {
-        setActionError(
-          error instanceof Error
-            ? error.message
-            : "Failed to complete monitoring action.",
-        );
+        setActionError(diagnostic(error));
       }
     } finally {
       if (mountedRef.current) {
@@ -238,7 +262,7 @@ export function App({
     }
   }
 
-  function startBoundedReadinessWaiter(tabId: number) {
+  function startBoundedReadinessWaiter(tabId: number, origin: string) {
     const attemptId = readinessAttemptIdRef.current;
     let pollAttempts = 0;
     let inFlight = false;
@@ -280,8 +304,14 @@ export function App({
       }
       inFlight = true;
       try {
-        const nextSummary = await refreshSummary(tabId);
+        const nextSummary = await refreshSummary(tabId, attemptId);
         if (!isWaiterActive()) {
+          return;
+        }
+        if (nextSummary.currentOrigin !== origin) {
+          clearReadinessWaiters();
+          setActionFeedback(null);
+          setActionError("The page changed. Check the current tab again.");
           return;
         }
         if (nextSummary.status === "active") {
@@ -324,9 +354,14 @@ export function App({
   function handleActivateTab(tabId: number) {
     void runAction(async () => {
       setConfirmClear("none");
-      await client.activateTabMonitoring(tabId);
+      const activation = await client.activateTabMonitoring(tabId);
       const updated = await refreshSummary(tabId);
       if (!mountedRef.current) {
+        return;
+      }
+      if (activation.tabId !== tabId || updated.currentOrigin !== activation.pageOrigin ||
+          loadState.kind !== "ready" || loadState.summary.currentOrigin !== activation.pageOrigin) {
+        setActionError("The page changed. Check the current tab again.");
         return;
       }
       if (updated.status === "active") {
@@ -337,7 +372,7 @@ export function App({
         setActionFeedback(
           "Temporary tab authorization granted. Waiting for page monitor readiness...",
         );
-        startBoundedReadinessWaiter(tabId);
+        startBoundedReadinessWaiter(tabId, activation.pageOrigin);
         return;
       }
       setActionFeedback(null);
@@ -371,6 +406,10 @@ export function App({
           summary.siteAccessMode === "persistent_origin" && summary.status === "active"
           ? "Monitoring is on for this site."
           : "Access granted. Check the site status before relying on monitoring.");
+        if (tabId !== null && summary.currentOrigin === pageOrigin &&
+            summary.siteAccessMode === "persistent_origin" && summary.status === "unavailable") {
+          startBoundedReadinessWaiter(tabId, pageOrigin);
+        }
       }
     });
   }
@@ -401,11 +440,11 @@ export function App({
     void runAction(async () => {
       setConfirmClear("none");
       await client.setGlobalMonitoring(nextEnabled);
-      await refreshSummary(tabId);
+      const updated = await refreshSummary(tabId);
       if (mountedRef.current) {
         setActionFeedback(
           nextEnabled
-            ? "Monitoring is back on."
+            ? updated.status === "active" ? "Monitoring is back on." : "Global pause lifted. Check this tab’s status."
             : "Monitoring is paused on all sites.",
         );
       }
@@ -420,12 +459,13 @@ export function App({
     void runAction(async () => {
       setConfirmClear("none");
       await client.setOriginPaused(pageOrigin, nextPaused);
-      await refreshSummary(tabId);
+      const updated = await refreshSummary(tabId);
       if (mountedRef.current) {
         setActionFeedback(
           nextPaused
             ? "Monitoring paused for this site."
-            : "Monitoring resumed for this site.",
+            : updated.currentOrigin === pageOrigin && updated.status === "active"
+              ? "Monitoring resumed for this site." : "Site pause lifted. Check this tab’s status.",
         );
       }
     });
@@ -471,6 +511,7 @@ export function App({
           >
             <p className="font-medium">{t("Cannot reach the extension")}</p>
             <p className="mt-1 text-amber-800">{t(loadState.message)}</p>
+            <button className="mt-2 underline" onClick={recheck}>{t("Try again")}</button>
           </div>
         )}
 
@@ -487,6 +528,7 @@ export function App({
               client.checkPersistentSupport(origin)
             }
             onActivateTab={handleActivateTab}
+            onRecheck={recheck}
             onGrantPersistent={handleGrantPersistent}
             onRevokePersistent={handleRevokePersistent}
             onToggleGlobal={handleToggleGlobal}
@@ -511,11 +553,9 @@ interface ReadyPopupViewProps {
   readonly actionError: string | null;
   readonly actionFeedback: string | number | null;
   readonly confirmClear: ClearConfirmScope;
-  readonly checkPersistentSupport: (pageOrigin: string) => {
-    readonly supported: boolean;
-    readonly reason?: string;
-  };
+  readonly checkPersistentSupport: (pageOrigin: string) => PersistentPermissionSupport;
   readonly onActivateTab: (tabId: number) => void;
+  readonly onRecheck: () => void;
   readonly onGrantPersistent: (origin: string, tabId: number | null) => void;
   readonly onRevokePersistent: (origin: string, tabId: number | null) => void;
   readonly onToggleGlobal: (nextEnabled: boolean, tabId: number | null) => void;
@@ -543,6 +583,7 @@ function ReadyPopupView({
   confirmClear,
   checkPersistentSupport,
   onActivateTab,
+  onRecheck,
   onGrantPersistent,
   onRevokePersistent,
   onToggleGlobal,
@@ -606,7 +647,8 @@ function ReadyPopupView({
       >
         <div className="flex items-center justify-between gap-2">
           <span className="font-semibold">
-            {formatStatusLabel(summary.status)}
+            {summary.status === "paused" && summary.globalEnabled && !isOriginPaused &&
+              summary.siteAccessMode === "none" ? t("Not started") : formatStatusLabel(summary.status)}
           </span>
           <span className="font-medium">
             {formatAccessMode(summary.siteAccessMode)}
@@ -626,16 +668,14 @@ function ReadyPopupView({
         <p className="mt-1.5 leading-relaxed">
           {describeStatusDetail(activeTab, summary)}
         </p>
+        <button type="button" className="mt-2 underline font-semibold" disabled={busyAction} onClick={onRecheck}>
+          {t("Check tab status")}
+        </button>
       </div>
 
-      {isOriginEligible && tabId !== null && (
-        <>
-          {" "}
-          {(summary.siteAccessMode === "none" ||
-            (summary.siteAccessMode === "active_tab_temporary" &&
-              summary.status === "unavailable" &&
-              summary.globalEnabled &&
-              !isOriginPaused)) && (
+      {isOriginEligible && tabId !== null && summary.globalEnabled && !isOriginPaused &&
+        (summary.siteAccessMode === "none" ||
+          (summary.siteAccessMode === "active_tab_temporary" && summary.status === "unavailable")) && (
             <button
               type="button"
               disabled={busyAction}
@@ -646,10 +686,15 @@ function ReadyPopupView({
             >
               {t("Activate on this tab")}
             </button>
-          )}
-        </>
+        )}
+      {isOriginEligible && (!summary.globalEnabled || isOriginPaused) && (
+        <p className="text-xs">{t("Open Settings and history below to resume monitoring. Check both the global and site switches.")}</p>
       )}
-      <SitePanel data={data} origin={currentOrigin} tabId={tabId} />
+      {actionFeedback === "Chrome did not give access to this site." && (
+        <p className="text-xs">{t("You can still use temporary tab access. To retry persistent access, open Settings and history.")}</p>
+      )}
+      <SitePanel key={currentOrigin} data={data} origin={currentOrigin} tabId={tabId}
+        active={isOriginEligible && summary.status === "active"} />
       <details className="extra">
         <summary>{t("Settings and history")}</summary>
         <AlertSetting />
@@ -701,6 +746,11 @@ function ReadyPopupView({
         {isOriginEligible && tabId !== null && (
           <div className="space-y-2 rounded-md border border-slate-200 bg-white p-3 text-xs">
             <p className="font-medium text-slate-800">{t("Site access")}</p>
+            {persistentSupport.supported && (
+              <p>{t("Always-on access lets monitoring start on future visits. Chrome will ask for this address pattern. Remove access here at any time.")}
+                <code className="block break-all">{persistentSupport.matchPattern}</code>
+              </p>
+            )}
 
             {summary.siteAccessMode === "persistent_origin" ? (
               <button
@@ -727,7 +777,7 @@ function ReadyPopupView({
             ) : (
               <p className="rounded bg-slate-100 px-2.5 py-2 text-slate-700">
                 {t(
-                  "For this site, you need to turn on monitoring in each tab.",
+                  "This address uses a non-default port. For this site, you need to turn on monitoring in each tab.",
                 )}
               </p>
             )}

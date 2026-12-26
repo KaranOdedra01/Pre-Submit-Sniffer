@@ -267,11 +267,22 @@ export function AlertSetting() {
     </div>
   );
 }
+const requestHealth = {
+  "Page hooks reported ready": "Checking requests on supported APIs",
+  "Coverage reduced": "Some request checks stopped. Reload the page and check again.",
+  "Starting": "Starting checks...",
+  "Queue full, attempts omitted": "High traffic. Some attempts were omitted. Check again when activity slows.",
+  "Recording unavailable": "Recording failed. Check local history and retry monitoring.",
+  "Unavailable": "No response from request checks. Reload the page and check again.",
+};
+
 export function SitePanel({
   data,
   origin,
   tabId,
+  active,
 }: {
+  active: boolean;
   data: ReturnType<typeof useHistory>;
   origin: string | null;
   tabId: number | null;
@@ -282,10 +293,10 @@ export function SitePanel({
     if (typeof chrome === "undefined" || !("storage" in chrome)) return;
     return watchSetting(RECOVERY_KEY, (v) => { setRecovered(v === true); }, () => undefined);
   }, []);
-  const [health, setHealth] = useState("Unavailable");
+  const [health, setHealth] = useState<keyof typeof requestHealth>("Starting");
   useEffect(() => {
     if (
-      tabId === null ||
+      !active || tabId === null ||
       origin === null ||
       typeof chrome === "undefined" ||
       !("tabs" in chrome) ||
@@ -294,14 +305,25 @@ export function SitePanel({
       setHealth("Unavailable");
       return;
     }
+    let generation = 0;
+    let pending = false;
+    setHealth("Starting");
     function check(id: number) {
+      if (pending) setHealth("Unavailable");
+      pending = true;
+      const request = ++generation;
       void chrome.tabs
         .sendMessage<string, unknown>(id, "PSS_HEALTH", { frameId: 0 })
         .then(
           (v) => {
-            if (typeof v === "string") setHealth(v);
+            if (request !== generation) return;
+            pending = false;
+            setHealth(typeof v === "string" && Object.hasOwn(requestHealth, v)
+              ? v as keyof typeof requestHealth : "Unavailable");
           },
           () => {
+            if (request !== generation) return;
+            pending = false;
             setHealth("Unavailable");
           },
         );
@@ -311,9 +333,10 @@ export function SitePanel({
       check(tabId);
     }, 1500);
     return () => {
+      generation++;
       clearInterval(timer);
     };
-  }, [tabId, origin]);
+  }, [active, tabId, origin]);
   const attempts =
     history?.networkEvents.filter((e) => e.pageOrigin === origin) ?? [];
   const reads =
@@ -330,16 +353,10 @@ export function SitePanel({
         <p role="alert">{t("Monitoring paused during storage recovery. Review site settings before resuming. Some history may be missing.")}</p>
       )}
       {history && origin && <Policy key={origin} origin={origin} />}
-      <p className="network-health">
+      {active && <p className="network-health">
         <i className={ready ? "ok" : ""} />
-        {ready
-          ? t("Checking requests on supported APIs")
-          : health === "Coverage reduced"
-            ? t("Some request checks stopped")
-            : health === "Starting"
-              ? t("Starting checks...")
-              : t("Cannot check all requests")}
-      </p>
+        {t(requestHealth[health])}
+      </p>}
       {error ? (
         <p>{t("History unavailable")}</p>
       ) : (

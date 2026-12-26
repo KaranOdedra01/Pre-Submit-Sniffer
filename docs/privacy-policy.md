@@ -1,5 +1,7 @@
 # Privacy and data controls
 
+The first-run guide and manual status check request no new host access. The popup displays the address pattern for optional persistent access. Troubleshooting uses existing runtime responses and keeps no separate diagnostic log. Unknown errors and unexpected health replies are replaced with fixed messages.
+
 The rule editor displays the normalized destination origin before saving. Paths, queries and credentials from the address are excluded from the rule key. Rules are site preferences and remain after clearing history. Resetting site rules leaves the site mode and existing activity history unchanged. The decision filter adds no stored data.
 
 Website comparisons run locally using existing reports and do not extend retention. Standard JSON includes comparison boundaries in Unix milliseconds and counts for each destination origin, even when individual events are disabled. These details can reveal activity patterns. Choose **Daily totals only** to omit the comparison, exact times, service names and addresses from the preview and download.

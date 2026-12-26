@@ -1,5 +1,9 @@
 # Threat model
 
+## Troubleshooting and navigation
+
+Directly displaying a rejected browser error can expose a full URL. The popup limits errors and request health to known messages. A change of tab ID in the activation reply or a different origin in a readiness response prevents an activation success message. A same-origin navigation can still replace the document. Popup status is a snapshot and a page can interfere with its request hooks.
+
 ## Protection choices
 
 Warning prompts show an origin, supported method, API and categories. A page can imitate prompts or interfere with instrumentation. Do not treat a reported allow as authenticated consent or a reported stop as independent evidence of cancellation. Saved allow rules take precedence over Strict on supported calls. Adding a rule checks for a conflicting key, but simultaneous writes from different dashboards are not atomic. Review the current selector after concurrent edits.

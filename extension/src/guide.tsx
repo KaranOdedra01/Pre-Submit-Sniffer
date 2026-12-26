@@ -9,15 +9,15 @@ import { useOption } from "./preferences";
 const steps = [
   [
     "Try it offline first",
-    "Use a sample email in the playground. Nothing is sent.",
+    "Try a sample email without granting site access. The playground uses simulated requests. Keep personal data out of tests.",
   ],
   [
     "Start on a website",
-    "Open a site with a form. Click the purple shield in Chrome and choose Activate on this tab.",
+    "On a regular website, open the shield and choose Activate on this tab before typing. Always-on site access is optional.",
   ],
   [
     "Check the destination",
-    "Open the dashboard to see where a site tried to send matching data. We cannot confirm delivery.",
+    "Check for Monitoring Active and review request coverage. Open the dashboard to inspect attempts. A field read alone cannot prove delivery.",
   ],
 ] as const;
 
@@ -74,11 +74,11 @@ function Walkthrough({
         <button
           className="primary"
           onClick={() => {
-            if (step === 2) finish();
+            if (step === steps.length - 1) finish();
             else setStep(step + 1);
           }}
         >
-          {step === 2 ? t("Finish guide") : t("Next")}
+          {step === steps.length - 1 ? t("Finish guide") : t("Next")}
           <Icon name="arrow" size={16} />
         </button>
       </div>
