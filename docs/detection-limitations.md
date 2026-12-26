@@ -1,5 +1,7 @@
 # Detection coverage
 
+Release testing loads the unpacked contents of the generated ZIP in Chromium. It does not exercise store signing, automatic updates, every Chrome version or managed-device restrictions. Packaging adds no detection or blocking capability.
+
 ## Popup status
 
 Permission, field monitor readiness and request coverage are separate. A ready top-frame check cannot verify every iframe or earlier activity. A missing reply can be temporary. Reloading may restore checks after a site changes a wrapper. Queue overflow and recording failures can leave permanent gaps in saved history. Rechecking the tab refreshes the displayed state without replaying requests.

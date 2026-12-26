@@ -1,5 +1,9 @@
 # Threat model
 
+## Distribution integrity
+
+The package validator rejects links, unrecognized files, missing resources and changes to the reviewed permission sets. These checks cannot establish that compiled code or dependencies are trustworthy. Review source, lockfile and workflow changes before distribution. A SHA-256 companion detects accidental changes against a trusted digest. Anyone able to replace both files can supply a different pair. The workflow has read-only repository access and uses no store publishing credentials.
+
 ## Troubleshooting and navigation
 
 Directly displaying a rejected browser error can expose a full URL. The popup limits errors and request health to known messages. A change of tab ID in the activation reply or a different origin in a readiness response prevents an activation success message. A same-origin navigation can still replace the document. Popup status is a snapshot and a page can interfere with its request hooks.

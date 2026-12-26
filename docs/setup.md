@@ -4,7 +4,7 @@ Use Chrome on a computer. The images show Windows and Chrome for Testing. In the
 
 ## Download and extract
 
-**1.** From the Pre-Submit Sniffer GitHub page, click Code → Download ZIP. The screenshot shows the same menu on GitHub’s own docs repository.
+**1.** Use a maintainer-provided versioned ZIP when available. The pictured Code → Download ZIP menu on the source repository downloads source. For that route, install Node 22, extract the repository, and run `npm ci` then `npm run build` from the folder with `package.json`.
 
 ![Download and extract — download](setup/download.png)
 
@@ -12,7 +12,7 @@ Use Chrome on a computer. The images show Windows and Chrome for Testing. In the
 
 ![Download and extract — extract](setup/extract.jpg)
 
-**3.** Open the extracted folder. Find the extension folder beside docs and README. Keep it here while you use the extension.
+**3.** Use the extracted versioned ZIP folder directly, `dist/` for a source build, or `extension/` for the prebuilt standalone bundle pictured below. Keep this folder in place.
 
 ![Download and extract — folder](setup/folder.jpg)
 
@@ -26,7 +26,7 @@ Use Chrome on a computer. The images show Windows and Chrome for Testing. In the
 
 ![Set up Chrome — unpacked](setup/unpacked.png)
 
-**6.** Choose the extension folder and click Select Folder. It must contain manifest.json directly. Chrome’s folder picker may hide files. Check in File Explorer if needed.
+**6.** Choose the built folder and click Select Folder. Check for manifest.json, popup.html and service-worker.js together in File Explorer if Chrome hides files.
 
 ![Set up Chrome — manifest](setup/manifest.jpg)
 

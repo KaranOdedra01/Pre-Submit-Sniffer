@@ -39,8 +39,8 @@ Open a form, click the shield and select **Activate on this tab**. Start in **Mo
 | Mode | What happens |
 | --- | --- |
 | Monitor | Shows supported attempts without interfering. |
-| Warn | Asks before some matching early fetch requests proceed. |
-| Strict | Cancels supported matching early fetch calls unless an override applies. This can disrupt a site. |
+| Warn | Asks before supported matching fetch, XHR and sendBeacon calls unless a destination rule decides. |
+| Strict | Tries to stop those calls unless an allow rule applies. This can disrupt a site. |
 
 A script reading a field does not prove it sent the value. A matching request does not prove it arrived. A tracker label identifies a listed address. Pages can hide or misreport activity.
 

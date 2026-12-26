@@ -1,3 +1,11 @@
+# 0.30.0 release verification
+
+Windows, Node 22.18.0, Chromium 161.0.8219.4. `npm run release:check` passed with `PSS_STORE_CAPTURE=1`. Lint, type checking, 252 Vitest cases across 20 files, the production build and six Node package tests passed. The latter cover repeatable ZIP output, root manifest, versions, permissions, entry points, forbidden files, missing resources and invalid HTML references.
+
+All three Chromium suites passed against the extracted ZIP, including server receipts, supported cancellations, storage scans, reload, worker recovery, cross-origin observation and 1,000-event rendering. The first fetch reached the worker in 9 ms and the first alert appeared within 40 ms on this run. A 1280×800 store screenshot was captured from synthetic data.
+
+`npm run package:zip` and `npm run package:github` passed. The ZIP and standalone extension matched across all 37 files. PowerShell independently verified the ZIP SHA-256 digest. This local run does not certify store approval or hosted CI.
+
 # 0.29.0 onboarding, activation and troubleshooting
 
 Windows, Node 22.18.0, Chromium 161.0.8219.4. `npm run typecheck`, `npm run lint`, `npm test` and `npm run build` passed. Vitest reported 252 passing tests in 20 files. The eight new cases cover redacted retry, paused status, delayed persistent readiness, origin changes, queue overflow, reduced coverage, recording failures and unexpected health replies. Permission denial and match-pattern assertions were also expanded.

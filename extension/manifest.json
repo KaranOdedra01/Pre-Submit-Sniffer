@@ -1,8 +1,8 @@
 {
   "manifest_version": 3,
   "name": "Pre-Submit Sniffer",
-  "version": "0.29.0",
-  "description": "Inspect form activity and supported outgoing API attempts locally. Optionally cancel matching fetch calls before an observed submit.",
+  "version": "0.30.0",
+  "description": "See when supported requests match recent form input before submission. Review evidence locally and optionally stop eligible calls.",
   "action": {
     "default_title": "Pre-Submit Sniffer",
     "default_popup": "popup.html",

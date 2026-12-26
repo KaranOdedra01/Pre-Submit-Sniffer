@@ -1,5 +1,9 @@
 # Architecture
 
+## Release verification in 0.30.0
+
+Both standalone and ZIP builds read the same validated file set from `dist/`. Build-time checks cover package and manifest versions, declared permissions, entry points, local HTML references, icon dimensions, guide images and unexpected files. The ZIP writer sorts entries, fixes timestamps and compares decompressed bytes with each input. Release checks load this extracted copy into three disposable Chromium profiles via the existing test harness. The ZIP dependency runs in Node only. Publication requires a separate decision.
+
 ## Popup readiness in 0.29.0
 
 The popup reads extension status, the active tab and the worker summary on initial load and explicit recheck. A recheck cancels the previous readiness subscription and invalidates late poll results. Both temporary activation and persistent access can enter a bounded readiness check. The popup checks the activation response against the tab ID and origin before reporting success. It distinguishes absent access from a site or global pause while retaining the existing worker status values.

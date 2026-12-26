@@ -954,6 +954,13 @@ try {
   });
   await expect(weekly.locator(".week-day b")).toHaveText(expectedDays);
   await expect(weekly.locator(".week-ranks")).toContainText(payment);
+  if (process.env.PSS_STORE_CAPTURE === "1") {
+    const size = ui.viewportSize();
+    await ui.setViewportSize({ width: 1280, height: 800 });
+    await ui.evaluate(() => window.scrollTo(0, 0));
+    await ui.screenshot({ path: "docs/store/dashboard.png", animations: "disabled" });
+    await ui.setViewportSize(size);
+  }
   if (process.env.PSS_WEEK_CAPTURE)
     await weekly.screenshot({ path: "docs/weekly.png" });
   await ui.setViewportSize({ width: 375, height: 800 });

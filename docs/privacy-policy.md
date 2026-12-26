@@ -1,5 +1,7 @@
 # Privacy and data controls
 
+Release verification runs outside the installed extension in disposable test profiles using synthetic inputs. CI archives the build ZIP and its checksum. Personal profiles, activity databases and exported reports are excluded from the package.
+
 The first-run guide and manual status check request no new host access. The popup displays the address pattern for optional persistent access. Troubleshooting uses existing runtime responses and keeps no separate diagnostic log. Unknown errors and unexpected health replies are replaced with fixed messages.
 
 The rule editor displays the normalized destination origin before saving. Paths, queries and credentials from the address are excluded from the rule key. Rules are site preferences and remain after clearing history. Resetting site rules leaves the site mode and existing activity history unchanged. The decision filter adds no stored data.

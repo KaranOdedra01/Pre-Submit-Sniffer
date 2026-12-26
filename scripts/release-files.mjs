@@ -1,0 +1,97 @@
+import assert from "node:assert/strict";
+import { lstatSync, readFileSync, readdirSync } from "node:fs";
+import { join } from "node:path";
+import { JSDOM } from "jsdom";
+import { zipSync, unzipSync } from "fflate";
+
+const read = path => readFileSync(path, "utf8");
+const json = path => JSON.parse(read(path));
+export const version = json("package.json").version;
+const icons = Object.fromEntries([16, 24, 32, 48, 128].map(size => [size, "icons/icon-" + size + ".png"]));
+
+export function validateManifest(manifest, lock = json("package-lock.json")) {
+  assert.match(version, /^\d+\.\d+\.\d+$/);
+  for (const v of [manifest.version, lock.version, lock.packages[""].version])
+    assert.equal(v, version, "Release version mismatch");
+  assert.equal(manifest.manifest_version, 3);
+  assert.equal(manifest.action.default_popup, "popup.html");
+  assert.deepEqual(manifest.background, {service_worker: "service-worker.js", type: "module"});
+  assert.deepEqual(manifest.icons, icons);
+  assert.deepEqual(manifest.action.default_icon, icons);
+  assert.deepEqual(manifest.permissions, ["activeTab", "scripting", "storage"]);
+  assert.deepEqual(manifest.optional_permissions, ["webRequest"]);
+  assert.deepEqual(manifest.optional_host_permissions, ["http://*/*", "https://*/*"]);
+  for (const key of ["host_permissions", "content_scripts", "externally_connectable", "web_accessible_resources",
+    "key", "update_url", "devtools_page", "content_security_policy"])
+    assert(!Object.hasOwn(manifest, key), "Review new manifest field: " + key);
+  assert(manifest.description.length > 0 && manifest.description.length <= 132);
+}
+
+export function collectBundle(root = "dist") {
+  assert(lstatSync(root).isDirectory(), "Expected build directory");
+  const required = new Set(["manifest.json", "service-worker.js", "page-monitor.js",
+    "content-field-monitor.js", "dashboard.html", "popup.html", ...Object.values(icons), "setup/index.html"]);
+  const images = new Set([...read("docs/setup.md").matchAll(/\((setup\/[a-z]+\.(?:jpg|png))\)/g)].map(m => m[1]));
+  assert.equal(images.size, 18);
+  for (const name of images) required.add(name);
+  const files = new Map();
+  function visit(prefix) {
+    for (const item of readdirSync(join(root, prefix), {withFileTypes: true})) {
+      const name = prefix + item.name;
+      if (item.isDirectory() && ["assets", "icons", "setup"].includes(name)) {
+        visit(name + "/");
+        continue;
+      }
+      assert(item.isFile() && (required.has(name) || /^assets\/[\w-]+\.(js|css)$/.test(name)),
+        "Unexpected build entry: " + name);
+      const bytes = readFileSync(join(root, name));
+      assert(bytes.length, "Empty file: " + name);
+      files.set(name, bytes);
+    }
+  }
+  visit("");
+  for (const file of required) assert(files.has(file), "Missing " + file);
+  const manifest = JSON.parse(files.get("manifest.json"));
+  validateManifest(manifest);
+  assert.deepEqual(manifest, json("extension/manifest.json"), "Manifest drift");
+  for (const [size, path] of Object.entries(icons)) {
+    const png = files.get(path);
+    assert.equal(png.readUInt32BE(16), Number(size), path);
+    assert.equal(png.readUInt32BE(20), Number(size), path);
+  }
+  const refs = new Set();
+  for (const name of ["popup.html", "dashboard.html", "setup/index.html"]) {
+    const { window } = new JSDOM(files.get(name), {url: "https://package.invalid/" + name});
+    try {
+      const doc = window.document;
+      assert(!doc.querySelector("script:not([src]),base,iframe,object,embed"), "Unexpected embedded content");
+      if (name !== "setup/index.html") assert(doc.querySelector('script[type="module"][src]'), "Missing entry script");
+      for (const el of doc.querySelectorAll("[src],[href]")) {
+        const url = new URL(el.getAttribute("src") ?? el.getAttribute("href"), doc.URL);
+        const path = url.pathname.slice(1);
+        assert(url.origin === "https://package.invalid" && files.has(path), "Invalid reference in " + name);
+        refs.add(path);
+      }
+    } finally {
+      window.close();
+    }
+  }
+  for (const name of files.keys()) {
+    if (name.startsWith("assets/") || images.has(name)) assert(refs.has(name), "Unused asset: " + name);
+  }
+  const notices = ["react", "react-dom", "scheduler", "tailwindcss"]
+    .map(name => name + "\n\n" + read("node_modules/" + name + "/LICENSE"));
+  files.set("THIRD-PARTY-NOTICES.txt", Buffer.from(notices.join("\n\n")));
+  files.set("LICENSE.txt", readFileSync("LICENSE"));
+  return files;
+}
+
+export function archive(files) {
+  const entries = Object.fromEntries([...files.keys()].sort().map(name => [name, files.get(name)]));
+  const zip = zipSync(entries, {mtime: new Date(2000, 0, 1), level: 6});
+  const extracted = unzipSync(zip);
+  assert.deepEqual(Object.keys(extracted).sort(), Object.keys(entries));
+  for (const [name, bytes] of files)
+    assert(bytes.equals(extracted[name]), "Archive mismatch: " + name);
+  return {zip, extracted};
+}
