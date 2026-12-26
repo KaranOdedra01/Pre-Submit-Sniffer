@@ -2,11 +2,14 @@ import { describe, expect, it } from "vitest";
 import {
   createSyntheticFieldId,
   isDefaultPortOrigin,
+  isNormalizedNetworkDestinationOrigin,
   isNormalizedPageOrigin,
   isSyntheticFieldId,
+  toNetworkDestinationOrigin,
   toOriginMatchPattern,
   toPageOrigin,
 } from "../extension/src/security/redaction.js";
+import { MAX_DESTINATION_ORIGIN_LENGTH } from "../extension/src/shared/types.js";
 
 describe("WS1 URL redaction and synthetic field identifiers", () => {
   it("extracts canonical HTTP/HTTPS pageOrigin and strips paths, queries, fragments, and credentials", () => {
@@ -73,5 +76,78 @@ describe("WS1 URL redaction and synthetic field identifiers", () => {
     expect(isSyntheticFieldId("")).toBe(false);
     expect(() => createSyntheticFieldId(0)).toThrow(RangeError);
     expect(() => createSyntheticFieldId(1.5)).toThrow(RangeError);
+  });
+
+  it("extracts canonical HTTP(S)/WS(S) destination origins and rejects paths, queries, credentials, and unsafe schemes", () => {
+    expect(
+      toNetworkDestinationOrigin(
+        "https://User:SecretPass@Collector.EXAMPLE.com:8443/v1/collect?email=a@b.com&key=123#frag",
+      ),
+    ).toBe("https://collector.example.com:8443");
+    expect(
+      toNetworkDestinationOrigin(
+        "wss://User:Pass@Socket.Example.COM:9443/live?token=secret#s",
+      ),
+    ).toBe("wss://socket.example.com:9443");
+    expect(toNetworkDestinationOrigin("ws://localhost:3000/ws")).toBe(
+      "ws://localhost:3000",
+    );
+
+    expect(toNetworkDestinationOrigin("data:text/plain,secret")).toBeNull();
+    expect(toNetworkDestinationOrigin("blob:https://example.com/uuid")).toBeNull();
+    expect(toNetworkDestinationOrigin("javascript:alert(1)")).toBeNull();
+    expect(toNetworkDestinationOrigin("file:///D:/secret.txt")).toBeNull();
+    expect(toNetworkDestinationOrigin("chrome://settings")).toBeNull();
+    expect(toNetworkDestinationOrigin(" https://example.com")).toBeNull();
+    expect(toNetworkDestinationOrigin("")).toBeNull();
+    expect(toNetworkDestinationOrigin("not-a-url")).toBeNull();
+
+    const oversizedHost = `https://${"a".repeat(MAX_DESTINATION_ORIGIN_LENGTH)}.example`;
+    expect(toNetworkDestinationOrigin(oversizedHost)).toBeNull();
+    expect(isNormalizedNetworkDestinationOrigin(oversizedHost)).toBe(false);
+
+    expect(isNormalizedNetworkDestinationOrigin("https://example.com")).toBe(true);
+    expect(isNormalizedNetworkDestinationOrigin("wss://socket.example:8443")).toBe(
+      true,
+    );
+    expect(isNormalizedNetworkDestinationOrigin("https://example.com/")).toBe(
+      false,
+    );
+    expect(isNormalizedNetworkDestinationOrigin("https://example.com/api")).toBe(
+      false,
+    );
+    expect(isNormalizedNetworkDestinationOrigin("https://example.com?q=1")).toBe(
+      false,
+    );
+    expect(
+      isNormalizedNetworkDestinationOrigin("https://example.com#frag"),
+    ).toBe(false);
+    expect(
+      isNormalizedNetworkDestinationOrigin("https://user:pass@example.com"),
+    ).toBe(false);
+    expect(
+      isNormalizedNetworkDestinationOrigin("https://Example.COM"),
+    ).toBe(false);
+
+    // IPv6 canonicalization, ports, and uppercase rejection
+    expect(
+      toNetworkDestinationOrigin("wss://[2001:db8::1]:9443/live?token=secret"),
+    ).toBe("wss://[2001:db8::1]:9443");
+    expect(
+      toNetworkDestinationOrigin("wss://[2001:DB8::1]:9443/live?token=secret"),
+    ).toBe("wss://[2001:db8::1]:9443");
+    expect(toNetworkDestinationOrigin("http://[::1]:8080/api/submit")).toBe(
+      "http://[::1]:8080",
+    );
+    expect(
+      isNormalizedNetworkDestinationOrigin("wss://[2001:db8::1]:9443"),
+    ).toBe(true);
+    expect(isNormalizedNetworkDestinationOrigin("http://[::1]:8080")).toBe(true);
+    expect(
+      isNormalizedNetworkDestinationOrigin("wss://[2001:DB8::1]:9443"),
+    ).toBe(false);
+    expect(isNormalizedNetworkDestinationOrigin("https://[::1]/path")).toBe(
+      false,
+    );
   });
 });

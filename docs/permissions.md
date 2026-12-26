@@ -1,28 +1,32 @@
-# Permissions & Security Posture (M1 — Field Monitoring)
+# Permissions and injection
 
-This document records the Chrome Manifest V3 permissions and security boundaries currently implemented in **M1 (Field Monitoring)**. Every permission below is tied strictly to verified M1 behavior.
+0.22.0 makes no permission changes. The popup checks the refreshed origin, access mode and active status before announcing that persistent monitoring is on. Removal feedback checks both the Chrome result and the refreshed authorized origins. In the dashboard, permission changes wait for Chrome and recheck the grant. **Recheck status** only inspects existing access and retries a missing listener when authorized.
+
+0.21.0 adds optional `webRequest`. Required permissions and site access remain unchanged. The dashboard requests or removes this permission after a click and reads the grant from Chrome. The browser may require a full restart after the first grant. The grant does not establish that any request was visible.
+
+The worker calls [storage.local.setAccessLevel](https://developer.chrome.com/docs/extensions/reference/api/storage) with TRUSTED_CONTEXTS at startup. Monitoring messages are rejected if that restriction cannot be applied. The isolated script obtains validated site preferences through the worker. A settings change sends a refresh notification without any storage values. Session storage remains at its trusted default.
 
 ## Declared Manifest Permissions
 
 In `extension/manifest.json`:
 
-| Manifest Field | Current Value (M1) | Justification |
+| Manifest Field | Current Value | Justification |
 | --- | --- | --- |
 | `manifest_version` | `3` | Required Manifest V3 platform target. |
-| `permissions` | `["activeTab", "scripting", "storage"]` | **Minimal API set:** `activeTab` provides temporary user-initiated host access to the currently active tab without broad host access; `scripting` injects `content-field-monitor.js` on explicit activation and registers user-authorized persistent origin scripts; `storage` persists M1 settings/metadata events (`chrome.storage.local`) and ephemeral tab/readiness state (`chrome.storage.session`). |
+| `permissions` | `["activeTab", "scripting", "storage"]` | **Minimal API set:** `activeTab` provides temporary user-initiated host access to the currently active tab without broad host access; `scripting` injects `content-field-monitor.js` on explicit activation and page-monitor.js for authorized documents and registers user-authorized persistent origin scripts; `storage` persists local settings/metadata events (`chrome.storage.local`) and ephemeral tab/readiness state (`chrome.storage.session`). |
 | `optional_host_permissions` | `["http://*/*", "https://*/*"]` | **Explicit opt-in ceiling:** Allows `chrome.permissions.request({ origins: ["scheme://host/*"] })` for one user-approved default-port HTTP/HTTPS origin at a time, only after explicit user button click in the popup. |
 | `host_permissions` | *(omitted)* | No automatic or blanket website access at install time; `<all_urls>` is never requested or accepted. |
-| `optional_permissions` | *(omitted)* | No optional API permissions beyond per-origin host grants are used. |
+| `optional_permissions` | `["webRequest"]` | Compare metadata from onBeforeRequest with a saved match. Chrome requires access to both the initiator and the destination. No headers, request body, blocking listener or DNR rules. |
 | `content_scripts` | *(omitted)* | No static content scripts run automatically on pages. Scripts are only injected into explicitly authorized tabs/origins. |
-| `externally_connectable` | *(omitted)* | External web pages and other extensions cannot connect to or message the extension. |
+| `externally_connectable` | *(omitted)* | Chrome excludes web pages by default but allows other extensions to attempt connections. This build registers no external messaging handlers. See [Chrome messaging defaults](https://developer.chrome.com/docs/extensions/reference/manifest/externally-connectable). |
 | `web_accessible_resources` | *(omitted)* | No internal extension files are exposed to web pages. |
 
 ## Permissions NOT Requested
 
-Pre-Submit Sniffer M1 intentionally omits `tabs`, `webNavigation`, `history`, `cookies`, `webRequest`, and `<all_urls>`:
+Pre-Submit Sniffer intentionally omits `tabs`, `webNavigation`, `history`, `cookies`, `webRequestBlocking` and `<all_urls>`.
 
 - **`tabs`:** Omitted. Active-tab origin inspection during `ACTIVATE_TAB_MONITORING` and `GET_MONITORING_STATE` uses `activeTab` (for the active tab in `lastFocusedWindow`) plus optional per-origin host grants; unrelated tab URLs remain inaccessible.
-- **`history` / `cookies` / `webRequest`:** Omitted. M1 does not inspect browsing history, cookies, or network traffic.
+- The extension does not read browser history or cookies. See Chrome's [optional permission model](https://developer.chrome.com/docs/extensions/reference/api/permissions) and [webRequest access requirements](https://developer.chrome.com/docs/extensions/reference/api/webRequest).
 
 ## Security & Authorization Invariants
 
@@ -30,6 +34,7 @@ Pre-Submit Sniffer M1 intentionally omits `tabs`, `webNavigation`, `history`, `c
    - Temporary monitoring requires a popup user click (`ACTIVATE_TAB_MONITORING`), verifying both `tab.active === true` and membership in `tabs.query({ active: true, lastFocusedWindow: true })`.
    - Persistent monitoring requires `chrome.permissions.request` triggered by clicking **"Always monitor this origin"**. Service worker synchronization (`PermissionsManager`) treats `chrome.permissions.getAll()` as the sole authority and ignores any client-supplied origin lists.
    - Temporary authorizations live solely in `chrome.storage.session` bound to `(tabId, pageOrigin)` and are cleared on navigation, tab close, or browser session end.
+   - Temporary grants apply to frame zero only. Each subframe needs a persistent grant for its own origin, even when it shares the parent origin. Chrome supplies the [sender document ID](https://developer.chrome.com/docs/extensions/reference/api/runtime#type-MessageSender). The worker uses [document-targeted messages](https://developer.chrome.com/docs/extensions/reference/api/tabs#method-sendMessage) to avoid stopping sibling frames. No additional manifest permission is required.
 
 2. **Non-Default Port Restriction (`http://localhost:3000`, etc.):**
    - Chrome host-permission match patterns cannot scope grants to a non-default port. To prevent silently broadening a port-specific approval into host-wide access, persistent per-origin authorization rejects non-default ports explicitly (`supportsPersistentOriginMonitoring`). Temporary `activeTab` monitoring remains supported and enforces exact `scheme://host:port` matching on sender origins.
@@ -37,8 +42,14 @@ Pre-Submit Sniffer M1 intentionally omits `tabs`, `webNavigation`, `history`, `c
 3. **URL Redaction & Privacy Guarantee:**
    - Only normalized `scheme://host[:port]` origins (`pageOrigin`) are stored or displayed; URL paths, queries, fragments, and embedded credentials are stripped immediately in memory.
    - Restricted schemes (`chrome:`, `about:`, `data:`, `file:`, etc.), Web Store domains (`chromewebstore.google.com`, `chrome.google.com`), opaque `"null"` origins, and Incognito tabs are unconditionally excluded from monitoring.
-   - No `.value`, password text, `textContent`, `innerText`, `innerHTML`, cookies, or raw HTML `id`/`name`/`label` strings are read, logged, or persisted.
+   - The isolated monitor records metadata only. Page-world matching transiently reads supported non-password fields.
 
 4. **Privilege Separation & Fail-Closed Handshake:**
-   - Management messages (`GET_MONITORING_STATE`, `ACTIVATE_TAB_MONITORING`, `SYNC_ORIGIN_PERMISSIONS`, `SET_GLOBAL_MONITORING`, `SET_ORIGIN_PAUSED`, `CLEAR_MONITORING_HISTORY`) accept only verified extension UI senders (`chrome-extension://<runtimeId>/...` without a web tab context).
+   - Management messages (`GET_MONITORING_STATE`, `ACTIVATE_TAB_MONITORING`, `SYNC_ORIGIN_PERMISSIONS`, `SET_GLOBAL_MONITORING`, `SET_ORIGIN_PAUSED`, `CLEAR_MONITORING_HISTORY`) accept only verified extension UI senders (`chrome-extension://<runtimeId>/...` including the dashboard tab).
    - Injected content scripts start inactive for popup reporting until `FIELD_MONITOR_READY` completes epoch-checked authorization (`addReadyTabIfAuthorized`). If `FIELD_MONITOR_READY` fails, rejects, or throws synchronously—or if `ContentMessageBridge` degrades/aborts—monitoring tears down locally and removes matching `readyTabs` state via `FIELD_MONITOR_STOPPED`.
+
+## Platform references
+
+[Content scripts](https://developer.chrome.com/docs/extensions/reference/manifest/content-scripts), [scripting](https://developer.chrome.com/docs/extensions/reference/api/scripting), [webRequest](https://developer.chrome.com/docs/extensions/reference/api/webRequest) and [declarativeNetRequest](https://developer.chrome.com/docs/extensions/reference/api/declarativeNetRequest). Page-world cancellation is separate from declarative network rules.
+
+The bundled toolbar icons and [Chrome action badge](https://developer.chrome.com/docs/extensions/reference/api/action) use the existing action. Display preferences use local storage. No notification or alarm access is requested.

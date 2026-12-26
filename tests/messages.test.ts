@@ -36,8 +36,6 @@ describe("M0 runtime message validation and service worker handler", () => {
       ok: true,
       extensionName: "Pre-Submit Sniffer",
       extensionVersion: "0.1.0",
-      milestone: "M0",
-      monitoringActive: false,
       serviceWorkerStartedAt: 1_700_000_000_000,
       permissionsDeclared: [],
     });
@@ -104,8 +102,6 @@ describe("M0 runtime message validation and service worker handler", () => {
         ok: true,
         extensionName: "Pre-Submit Sniffer",
         extensionVersion: "0.1.0",
-        milestone: "M0",
-        monitoringActive: false,
         serviceWorkerStartedAt: Number.NaN,
         permissionsDeclared: [],
       }),
@@ -165,8 +161,6 @@ describe("M0 runtime message validation and service worker handler", () => {
         expect.objectContaining({
           ok: true,
           extensionName: "Pre-Submit Sniffer",
-          milestone: "M0",
-          monitoringActive: false,
         }),
       );
 
@@ -268,7 +262,10 @@ describe("M0 runtime message validation and service worker handler", () => {
         },
         storage: {
           local: {
-            get: (key: string) => Promise.resolve({ [key]: localMap.get(key) }),
+            setAccessLevel: vi.fn().mockResolvedValue(undefined),
+            get: (keys: string | string[]) => Promise.resolve(Object.fromEntries(
+              [keys].flat().map((key) => [key, localMap.get(key)]),
+            )),
             set: (items: Record<string, unknown>) => {
               for (const [k, v] of Object.entries(items)) {
                 localMap.set(k, v);
@@ -394,6 +391,7 @@ describe("M0 runtime message validation and service worker handler", () => {
       expect(sessionMap.get("pss_m1_session_v1")).toEqual({
         activeTabs: [],
         readyTabs: [{ tabId: 5, pageOrigin: "https://example.com" }],
+        readyNetworkFrames: [],
       });
 
       grantedOrigins.delete("https://example.com/*");
@@ -405,6 +403,7 @@ describe("M0 runtime message validation and service worker handler", () => {
         expect(sessionMap.get("pss_m1_session_v1")).toEqual({
           activeTabs: [],
           readyTabs: [],
+          readyNetworkFrames: [],
         });
       });
       expect(tabsSendMessages).toContainEqual({
@@ -443,6 +442,7 @@ describe("M0 runtime message validation and service worker handler", () => {
       expect(sessionMap.get("pss_m1_session_v1")).toEqual({
         activeTabs: [{ tabId: 5, pageOrigin: "https://example.com" }],
         readyTabs: [],
+        readyNetworkFrames: [],
       });
 
       tabUpdatedListener?.(5, { status: "loading" });
@@ -450,6 +450,7 @@ describe("M0 runtime message validation and service worker handler", () => {
         expect(sessionMap.get("pss_m1_session_v1")).toEqual({
           activeTabs: [],
           readyTabs: [],
+          readyNetworkFrames: [],
         });
       });
 
@@ -465,6 +466,7 @@ describe("M0 runtime message validation and service worker handler", () => {
       expect(sessionMap.get("pss_m1_session_v1")).toEqual({
         activeTabs: [{ tabId: 5, pageOrigin: "https://example.com" }],
         readyTabs: [],
+        readyNetworkFrames: [],
       });
 
       tabRemovedListener?.(5);
@@ -472,6 +474,7 @@ describe("M0 runtime message validation and service worker handler", () => {
         expect(sessionMap.get("pss_m1_session_v1")).toEqual({
           activeTabs: [],
           readyTabs: [],
+          readyNetworkFrames: [],
         });
       });
 
@@ -569,8 +572,10 @@ describe("M0 runtime message validation and service worker handler", () => {
         },
         storage: {
           local: {
-            get: (key: string) =>
-              Promise.resolve({ [key]: localMap.get(key) }),
+            setAccessLevel: vi.fn().mockResolvedValue(undefined),
+            get: (keys: string | string[]) => Promise.resolve(Object.fromEntries(
+              [keys].flat().map((key) => [key, localMap.get(key)]),
+            )),
             set: async (items: Record<string, unknown>) => {
               if (delayNextLocalSet) {
                 delayNextLocalSet = false;
@@ -710,6 +715,7 @@ describe("M0 runtime message validation and service worker handler", () => {
       expect(sessionMap.get("pss_m1_session_v1")).toEqual({
         activeTabs: [{ tabId: 6, pageOrigin: "https://second.example" }],
         readyTabs: [],
+        readyNetworkFrames: [],
       });
 
       // 5: Concurrent runtime RECORD_FIELD_INTERACTIONS share local store queue
@@ -765,6 +771,7 @@ describe("M0 runtime message validation and service worker handler", () => {
         expect(sessionMap.get("pss_m1_session_v1")).toEqual({
           activeTabs: [],
           readyTabs: [],
+          readyNetworkFrames: [],
         });
       });
       expect(getSharedRuntimeDepsForTesting()).toBe(firstDeps);

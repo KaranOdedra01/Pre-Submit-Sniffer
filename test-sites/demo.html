@@ -1,0 +1,76 @@
+<!doctype html>
+<html lang="en">
+  <meta charset="utf-8" /><title>Local form demo</title>
+  <style>
+    body {
+      font: 17px/1.55 system-ui;
+      color: #173042;
+      max-width: 640px;
+      margin: 12vh auto;
+      padding: 24px;
+    }
+    input,
+    button {
+      font: inherit;
+      padding: 10px;
+      border: 1px solid #b7c5ce;
+      border-radius: 8px;
+    }
+    button {
+      background: #126559;
+      color: white;
+      cursor: pointer;
+    }
+    output {
+      display: block;
+      margin-top: 24px;
+    }
+  </style>
+  <h1>Before you press Submit</h1>
+  <p>
+    Activate Pre-Submit Sniffer on this tab. Use only
+    <b>demo@example.invalid</b>. When the address matches, the page immediately
+    tries to send it to a second local origin on port 3001. Both servers run
+    on this computer. No other address is sent.
+  </p>
+  <form>
+    <label>Test email <input type="email" required autocomplete="off" /></label>
+    <p><label><input type="checkbox" checked /> Send automatically before submit</label></p>
+    <button>Submit</button>
+  </form>
+  <output aria-live="polite">Waiting for a test</output>
+  <script>
+    const output = document.querySelector("output");
+    async function send(early) {
+      const email = document.querySelector("input").value;
+      if (email !== "demo@example.invalid") {
+        output.textContent = "Only the synthetic address is accepted.";
+        return;
+      }
+      try {
+        output.textContent = await (
+          await fetch(early ? "http://127.0.0.1:3001/collect" : "/collect", {
+            method: "POST",
+            body: JSON.stringify({ email }),
+          })
+        ).text();
+      } catch (error) {
+        output.textContent =
+          error.name === "AbortError"
+            ? "The page received a cancellation."
+            : "Request failed.";
+      }
+    }
+    document.querySelector("input").oninput = () => {
+      output.textContent = "Waiting for the synthetic address";
+      if (document.querySelector("[type=checkbox]").checked &&
+          document.querySelector("input").value === "demo@example.invalid") {
+        send(true);
+      }
+    };
+    document.querySelector("form").onsubmit = (e) => {
+      e.preventDefault();
+      send(false);
+    };
+  </script>
+</html>

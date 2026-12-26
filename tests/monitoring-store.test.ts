@@ -1,15 +1,25 @@
+import { summarizeReport } from "../extension/src/export-data";
+import { reduceRequest, RequestCorrelation } from "../extension/src/background/observation";
+import { isContentNetworkAttempt, isNetworkEvent } from "../extension/src/shared/validation";
+import { summarizeWeek } from "../extension/src/week";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { normalizeContentInteractionsFromSender } from "../extension/src/shared/field-event-normalizer.js";
 import {
   LIMITATION_RETRY_TTL_MS,
+  MAX_NETWORK_EVENT_BYTES,
+  MAX_PERSISTED_STATE_BYTES,
   MAX_RECORDED_LIMITATIONS,
   MONITORING_DEFAULT_RETENTION_MS,
   MONITORING_MAX_EVENTS,
   MONITORING_MAX_FUTURE_SKEW_MS,
+  MONITORING_MAX_NETWORK_EVENTS,
   type FieldEvent,
+  type NetworkEvent,
 } from "../extension/src/shared/types.js";
+import { getSerializedUtf8Bytes } from "../extension/src/shared/validation.js";
 import {
   ChromeStorageMonitoringStore,
+  CONSENT_KEY,
   MONITORING_STORAGE_KEY,
   getChromeLocalStorageAdapter,
   type StorageAreaAdapter,
@@ -53,6 +63,130 @@ function makeFieldEvent(
   };
 }
 
+function makeNetworkEvent(
+  index: number,
+  overrides: Partial<NetworkEvent> = {},
+): NetworkEvent {
+  return {
+    eventId: `net_${String(index).padStart(6, "0")}`,
+    schemaVersion: 1,
+    requestApi: "fetch",
+    method: "POST",
+    destinationOrigin: "https://collector.example",
+    isThirdParty: true,
+    payloadType: "json_like",
+    bodyByteLength: 64,
+    inspectionStatus: "inspected_metadata",
+    trustProvenance: "main_world_untrusted_page_telemetry",
+    timestamp: 1_700_000_000_000 + index,
+    sequence: index,
+    tabId: 1,
+    frameId: 0,
+    pageOrigin: "https://example.com",
+    ...overrides,
+  };
+}
+
+describe("optional browser metadata", () => {
+  afterEach(() => { vi.useRealTimers(); });
+  const evidence = { category: "email", action: "observed", timing: "before" } as const;
+  const request = {
+    tabId: 1, frameId: 0, documentId: "document", documentLifecycle: "active",
+    type: "xmlhttprequest", method: "POST", initiator: "https://example.com",
+    url: "https://collector.example/private?synthetic=secret",
+  } as const;
+  it("coalesces only simultaneous same-document lookups and invalidates stale work", async () => {
+    vi.useFakeTimers();
+    const notify = vi.fn();
+    const pending = new RequestCorrelation(notify);
+    const scope = reduceRequest(request);
+    if (!scope) throw Error("Missing fixture");
+    const ready = vi.fn(() => Promise.resolve(true));
+    const burst = Array.from({ length: 100 }, () => pending.browser(scope, ready));
+    burst.push(pending.browser({ ...scope, documentId: "replacement" }, ready));
+    expect(ready).toHaveBeenCalledTimes(2);
+    await Promise.all(burst);
+    expect(await pending.browser(scope, ready)).toBe(true);
+    expect(ready).toHaveBeenCalledTimes(3);
+    const stale = pending.browser(scope, ready);
+    pending.clear();
+    expect(await stale).toBe(false);
+    const overflow = Array.from({ length: 1000 }, () => pending.browser(scope, ready));
+    expect((await Promise.all(overflow)).some(Boolean)).toBe(false);
+    expect(ready).toHaveBeenCalledTimes(5);
+    expect(vi.getTimerCount()).toBe(0);
+    vi.advanceTimersByTime(1501);
+    const fresh = reduceRequest(request);
+    if (!fresh) throw Error("Missing fixture");
+    expect(await pending.browser(fresh, ready)).toBe(true);
+    pending.page(makeNetworkEvent(1, { evidence }), fresh.documentId, Date.now());
+    vi.advanceTimersByTime(751);
+    expect(notify).toHaveBeenCalledTimes(1);
+    expect(vi.getTimerCount()).toBe(0);
+  });
+
+  it("drops unscoped requests and strips paths and queries immediately", () => {
+    for (const override of [{ tabId: -1 }, { documentId: "" }, { documentLifecycle: "cached" },
+      { initiator: "null" }, { method: "OPTIONS" }, { type: "websocket" as const }])
+      expect(reduceRequest({ ...request, ...override })).toBeUndefined();
+    expect(JSON.stringify(reduceRequest(request))).not.toMatch(/private|secret/);
+  });
+  it("requires one pair across both arrival orders and rejects competing or stale evidence", () => {
+    vi.useFakeTimers();
+    const notify = vi.fn();
+    const pending = new RequestCorrelation(notify);
+    const attempt = makeNetworkEvent(1, { evidence });
+    function scope() {
+      const value = reduceRequest(request);
+      if (!value) throw Error("Expected supported request");
+      return value;
+    }
+    const page = () => { pending.page(attempt, "document", Date.now()); };
+    const browser = () => { pending.add(scope()); };
+    for (const actions of [[page, browser], [browser, page], [page, page, browser],
+      [browser, page, browser], [browser], [page], [browser, page, () => { pending.clear(); }]]) {
+      actions.forEach(fn => { fn(); });
+      vi.advanceTimersByTime(800);
+    }
+    for (const override of [{ tabId: 2 }, { frameId: 1 }, { documentId: "old" },
+      { pageOrigin: "https://other.invalid" }, { method: "GET" },
+      { destinationOrigin: "https://other.invalid" }, { resource: "ping" as const },
+      { timestamp: Date.now() - 900 }]) {
+      page();
+      pending.add({ ...scope(), ...override });
+      vi.advanceTimersByTime(800);
+    }
+    expect(notify).toHaveBeenCalledTimes(2);
+  });
+  it("rejects page-supplied browser evidence and incompatible persisted evidence", () => {
+    const attempt = { evidence, eventId: "net_000001", requestApi: "fetch", method: "POST",
+      destinationOrigin: "https://collector.example", payloadType: "text", bodyByteLength: 5,
+      inspectionStatus: "inspected_metadata", timestamp: Date.now(), sequence: 1 };
+    expect(isContentNetworkAttempt(attempt)).toBe(true);
+    expect(isContentNetworkAttempt({ ...attempt, browserObservation: "onBeforeRequest" })).toBe(false);
+    const event = makeNetworkEvent(1, { evidence, browserObservation: "onBeforeRequest" });
+    expect(isNetworkEvent(event)).toBe(true);
+    for (const override of [{ requestApi: "websocket" }, { evidence: { ...evidence, action: "cancelled" } },
+      { evidence: undefined }, { coverageFlags: ["wrapper_tampered"] }, { browserObservation: "delivered" }])
+      expect(isNetworkEvent({ ...event, ...override })).toBe(false);
+  });
+  it("only enriches retained and authorized records without replacing page provenance", async () => {
+    const store = new ChromeStorageMonitoringStore(createMemoryStorage());
+    const event = makeNetworkEvent(1, { evidence, timestamp: Date.now() });
+    await store.appendNetworkEvents([event]);
+    await store.observeExistingRequest(event.eventId, () => false);
+    await store.setOriginPaused(event.pageOrigin, true);
+    await store.observeExistingRequest(event.eventId, () => true);
+    expect((await store.getState()).networkEvents).toEqual([event]);
+    await store.setOriginPaused(event.pageOrigin, false);
+    await store.observeExistingRequest(event.eventId, () => true);
+    expect((await store.getState()).networkEvents).toEqual([{ ...event, browserObservation: "onBeforeRequest" }]);
+    await store.clearAllHistory();
+    await store.observeExistingRequest(event.eventId, () => true);
+    expect((await store.getState()).networkEvents).toEqual([]);
+  });
+});
+
 describe("WS1 ChromeStorageMonitoringStore", () => {
   it("initializes default state and recovers cleanly from corrupted storage", async () => {
     const emptyStore = new ChromeStorageMonitoringStore(createMemoryStorage());
@@ -68,13 +202,20 @@ describe("WS1 ChromeStorageMonitoringStore", () => {
       events: [],
       droppedEventCount: 0,
       recordedLimitations: [],
+      maxNetworkEvents: MONITORING_MAX_NETWORK_EVENTS,
+      networkEvents: [],
+      droppedNetworkEventCount: 0,
     });
 
     const corruptStorage = createMemoryStorage({
-      [MONITORING_STORAGE_KEY]: { broken: true, events: [{ rawValue: "leak" }] },
+      [MONITORING_STORAGE_KEY]: {
+        broken: true,
+        events: [{ rawValue: "leak" }],
+      },
     });
     const recoveredStore = new ChromeStorageMonitoringStore(corruptStorage);
     const recovered = await recoveredStore.getState(1_700_000_000_000);
+    expect(recovered.globalEnabled).toBe(false);
     expect(recovered.events).toEqual([]);
     expect(recovered.maxEvents).toBe(500);
 
@@ -84,6 +225,35 @@ describe("WS1 ChromeStorageMonitoringStore", () => {
     expect(persistedAfterRecovery).toEqual(recovered);
     expect(JSON.stringify(persistedAfterRecovery)).not.toContain("rawValue");
     expect(JSON.stringify(persistedAfterRecovery)).not.toContain("broken");
+  });
+
+  it("keeps paused sites when history is lost, malformed or disagrees with consent", async () => {
+    for (const broken of [undefined, { broken: true }, { pausedOrigins: [], globalEnabled: true }]) {
+      const storage = createMemoryStorage();
+      const store = new ChromeStorageMonitoringStore(storage);
+      const site = "https://paused.example";
+      const state = await store.setOriginPaused(site, true);
+      expect(storage.rawData.get(CONSENT_KEY)).toEqual({
+        globalEnabled: true, pausedOrigins: [site],
+      });
+      storage.rawData.set(MONITORING_STORAGE_KEY,
+        broken && "globalEnabled" in broken ? { ...state, ...broken } : broken);
+      const restarted = new ChromeStorageMonitoringStore(storage);
+      expect(await restarted.getState()).toMatchObject({ globalEnabled: false, pausedOrigins: [site] });
+      await restarted.clearAllHistory();
+      expect(await restarted.getState()).toMatchObject({ globalEnabled: false, pausedOrigins: [site] });
+      expect(await restarted.setGlobalEnabled(true)).toMatchObject({ globalEnabled: true, pausedOrigins: [site] });
+    }
+  });
+
+  it("rechecks consent inside the serialized writes after a pause", async () => {
+    const now = 1_700_000_000_010;
+    const store = new ChromeStorageMonitoringStore(createMemoryStorage());
+    await store.setOriginPaused(makeFieldEvent(1).pageOrigin, true, now);
+    await expect(store.appendEvents([makeFieldEvent(1)], now, true)).rejects.toThrow(/paused/);
+    await store.setGlobalEnabled(false, now);
+    await expect(store.appendNetworkEvents([makeNetworkEvent(1)], now, true)).rejects.toThrow(/paused/);
+    expect(await store.getState(now)).toMatchObject({ events: [], networkEvents: [] });
   });
 
   it("enforces the 500-event FIFO limit when appending beyond capacity", async () => {
@@ -159,7 +329,10 @@ describe("WS1 ChromeStorageMonitoringStore", () => {
       now,
     );
 
-    const originCleared = await store.clearOriginHistory("https://a.example", now);
+    const originCleared = await store.clearOriginHistory(
+      "https://a.example",
+      now,
+    );
     expect(originCleared.removedCount).toBe(1);
     expect(originCleared.state.events.map((e) => e.pageOrigin)).toEqual([
       "https://b.example",
@@ -191,7 +364,9 @@ describe("WS1 ChromeStorageMonitoringStore", () => {
     const sensitiveUrl =
       "https://user:SuperSecret@example.com/reset-password?token=SecretToken123#fragSecret";
 
-    const captureError = async (fn: () => Promise<unknown>): Promise<string> => {
+    const captureError = async (
+      fn: () => Promise<unknown>,
+    ): Promise<string> => {
       try {
         await fn();
       } catch (err: unknown) {
@@ -304,14 +479,20 @@ describe("WS1 ChromeStorageMonitoringStore", () => {
       } as chrome.tabs.Tab,
     };
 
-    const normalized = normalizeContentInteractionsFromSender(batch, sender, now);
+    const normalized = normalizeContentInteractionsFromSender(
+      batch,
+      sender,
+      now,
+    );
     expect(normalized.ok).toBe(true);
     if (!normalized.ok) {
       throw new Error("Expected normalization to succeed");
     }
 
     await store.appendEvents(normalized.events, now);
-    const serialized = JSON.stringify(storage.rawData.get(MONITORING_STORAGE_KEY));
+    const serialized = JSON.stringify(
+      storage.rawData.get(MONITORING_STORAGE_KEY),
+    );
 
     expect(serialized).toContain("https://shop.example:8443");
     for (const secretFragment of [
@@ -334,7 +515,9 @@ describe("WS1 ChromeStorageMonitoringStore", () => {
     it("returns undefined when chrome.storage is unavailable and delegates get/set when mocked", async () => {
       expect(getChromeLocalStorageAdapter()).toBeUndefined();
 
-      const get = vi.fn(() => Promise.resolve({ [MONITORING_STORAGE_KEY]: {} }));
+      const get = vi.fn(() =>
+        Promise.resolve({ [MONITORING_STORAGE_KEY]: {} }),
+      );
       const set = vi.fn(() => Promise.resolve());
       (globalThis as { chrome?: unknown }).chrome = {
         storage: {
@@ -491,7 +674,9 @@ describe("WS1 ChromeStorageMonitoringStore", () => {
     const afterClear = await store.getState(t0 + 10_002);
     expect(afterClear.events).toEqual([]);
     expect(afterClear.droppedEventCount).toBe(0);
-    expect(afterClear.recordedLimitations).toHaveLength(MAX_RECORDED_LIMITATIONS);
+    expect(afterClear.recordedLimitations).toHaveLength(
+      MAX_RECORDED_LIMITATIONS,
+    );
 
     // Retrying lim_orig_1 after clearAllHistory still deduplicates safely without double-counting
     const retryAfterClear = await store.recordLimitation(
@@ -542,4 +727,588 @@ describe("WS1 ChromeStorageMonitoringStore", () => {
       totalDroppedEventCount: 4,
     });
   });
+
+  it("enforces separate 500-item FIFO and 24h TTL on networkEvents and migrates M1 state losslessly", async () => {
+    const now = 2_000_000_000_000;
+    const m1Storage = createMemoryStorage({
+      [MONITORING_STORAGE_KEY]: {
+        schemaVersion: 1,
+        globalEnabled: true,
+        pausedOrigins: ["https://paused.example"],
+        authorizedOrigins: ["https://auth.example"],
+        retentionMs: MONITORING_DEFAULT_RETENTION_MS,
+        maxEvents: MONITORING_MAX_EVENTS,
+        events: [makeFieldEvent(1, { timestamp: now - 500 })],
+        droppedEventCount: 3,
+        recordedLimitations: [
+          { limitationId: "lim_m1_001", timestamp: now - 500 },
+        ],
+      },
+    });
+    const store = new ChromeStorageMonitoringStore(m1Storage);
+    const migrated = await store.getState(now);
+
+    expect(migrated.events).toHaveLength(1);
+    expect(migrated.pausedOrigins).toEqual(["https://paused.example"]);
+    expect(migrated.authorizedOrigins).toEqual(["https://auth.example"]);
+    expect(migrated.droppedEventCount).toBe(3);
+    expect(migrated.recordedLimitations).toHaveLength(1);
+    expect(migrated.maxNetworkEvents).toBe(MONITORING_MAX_NETWORK_EVENTS);
+    expect(migrated.networkEvents).toEqual([]);
+    expect(migrated.droppedNetworkEventCount).toBe(0);
+
+    const expired = makeNetworkEvent(999, {
+      timestamp: now - MONITORING_DEFAULT_RETENTION_MS - 1,
+    });
+    const batch = [
+      expired,
+      ...Array.from({ length: 520 }, (_, i) =>
+        makeNetworkEvent(i + 1, { timestamp: now - 1_000 + i }),
+      ),
+    ];
+    const appended = await store.appendNetworkEvents(batch, now);
+
+    expect(appended.recordedCount).toBe(520);
+    expect(appended.state.networkEvents).toHaveLength(500);
+    expect(appended.state.networkEvents[0]?.eventId).toBe("net_000021");
+    expect(appended.state.networkEvents[499]?.eventId).toBe("net_000520");
+    expect(appended.state.droppedNetworkEventCount).toBe(20);
+    // M1 events, pauses, grants, and limitations stay completely untouched
+    expect(appended.state.events).toHaveLength(1);
+    expect(appended.state.events[0]?.eventId).toBe("evt_000001");
+    expect(appended.state.pausedOrigins).toEqual(["https://paused.example"]);
+    expect(appended.state.authorizedOrigins).toEqual(["https://auth.example"]);
+  });
+
+  it("rejects oversized NetworkEvent (>1024 UTF-8 bytes) and raw/forbidden network fields before persistence", async () => {
+    const store = new ChromeStorageMonitoringStore(createMemoryStorage());
+    const now = 1_700_000_000_000;
+
+    // Construct an oversized well-formed NetworkEvent (> MAX_NETWORK_EVENT_BYTES = 1024)
+    const oversizedValidShape = makeNetworkEvent(1, {
+      eventId: "n".repeat(64),
+      destinationOrigin: `https://${"x".repeat(490)}.example`,
+      pageOrigin: `https://${"y".repeat(400)}.example`,
+      coverageFlags: [
+        "late_injection",
+        "wrapper_tampered",
+        "early_buffer_overflow",
+        "bridge_handshake_timeout",
+        "destination_unverified",
+        "missing_frame_id",
+      ],
+      timestamp: now,
+    });
+    expect(getSerializedUtf8Bytes(oversizedValidShape)).toBeGreaterThan(
+      MAX_NETWORK_EVENT_BYTES,
+    );
+
+    const smallValid = makeNetworkEvent(2, { timestamp: now });
+    const res = await store.appendNetworkEvents(
+      [oversizedValidShape, smallValid],
+      now,
+    );
+    expect(res.droppedOversizedCount).toBe(1);
+    expect(res.recordedCount).toBe(1);
+    expect(res.state.droppedNetworkEventCount).toBe(1);
+    expect(res.state.networkEvents.map((e) => e.eventId)).toEqual([
+      "net_000002",
+    ]);
+
+    // Forbidden raw body/keys/paths/queries/credentials throw without persisting
+    for (const badCandidate of [
+      { ...smallValid, eventId: "net_bad_body", body: "secret" },
+      { ...smallValid, eventId: "net_bad_jkeys", jsonKeys: ["password"] },
+      { ...smallValid, eventId: "net_bad_fkeys", formKeys: ["email"] },
+      { ...smallValid, eventId: "net_bad_ukeys", searchParams: ["token"] },
+      {
+        ...smallValid,
+        eventId: "net_bad_path",
+        destinationOrigin: "https://collector.example/path",
+      },
+      {
+        ...smallValid,
+        eventId: "net_bad_query",
+        destinationOrigin: "https://collector.example?token=1",
+      },
+      {
+        ...smallValid,
+        eventId: "net_bad_cred",
+        destinationOrigin: "https://u:p@collector.example",
+      },
+    ]) {
+      await expect(
+        store.appendNetworkEvents([badCandidate], now),
+      ).rejects.toThrow("Attempted to persist an invalid NetworkEvent.");
+    }
+  });
+
+  it("enforces combined 1 MiB cap by evicting networkEvents only and protects non-M2 state if it alone exceeds 1 MiB", async () => {
+    const now = 1_700_000_000_000;
+    // Create M1 state with authorizedOrigins close to MAX_PERSISTED_STATE_BYTES (~990 KiB)
+    const manyAuthorizedOrigins = Array.from(
+      { length: 4000 },
+      (_, i) =>
+        `https://origin-${String(i).padStart(4, "0")}-${"a".repeat(220)}.example`,
+    );
+    const largeM1Storage = createMemoryStorage({
+      [MONITORING_STORAGE_KEY]: {
+        schemaVersion: 1,
+        globalEnabled: false,
+        pausedOrigins: ["https://paused.example"],
+        authorizedOrigins: manyAuthorizedOrigins,
+        retentionMs: MONITORING_DEFAULT_RETENTION_MS,
+        maxEvents: MONITORING_MAX_EVENTS,
+        events: [makeFieldEvent(1, { timestamp: now - 100 })],
+        droppedEventCount: 2,
+        recordedLimitations: [],
+        maxNetworkEvents: MONITORING_MAX_NETWORK_EVENTS,
+        networkEvents: [],
+        droppedNetworkEventCount: 0,
+      },
+    });
+    const baseBytes = getSerializedUtf8Bytes(
+      largeM1Storage.rawData.get(MONITORING_STORAGE_KEY),
+    );
+    expect(baseBytes).toBeGreaterThan(950_000);
+    expect(baseBytes).toBeLessThan(MAX_PERSISTED_STATE_BYTES);
+
+    const store = new ChromeStorageMonitoringStore(largeM1Storage);
+    // Append enough NetworkEvents (~330 bytes each) to exceed the remaining headroom of 1 MiB
+    const largeNetBatch = Array.from({ length: 400 }, (_, i) =>
+      makeNetworkEvent(i + 1, {
+        timestamp: now - 500 + i,
+        destinationOrigin: `https://collect-${String(i).padStart(3, "0")}.example`,
+      }),
+    );
+    const stringify = vi.spyOn(JSON, "stringify");
+    const result = await store.appendNetworkEvents(largeNetBatch, now);
+    const fullSnapshots = stringify.mock.calls.filter(([value]) =>
+      typeof value === "object" && value !== null && "networkEvents" in value).length;
+    stringify.mockRestore();
+    expect(fullSnapshots).toBeLessThanOrEqual(6);
+    const dropped = result.state.droppedNetworkEventCount;
+    expect(dropped).toBeGreaterThan(250);
+    expect(result.state.networkEvents).toEqual(largeNetBatch.slice(dropped));
+    expect(getSerializedUtf8Bytes({ ...result.state, droppedNetworkEventCount: dropped - 1,
+      networkEvents: largeNetBatch.slice(dropped - 1) })).toBeGreaterThan(MAX_PERSISTED_STATE_BYTES);
+
+    expect(getSerializedUtf8Bytes(result.state)).toBeLessThanOrEqual(
+      MAX_PERSISTED_STATE_BYTES,
+    );
+    expect(result.state.networkEvents.length).toBeLessThan(400);
+    expect(result.state.droppedNetworkEventCount).toBeGreaterThan(0);
+    // Must keep newest networkEvents (FIFO eviction)
+    expect(
+      result.state.networkEvents[result.state.networkEvents.length - 1]
+        ?.eventId,
+    ).toBe("net_000400");
+    // M1 events, permissions, globalEnabled, and pausedOrigins must never be evicted
+    expect(result.state.events.map((e) => e.eventId)).toEqual(["evt_000001"]);
+    expect(result.state.authorizedOrigins).toHaveLength(4000);
+    expect(result.state.globalEnabled).toBe(false);
+    expect(result.state.pausedOrigins).toEqual(["https://paused.example"]);
+
+    // Now simulate non-M2 state alone exceeding 1 MiB (> 1,048,576 bytes)
+    const hugeOrigins = Array.from(
+      { length: 4500 },
+      (_, i) =>
+        `https://huge-${String(i).padStart(4, "0")}-${"b".repeat(220)}.example`,
+    );
+    const overCapStorage = createMemoryStorage({
+      [MONITORING_STORAGE_KEY]: {
+        schemaVersion: 1,
+        globalEnabled: true,
+        pausedOrigins: ["https://keep-me.example"],
+        authorizedOrigins: hugeOrigins,
+        retentionMs: MONITORING_DEFAULT_RETENTION_MS,
+        maxEvents: MONITORING_MAX_EVENTS,
+        events: [makeFieldEvent(99, { timestamp: now - 50 })],
+        droppedEventCount: 1,
+        recordedLimitations: [],
+        maxNetworkEvents: MONITORING_MAX_NETWORK_EVENTS,
+        networkEvents: [],
+        droppedNetworkEventCount: 0,
+      },
+    });
+    expect(
+      getSerializedUtf8Bytes(
+        overCapStorage.rawData.get(MONITORING_STORAGE_KEY),
+      ),
+    ).toBeGreaterThan(MAX_PERSISTED_STATE_BYTES);
+
+    const overCapStore = new ChromeStorageMonitoringStore(overCapStorage);
+    await expect(
+      overCapStore.appendNetworkEvents(
+        [makeNetworkEvent(1, { timestamp: now })],
+        now,
+      ),
+    ).rejects.toThrow("combined storage size limit");
+
+    // Existing M1 state and settings remain completely intact in storage
+    const preserved = overCapStorage.rawData.get(MONITORING_STORAGE_KEY) as {
+      events: FieldEvent[];
+      pausedOrigins: string[];
+      authorizedOrigins: string[];
+      networkEvents: NetworkEvent[];
+    };
+    expect(preserved.events.map((e) => e.eventId)).toEqual(["evt_000099"]);
+    expect(preserved.pausedOrigins).toEqual(["https://keep-me.example"]);
+    expect(preserved.authorizedOrigins).toHaveLength(4500);
+    expect(preserved.networkEvents).toEqual([]);
+  });
+
+  it("enforces combined 1 MiB byte cap across M1 write paths without losing M1 mutations", async () => {
+    const now = 1_700_000_000_000;
+    const baseOrigins = Array.from(
+      { length: 3800 },
+      (_, i) =>
+        `https://m1cap-${String(i).padStart(4, "0")}-${"c".repeat(220)}.example`,
+    );
+    const seedNetwork = Array.from({ length: 300 }, (_, i) =>
+      makeNetworkEvent(i + 1, {
+        timestamp: now - 500 + i,
+        destinationOrigin: `https://net-${String(i).padStart(3, "0")}.example`,
+      }),
+    );
+
+    const storage = createMemoryStorage({
+      [MONITORING_STORAGE_KEY]: {
+        schemaVersion: 1,
+        globalEnabled: true,
+        pausedOrigins: [],
+        authorizedOrigins: baseOrigins,
+        retentionMs: MONITORING_DEFAULT_RETENTION_MS,
+        maxEvents: MONITORING_MAX_EVENTS,
+        events: [],
+        droppedEventCount: 0,
+        recordedLimitations: [],
+        maxNetworkEvents: MONITORING_MAX_NETWORK_EVENTS,
+        networkEvents: seedNetwork,
+        droppedNetworkEventCount: 0,
+      },
+    });
+    const store = new ChromeStorageMonitoringStore(storage);
+
+    // Grow M1 events, pausedOrigins, and limitations near the 1 MiB ceiling -> must trim networkEvents, never M1 state
+    await store.appendEvents(
+      Array.from({ length: 200 }, (_, i) =>
+        makeFieldEvent(i + 1, {
+          timestamp: now - 200 + i,
+          pageOrigin: `https://field-${String(i).padStart(3, "0")}.example`,
+        }),
+      ),
+      now,
+    );
+    await store.setOriginPaused("https://pause-stay.example", true, now + 1);
+    await store.setGlobalEnabled(false, now + 2);
+    await store.recordLimitation(
+      {
+        limitationId: "lim_cap_0001",
+        droppedCount: 1,
+        clientTimestamp: now + 2,
+      },
+      now + 2,
+    );
+    await store.syncAuthorizedOrigins(
+      [...baseOrigins, "https://extra-authorized.example"],
+      now + 3,
+    );
+
+    const persisted = storage.rawData.get(MONITORING_STORAGE_KEY);
+    expect(getSerializedUtf8Bytes(persisted)).toBeLessThanOrEqual(
+      MAX_PERSISTED_STATE_BYTES,
+    );
+
+    const finalState = await store.getState(now + 4);
+    expect(finalState.events).toHaveLength(200);
+    expect(finalState.pausedOrigins).toEqual(["https://pause-stay.example"]);
+    expect(finalState.globalEnabled).toBe(false);
+    expect(finalState.authorizedOrigins).toContain(
+      "https://extra-authorized.example",
+    );
+    expect(finalState.networkEvents.length).toBeGreaterThan(0);
+    expect(finalState.networkEvents.length).toBeLessThan(300);
+    expect(finalState.droppedNetworkEventCount).toBeGreaterThan(0);
+
+    // When non-M2 state alone exceeds 1 MiB, M1 mutation still succeeds with networkEvents cleared
+    const oversizedM1Origins = Array.from(
+      { length: 4500 },
+      (_, i) =>
+        `https://over-${String(i).padStart(4, "0")}-${"d".repeat(220)}.example`,
+    );
+    const overStore = new ChromeStorageMonitoringStore(
+      createMemoryStorage({
+        [MONITORING_STORAGE_KEY]: {
+          schemaVersion: 1,
+          globalEnabled: true,
+          pausedOrigins: [],
+          authorizedOrigins: oversizedM1Origins,
+          retentionMs: MONITORING_DEFAULT_RETENTION_MS,
+          maxEvents: MONITORING_MAX_EVENTS,
+          events: [makeFieldEvent(1, { timestamp: now })],
+          droppedEventCount: 0,
+          recordedLimitations: [],
+          maxNetworkEvents: MONITORING_MAX_NETWORK_EVENTS,
+          networkEvents: [makeNetworkEvent(1, { timestamp: now })],
+          droppedNetworkEventCount: 0,
+        },
+      }),
+    );
+    const updatedM1 = await overStore.setOriginPaused(
+      "https://preserved-pause.example",
+      true,
+      now + 5,
+    );
+    expect(updatedM1.pausedOrigins).toEqual([
+      "https://preserved-pause.example",
+    ]);
+    expect(updatedM1.events).toHaveLength(1);
+    expect(updatedM1.networkEvents).toEqual([]);
+    expect(updatedM1.droppedNetworkEventCount).toBe(1);
+  });
+
+  it("recovers valid M1 data from partially migrated M1/M2 storage while rejecting unsafe records", async () => {
+    const now = 1_700_000_000_000;
+    const partialStorage = createMemoryStorage({
+      [MONITORING_STORAGE_KEY]: {
+        schemaVersion: 1,
+        globalEnabled: false,
+        pausedOrigins: ["https://paused.example"],
+        authorizedOrigins: ["https://auth.example"],
+        retentionMs: MONITORING_DEFAULT_RETENTION_MS,
+        maxEvents: MONITORING_MAX_EVENTS,
+        events: [makeFieldEvent(1, { timestamp: now - 500 })],
+        droppedEventCount: 4,
+        recordedLimitations: [
+          { limitationId: "lim_partial_1", timestamp: now - 100 },
+        ],
+        // Partial M2 fields: networkEvents present without maxNetworkEvents/droppedNetworkEventCount,
+        // including one malformed raw-body network entry alongside one valid NetworkEvent.
+        networkEvents: [
+          makeNetworkEvent(10, { timestamp: now - 200 }),
+          {
+            ...makeNetworkEvent(11, { timestamp: now - 150 }),
+            rawBody: "leak",
+          },
+        ],
+      },
+    });
+
+    const store = new ChromeStorageMonitoringStore(partialStorage);
+    const recovered = await store.getState(now);
+
+    expect(recovered.globalEnabled).toBe(false);
+    expect(recovered.pausedOrigins).toEqual(["https://paused.example"]);
+    expect(recovered.authorizedOrigins).toEqual(["https://auth.example"]);
+    expect(recovered.events.map((e) => e.eventId)).toEqual(["evt_000001"]);
+    expect(recovered.droppedEventCount).toBe(4);
+    expect(recovered.recordedLimitations).toHaveLength(1);
+    expect(recovered.maxNetworkEvents).toBe(MONITORING_MAX_NETWORK_EVENTS);
+    expect(recovered.networkEvents.map((e) => e.eventId)).toEqual([
+      "net_000010",
+    ]);
+    expect(recovered.droppedNetworkEventCount).toBe(1);
+    expect(
+      JSON.stringify(partialStorage.rawData.get(MONITORING_STORAGE_KEY)),
+    ).not.toContain("rawBody");
+
+    // Non-array networkEvents or corrupted M1 FieldEvent still resets cleanly
+    const corruptPartial = createMemoryStorage({
+      [MONITORING_STORAGE_KEY]: {
+        schemaVersion: 1,
+        globalEnabled: true,
+        pausedOrigins: [],
+        authorizedOrigins: [],
+        retentionMs: MONITORING_DEFAULT_RETENTION_MS,
+        maxEvents: MONITORING_MAX_EVENTS,
+        events: [makeFieldEvent(1, { timestamp: now - 500 })],
+        networkEvents: "not-an-array",
+      },
+    });
+    const resetStore = new ChromeStorageMonitoringStore(corruptPartial);
+    const afterReset = await resetStore.getState(now);
+    expect(afterReset.events).toEqual([]);
+    expect(afterReset.networkEvents).toEqual([]);
+  });
+});
+
+describe("Weekly privacy summary", () => {
+  const week = 7 * MONITORING_DEFAULT_RETENTION_MS;
+  const now = new Date(2026, 0, 2, 12).getTime();
+  const start = new Date(2025, 11, 27).getTime();
+
+  it("uses seven local dates across New Year and excludes future events", () => {
+    const calls = [start - 1, start, now, now + 1].map((timestamp, i) =>
+      makeNetworkEvent(i + 1, { timestamp }),
+    );
+    const summary = summarizeWeek([], calls, now, week);
+    expect(summary.days.map((d) => d.counts.attempts)).toEqual([
+      1, 0, 0, 0, 0, 0, 1,
+    ]);
+    expect(summary.days[1]?.saved).toBe(false);
+    expect(summary.totals.attempts).toBe(2);
+    expect(summarizeWeek([], calls, now, 3600000).totals.attempts).toBe(1);
+  });
+
+  it("keeps read-only days separate from matching attempts and unknown destinations", () => {
+    const summary = summarizeWeek(
+      [
+        makeFieldEvent(1, { timestamp: start, eventType: "script_read" }),
+        makeFieldEvent(2, { timestamp: start }),
+      ],
+      [
+        makeNetworkEvent(1, {
+          timestamp: now,
+          evidence: {
+            category: "email",
+            action: "cancelled",
+            timing: "before",
+          },
+        }),
+        makeNetworkEvent(2, {
+          timestamp: now,
+          destinationOrigin: null,
+          evidence: {
+            category: "none",
+            action: "unverified",
+            timing: "unknown",
+          },
+        }),
+        makeNetworkEvent(3, {
+          timestamp: now,
+          pageOrigin: "https://other.invalid",
+        }),
+      ],
+      now,
+      week,
+    );
+    expect(summary.days[0]?.saved).toBe(true);
+    expect(summary.totals).toEqual({
+      reads: 1,
+      attempts: 3,
+      matches: 1,
+      stops: 1,
+    });
+    expect(summary.unknown).toBe(1);
+    expect(summary.destinations).toEqual([["https://collector.example", 2]]);
+    expect(summary.sources).toEqual([["https://example.com", 1]]);
+  });
+
+  it("preserves a six-day-old request only while seven-day retention is enabled", async () => {
+    const store = new ChromeStorageMonitoringStore(createMemoryStorage());
+    await store.setRetention(week);
+    const time = Date.now();
+    await store.appendNetworkEvents(
+      [
+        makeNetworkEvent(1, {
+          timestamp: time - 6 * MONITORING_DEFAULT_RETENTION_MS,
+        }),
+      ],
+      time,
+    );
+    expect((await store.getState(time)).networkEvents).toHaveLength(1);
+    await store.setRetention(MONITORING_DEFAULT_RETENTION_MS);
+    await store.setRetention(week);
+    expect((await store.getState(time)).networkEvents).toHaveLength(0);
+  });
+});
+
+describe("Privacy report exports", () => {
+  const start = new Date(2026, 0, 1).getTime();
+  const end = new Date(2026, 0, 2).getTime();
+  const week = 7 * 86400000;
+  const rows = [
+    makeFieldEvent(1, { timestamp: start - 1 }),
+    makeFieldEvent(2, { timestamp: start, eventType: "script_read" }),
+    makeNetworkEvent(3, {
+      timestamp: end - 1,
+      destinationOrigin: "https://www.google-analytics.com",
+      evidence: { category: "email", categories: ["email", "phone"],
+        editIds: ["evt_000001", null], timing: "before", action: "cancelled" },
+    }),
+    makeNetworkEvent(4, { timestamp: end, destinationOrigin: null }),
+  ];
+  it("includes both edges of the local day and leaves out identifiers", () => {
+    const data = summarizeReport(rows, "2026-01-01", "2026-01-01", end, week);
+    expect(data.totals).toEqual({
+      attempts: 1,
+      matches: 1,
+      reportedStops: 1,
+      reads: 1,
+      formActions: 0,
+      records: 2,
+    });
+    expect(data.trackers[0]?.name).toBe("Google Analytics");
+    expect(JSON.stringify(data)).toContain('"categories":["email","phone"]');
+    expect(JSON.stringify(data)).not.toMatch(
+      /tabId|frameId|eventId|fieldId|sequence|editIds|evt_000001/,
+    );
+  });
+  it("respects retention and future boundaries across days", () => {
+    const data = summarizeReport(
+      [...rows, makeFieldEvent(5, { timestamp: end + 1 })],
+      "2025-12-31",
+      "2026-01-02",
+      end,
+      end - start,
+    );
+    expect(data.daily.map((d) => d.records)).toEqual([2, 1]);
+    expect(data.destinations).toContainEqual({
+      origin: null,
+      attempts: 1,
+      matches: 0,
+    });
+    expect(
+      summarizeReport(rows, "2026-01-02", "2026-01-01", end, week).events,
+    ).toEqual([]);
+  });
+});
+
+it("skips annotation callbacks for ineligible attempts while still disqualifying competing pairs", () => {
+  vi.useFakeTimers();
+  try {
+    const notify = vi.fn();
+    const pending = new RequestCorrelation(notify);
+    const scope = reduceRequest({
+      tabId: 1,
+      frameId: 0,
+      documentId: "document",
+      documentLifecycle: "active",
+      type: "xmlhttprequest",
+      method: "POST",
+      initiator: "https://example.com",
+      url: "https://collector.example/api",
+    });
+    if (!scope) throw Error("Missing fixture");
+
+    const nonMatch = makeNetworkEvent(1, {
+      evidence: { category: "none", action: "observed", timing: "unknown" },
+    });
+    const cancelled = makeNetworkEvent(2, {
+      evidence: { category: "email", action: "cancelled", timing: "before" },
+    });
+    const eligible = makeNetworkEvent(3, {
+      evidence: { category: "email", action: "observed", timing: "before" },
+    });
+
+    pending.page(nonMatch, "document", Date.now());
+    pending.add(scope);
+    vi.advanceTimersByTime(800);
+    expect(notify).not.toHaveBeenCalled();
+
+    pending.page(cancelled, "document", Date.now());
+    pending.add(scope);
+    vi.advanceTimersByTime(800);
+    expect(notify).not.toHaveBeenCalled();
+
+    // An ineligible call in the same window must still disqualify a competing eligible match.
+    pending.page(nonMatch, "document", Date.now());
+    pending.page(eligible, "document", Date.now());
+    pending.add(scope);
+    vi.advanceTimersByTime(800);
+    expect(notify).not.toHaveBeenCalled();
+  } finally {
+    vi.useRealTimers();
+  }
 });

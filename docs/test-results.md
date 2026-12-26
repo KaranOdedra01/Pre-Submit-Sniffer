@@ -1,4 +1,307 @@
-# M1 Test & Verification Results
+# 0.26.0 investigation details
+
+Windows, Node 22.18.0, Chromium 161.0.8219.4. `npm run typecheck`, `npm run lint`, `npm run build` and `npm test` passed. Vitest reported **223 tests in 19 files**. Four new tests cover explicit edit references, chronological order, confidence explanations and the browser metadata filter.
+
+The edit tests accept an age of 14,999 ms and reject 15,000 ms, future edits, unrelated IDs, other tabs, frames or origins, wrong categories, password inputs and script reads. Two linked edits produce three dated steps including the request report. Adding the Chrome marker contributes no extra timestamp. The confidence tests distinguish missing references, wrapper tampering, a page-reported stop and no reported match.
+
+All three `npm run test:browser` suites passed on the final build. The observation suite checked a saved two-step investigation after worker restarts and permission removal, including the Chrome marker, field support and absence of synthetic values, paths and queries. The dashboard suite checked the timeline heading and a single request step for an older record without an edit link in 1,000 events. Overflow checks passed at 320 px in English, Hindi and Gujarati and at 375, 768 and 1280 px in English with larger text, dark mode and advanced details.
+
+The first matching fetch reached the worker in 8 ms and the first alert appeared within 43 ms on the final build. These are individual synthetic measurements, excluding the browser correlation interval.
+
+# 0.25.0 dashboard and large histories
+
+`npm run test:browser` passed all three suites on the final build, including the main regression suite, browser observation and the full-history dashboard. The first matching fetch reached the worker in 7 ms and the first alert appeared within 41 ms in this run. These timings exclude the separate browser correlation interval.
+
+Windows, Node 22.18.0 and Chromium 161.0.8219.4. `npm run typecheck`, `npm run lint`, `npm run build` and `npm test` passed. Vitest reported 219 passing tests in 19 files. Tests included clamping a page after history shrinks, filter reset, handling older events without outcome evidence and keeping saved data in its original order.
+
+`node tests/dashboard.mjs` loaded the built extension in a disposable profile and seeded 500 synthetic field events and 500 network attempts. No live site or personal data was used.
+
+| Check | Observed result |
+| --- | --- |
+| Initial render | 25 activity rows, 12 destinations and 12 rule editors when a website was selected |
+| Keyboard navigation | First Tab revealed the skip control. Enter focused the activity feed. Keyboard paging retained focus and page 40 displayed records 976–1,000. |
+| Request filters | XHR with a reported stop produced zero rows. Fetch with a reported stop selected 125 records. |
+| Export from page two | Detailed JSON contained all 125 filtered fetch reports and the selected outcome. |
+| Removed destination | Empty activity until reset. Reset restored the 500 remaining field events. |
+| Responsive layout | No horizontal overflow in the document or tested activity controls at widths of 320, 375, 768 and 1,280 CSS pixels. English, Hindi and Gujarati were checked at 320 pixels with large text, dark mode, advanced details and long destinations. |
+
+These checks measure mounted item counts and browser behavior. They do not benchmark frame rates or establish compatibility with specific screen readers or physical mobile devices.
+
+# 0.24.0 performance and long-session regressions
+
+`npm run typecheck`, `npm run lint`, `npm test`, `npm run build` and `npm run test:browser` passed. Both Chromium suites completed. The first matching fetch reached the worker in 7 ms and the first alert appeared within 39 ms in this run. These are individual observations, with browser correlation timing excluded.
+
+In one synchronous burst, all 80 ordinary POSTs reached the loopback server and returned HTTP 200. The monitor retained 16 ordinary reports and omitted 64. The immediately following matching fetch returned AbortError in Strict mode, produced one retained cancellation and generated no server hit. The synthetic storage scan, worker recovery and authorized cross-origin checks also passed.
+
+Windows, Node 22.18.0, Chromium 161.0.8219.4. Vitest passed 216 tests in 19 files. The following checks measure bounded work and retained records using synthetic fixtures.
+
+| Test | Observed result |
+| --- | --- |
+| Shadow root churn | 100 attach, move and detach cycles with two nested roots. All 201 registrations including the document were released by teardown. |
+| Simulated long session | 1,440 reports accepted over 1,440 simulated minutes after burst recovery. The wrapper warning remained visible to the health check. |
+| Bridge saturation | After synchronous transport failures, a burst of 500 ordinary reports and 10 matches admitted 16 ordinary reports and 4 matches. A separate window admitted 108 ordinary reports and still accepted a match. |
+| Browser readiness | 100 simultaneous requests in one document and one in another used two readiness lookups. A subsequent request performed a fresh lookup. |
+| Browser overload | 1,000 simultaneous observations triggered the pending limit, invalidated incomplete work and left no comparison timers. A new pair correlated after cooldown. |
+| History eviction | A 400-event batch with 4,000 synthetic grants evicted more than 250 events with at most six whole-state serializations. The retained suffix fit the 1 MiB budget and adding back one older record exceeded it. |
+
+The previous eviction loop serialized a complete state after each removal. The regression checks serialization count and exact FIFO retention. Simulated time and observer cleanup counts do not measure real browser heap usage or prove stability over a full day of browsing.
+
+# 0.23.0 payload inspection and request evidence
+
+`npm run test:browser` passed the main extension and browser observation suites. In Strict mode, the loopback server received zero of one matching fetch with a card inside form-encoded JSON. The wrapper returned AbortError. All three lookalikes and both incomplete bodies returned HTTP 200. The malformed and oversized bodies were both marked uninspected and unverified. XHR GET with a supplied card argument reported zero body bytes and no match. The local storage scan excluded the synthetic card, email and phone values.
+
+The first matching fetch reached the worker in 8 ms and the first alert appeared within 61 ms in this run. These timings exclude the separate browser correlation interval. The existing authorized-frame and worker-restart regressions also passed.
+
+Windows, Node 22.18.0, Chromium 161.0.8219.4. `npm run typecheck`, `npm run lint`, `npm run build` and `npm test` passed. Vitest reported 213 tests in 19 files.
+
+The matcher benchmark used synthetic email, phone and card values. Each representation had three eligible matches, three prefixed negatives and three expired negatives. These controlled samples do not estimate real-world accuracy.
+
+| Body representation | True positives | True negatives | False positives | False negatives | Uninspected |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| JSON | 3 | 6 | 0 | 0 | 0 |
+| Form-encoded string | 3 | 6 | 0 | 0 | 0 |
+| URLSearchParams | 3 | 6 | 0 | 0 | 0 |
+| FormData | 3 | 6 | 0 | 0 | 0 |
+| JSON inside form-encoded text | 3 | 6 | 0 | 0 | 0 |
+| JSON inside URLSearchParams | 3 | 6 | 0 | 0 | 0 |
+| JSON inside FormData | 3 | 6 | 0 | 0 | 0 |
+
+Separate tests covered shared traversal limits, malformed nested data, key-only values, negative and decimal lookalikes, pasted URLs, grouped phone numbers and five incomplete inspection states. The activity view was tested with separate page-match and browser-metadata explanations.
+
+# 0.22.0 coverage and worker recovery
+
+`npm run test:browser` passed both the unpacked extension regression suite and the observation fixture. In the existing suite the first matching fetch reached the worker in 7 ms and the alert appeared within 34 ms. These single-run timings exclude the browser correlation interval.
+
+Windows, Node 22.18.0 and Chromium 161.0.8219.4. `npm run typecheck`, `npm run lint`, `npm run build` and `npm test` passed. Vitest reported 202 passing tests in 19 files. Tests covered unavailable and failed listener registration, repair, repeated checks, unauthorized diagnostic requests, denial, activation readiness and removal feedback.
+
+`node tests/browser-observation.mjs` passed with a temporary Chromium profile. The test copy preauthorized two loopback-backed synthetic hosts. The dashboard requested and removed optional webRequest using the real browser API. The test restarted Chromium after the grant, so immediate event delivery after first grant remains unverified. Native host permission prompts were outside this fixture.
+
+| Check | Observed outcome |
+| --- | --- |
+| Before first request | Permission off before grant, registered and waiting after browser restart |
+| Parent and child fetch | 2 of 2 matches annotated, dashboard reported receipt |
+| Forced worker shutdown | New worker start time, first child XHR and beacon both annotated without a manual status check |
+| Child navigation | Replacement document ready and subsequent fetch annotated |
+| Second worker shutdown | Recheck showed waiting, all 5 saved annotations retained |
+| Revocation | Next child attempt saved without annotation, recheck left permission off |
+| Saved coverage after revocation | 5 of 6 overall, 4 of 5 child, 1 of 1 parent, 0 of 5 child attempts uninspected |
+
+The synthetic email, path, query marker and unauthorized sibling origin were absent from local storage. These checks cover subsequent calls after restart. An unresolved comparison can still be lost at shutdown.
+
+# 0.21.0 optional browser observation
+
+`npm run test:browser` passed both the existing unpacked-extension suite and the observation fixture. The first matching fetch reached the worker in 7 ms and the alert appeared within 46 ms in the existing suite. These timings exclude the separate browser correlation interval.
+
+Windows, Node 22.18.0 and Chromium 161.0.8219.4. Type checking, lint, build and 200 Vitest tests across 19 files passed. The correlation tests cover both arrival orders, duplicate candidates on either side, stale and mismatched scope, forged annotations, cancellation, pause, revocation and deletion.
+
+The focused Playwright test used an isolated copy of dist with only two synthetic HTTP origins preauthorized and a third left unauthorized. All three names resolved to the loopback server. The test verified the shipping manifest before adding those fixture grants. The native host approval prompt was outside this test. The dashboard requested and removed the real optional webRequest permission.
+
+In a fresh profile the first grant succeeded but yielded no browser events. Reloading the extension alone did not resolve this in a separate probe. A full Chromium restart with the grant retained enabled observation.
+
+| Synthetic case | Annotated / expected |
+| --- | ---: |
+| Parent fetch | 1 / 1 |
+| Authorized cross-origin child fetch before and after child navigation | 2 / 2 |
+| Child XMLHttpRequest | 1 / 1 |
+| Child sendBeacon | 1 / 1 |
+
+The unauthorized sibling produced no history. A child fetch after revocation still produced a page report and no additional browser annotation. A storage scan excluded the synthetic email, path, query marker and unauthorized host. These checks establish compatible metadata in controlled cases. They do not measure server delivery or real-world accuracy.
+
+# 0.20.0 detection and frame attribution
+
+Windows, Node 22.18.0 and Chromium 161.0.8219.4. `npm run lint`, `npm run typecheck`, `npm test` (196 tests in 19 files), `npm run build` and `npm run test:browser` passed. The browser used the unpacked dist build in a temporary profile. The first matching fetch reached the worker in 11 ms and the first alert appeared in 81 ms in this run.
+
+## Synthetic matcher benchmark
+
+Each representation had three whole-value matches, three prefixed negatives and three expired candidates. Tests used one synthetic email, phone number and Luhn-valid card number. These are deterministic matcher cases, not estimates of real-world accuracy.
+
+| Representation | True positives | True negatives | False positives | False negatives | Uninspected |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| Nested JSON strings | 3 | 6 | 0 | 0 | 0 |
+| Form-encoded string | 3 | 6 | 0 | 0 | 0 |
+| URLSearchParams | 3 | 6 | 0 | 0 | 0 |
+| FormData strings | 3 | 6 | 0 | 0 | 0 |
+
+Separate negative tests verified that over-budget collections return an unverified result. In Chromium, the four initial positive attempts used fetch JSON, XHR URLSearchParams, beacon FormData and WebSocket text. All four matched and reached loopback. Of six additional fetch attempts, four were unverified and none reported a match. The six included a Base64 string, Blob, binary data, unrelated text, a Request body and a body accessor.
+
+## Attribution checks
+
+Chromium verified a single Strict cancellation for a three-category JSON body. The server received no mixed request and did receive the prefixed negative control. The report prioritized card data, linked card and phone input events, and left the duplicate email attribution ambiguous. Storage scans excluded the synthetic values. The browser also checked the API summary, temporary iframe exclusion, earlier protection and privacy regressions, worker recovery and extension reload.
+
+Worker and session tests with mocked Chrome permissions covered granted child origins, same-origin temporary denial, document replacement, delayed stops, sibling isolation, permission revocation, site pause and readiness after worker reconstruction. A separate disposable Chromium probe left the optional grant prompt pending. The positive persistent cross-origin path was unverified in 0.20.0. No host permissions were added.
+
+# 0.19.0 privacy and trust boundaries
+
+Windows, Node 22.18.0 and Chromium 161.0.8219.4. `npm run lint`, `npm run typecheck`, `npm test` (184 tests in 19 files), `npm run build` and `npm run test:browser` passed. Chromium loaded the unpacked dist extension in a disposable profile. The first matching fetch reached the worker in 11 ms and the first alert appeared in 64 ms in the final run. These are single observations.
+
+| Check | Result |
+| --- | --- |
+| Storage boundary | An isolated script could not read local history or obtain it by messaging. Its preferences response excluded history. Live settings, rules, alerts and translations continued to work. |
+| Consent recovery | Corrupting history paused monitoring, preserved a paused site and displayed the recovery notice. The active Strict monitor stopped, a subsequent fixture reached the loopback server and no network record appeared. |
+| Synthetic evidence | A scripted edit, change and plausible page match without a trusted edit produced no field or network records. Unit tests covered policy conflicts, duplicate sequence numbers, the reporting limit and dropped writes. |
+| Reduced report | The preview omitted site and tracker labels. Downloaded JSON kept daily counts and totals while omitting origins, tracker names, detailed events, time zone and generation time. The existing full PDF and JSON checks passed. |
+| Existing behavior | The 0.18.0 protection regressions, local and session storage canary scans, service worker recovery, extension reload and dashboard checks passed. |
+
+The suite uses synthetic fixtures. It does not prove the authenticity of page reports, measure attacker resistance, or establish performance across arbitrary websites.
+
+# 0.18.0 protection correctness
+
+Windows, Node 22.18.0 and Chromium 161.0.8219.4. `npm run lint`, `npm run typecheck`, `npm test` (179 tests across 18 files), `npm run build` and `npm run test:browser` passed. The browser suite loaded the unpacked dist build. The first matching fetch reached the worker in 8 ms and the alert appeared in 60 ms in this run.
+
+The new loopback tests ran after extension reload and fresh activation. They checked stored metadata, browser results and server receipts.
+
+| Scenario | Observed result |
+| --- | --- |
+| Strict fetch after WebSocket wrapper replacement | Coverage warning appeared. Matching fetch rejected with AbortError, no server receipt, no fetch tamper flag. |
+| Standalone edit after another form submitted | Matching fetch cancelled. A subsequent unrelated submission also preserved the standalone candidate. |
+| Open shadow form | Early matching fetch cancelled. After a trusted, default-prevented submit the matching body reached the server and the report showed submit_seen with no match. |
+| Failed XHR reopen | Native SyntaxError preserved. The original POST destination matched the browser response and receipt. Sending during the OPENED callback also succeeded. |
+| FormData and URLSearchParams with customized values methods | Both POSTs returned HTTP 200. Neither override ran and both original parameters were preserved. |
+
+The existing replacement test now forwards through the changed fetch wrapper to check its own degraded evidence. These controlled cases do not establish protection against hostile pages or across all browser versions.
+
+# 0.17.1 illustrated setup guide
+
+Windows and Chrome for Testing 161.0.8219.4. npm run package:github (including npm run build), npm run lint, npm run typecheck, npm test (176 tests across 18 files) and npm run test:browser passed. The browser suite ran against the packaged extension. It followed the guide link, verified that all 18 screenshots loaded and checked 18 visible captions in each language at 375 px without horizontal overflow. The GitHub bundle had 26 working local references and the release ZIP matched all 36 staged extension files.
+
+The screenshot example for Download ZIP uses GitHub's public docs repository. Windows File Explorer shows the selected folder and manifest. The browser harness loads the directory programmatically and does not automate the native folder selection dialog. No repository was published.
+
+# 0.17.0 GitHub distribution
+
+Windows and Chrome for Testing 161.0.8219.4. npm run package:github (includes npm run build), npm run lint, npm run typecheck, npm test (176 tests in 18 files) and npm run test:browser passed. The browser suite used PSS_TEST_EXTENSION pointing to the extension directory of a locally zipped and extracted GitHub upload folder. The test opened the new offline practice shortcut and checked all three welcome translations. Monitoring, cancellation, alerts, reports, exports, clearing and reload checks passed. No public GitHub upload was performed.
+
+All 24 upload files matched after extraction. Eight local documentation references resolved. The standalone release ZIP contains 16 build files and a third-party notice. All 17 entries matched the staged extension. Manifest permissions were unchanged from 0.16.0.
+
+# 0.16.0 security and performance review
+
+Windows, Chrome for Testing 161.0.8219.4. npm run lint, npm run typecheck, npm test (176 tests across 18 files), npm run build and npm run test:browser passed. Synthetic Chrome checks included four API matches and receipts, server verification for supported cancellations and allowance, synthetic value scans in local storage, export filtering, retention, clearing, extension reload and worker recovery. The first fetch reached the worker in 5 ms and the first alert appeared in 41 ms in this run. These single observations are not guarantees.
+
+See the [review](review-0.16.md) for storage call counts, validation changes, dependency checks and remaining risks.
+
+# 0.15.0 built-in testing playground
+
+Windows with Chrome for Testing 161.0.8219.4. npm run lint, npm run typecheck, npm test (172 tests across 17 files), npm run build and npm run test:browser passed. Component tests exercised Warn choices, switching modes and resetting examples in English, Hindi and Gujarati.
+
+The popup page ran all six synthetic scenarios. Strict displayed stops for both early matches and none for the other four cases. Warn allowed either decision. The popup emitted zero observed page requests during practice and chrome.storage.local was identical before and after. The dashboard showed the tracker label and both addresses without horizontal overflow or splitting at 375 px with dark mode and larger text. The playground simulates results. Separate local fixture tests verified supported fetch cancellations and allowance.
+
+# 0.14.0 interactive privacy lessons
+
+Windows and Chrome for Testing 161.0.8219.4. npm run lint, npm run typecheck, npm test (169 tests across 16 files), npm run build and npm run test:browser passed. Component tests checked repeated errors, first-try scores of zero and four, replay and dismissal in English, Hindi and Gujarati.
+
+Chrome opened and dismissed the popup lessons in all three languages, then completed four English scenarios in the dashboard. The run checked incorrect-answer feedback, a score of three out of four, review topic, restart, 375 px width with larger text and dark mode, and unchanged field and request histories. The examples simulate evidence only. Monitoring scripts and service worker matched the previous build byte for byte.
+
+# 0.13.0 downloadable privacy reports
+
+Windows, Chrome for Testing 161.0.8219.4. npm run lint, npm run typecheck, npm test (166 tests in 15 files), npm run build and npm run test:browser passed. Unit tests cover inclusive local dates, retention, future timestamps, identifiers, unknown destinations and disabled empty exports in three languages.
+
+Chrome downloaded detailed and summary JSON. The filtered summary had four attempts, two matches and three services, excluding the other website, lookalike and synthetic form values. The preview fit a 375 px viewport. An initial print check found controls visible. After correcting the CSS, Chrome hid them and generated a single-page A4 sample using Playwright PDF output. The native Save dialog was not automated.
+
+# 0.12.0 known tracker identification
+
+Windows and Chrome for Testing 161.0.8219.4. npm run lint, npm run typecheck, npm test (161 tests across 15 files), npm run build and npm run test:browser passed. The dashboard filter, site report, flow map, weekly labels, English, Hindi and Gujarati switching, and 375 px layout passed in Chrome. Tracker tests covered 19 listed origins across eight providers and 17 unknown, malformed, lookalike or unrelated inputs. An alert test checked that a listed address alone does not produce an alert and that the label updates with the latest matching destination.
+
+The Chrome scenario adds synthetic destination metadata in a temporary profile, without contacting the listed services. The selected website had four listed attempts across three services and one unlisted lookalike. Two attempts to Google Analytics included one before-submit match. The test also checks that the other site's Mixpanel entry stays outside the selected site's results. This measures the sample cases only.
+
+# 0.11.0 multilingual interface
+
+Windows and Chrome for Testing 161.0.8219.4. npm run lint, npm run typecheck, npm test (124 tests in 14 files), npm run build and npm run test:browser passed. Catalog checks covered 383 English keys with Hindi and Gujarati entries, fallback behavior and address preservation. These checks do not assess translation quality.
+
+Chrome switched the guide, popup and dashboard among English, Hindi and Gujarati. It checked synchronization across windows, persistence on reload, site report counts, weekly rows, 375 px width and the unchanged source address. The synthetic Hindi warning was dismissed and the Gujarati warning was accepted. Local server receipts confirmed both outcomes. The existing alert, privacy, export, deletion and reload scenarios passed.
+
+# 0.10.0 weekly privacy summary
+
+Windows and Chrome for Testing 161.0.8219.4. npm run lint, npm run typecheck, npm test (119 tests in 13 files), npm run build and npm run test:browser passed.
+
+The Chrome scenario recorded one day of synthetic activity with 17 attempts, 8 matches, 2 reported stops and 5 script reads. It verified the seven daily rows, changing the chart, ranked destination visibility, hidden email and password values, the default 24-hour setting, opting into 168 hours, shortening retention, 375 px width and clearing the summary. Automated date tests used synthetic timestamps across New Year, including out-of-range and future records, a read-only day, unknown destinations, and a six-day-old request pruned after shortening retention. The browser did not run for seven elapsed days.
+
+# 0.9.0 script activity
+
+Windows and Chrome for Testing 161.0.8219.4. npm run lint, npm run typecheck, npm test (116 tests in 13 files), npm run build and npm run test:browser passed. Before a supported email edit, a fabricated signal produced no read. The edit itself produced no read. Two consecutive reads produced one email report with zero network events and an empty badge. Phone and dynamic card reads were also observed. No password read was reported. Chrome verified the dashboard filter, no request priorities on these rows, storage canaries, reload and existing API scenarios.
+
+Unit tests covered read and write behavior, repeated access, expiry, submit, removal, password exclusion, custom properties, disposal and metadata validation. The tests used synthetic fields and do not measure detection rates on other sites.
+
+# 0.8.1 extension reload fix
+
+Chrome for Testing 161.0.8219.4 on Windows. An active tab stayed open during an extension reload. Entering a synthetic email in the old tab then refreshing it reproduced one uncaught extension context invalidation in the field monitor on 0.8.0. The focused check reported zero exceptions after the fix. The browser suite now monitors uncaught exceptions in that tab and checks that the old input adds no history to the reloaded extension.
+
+npm run lint, npm run typecheck, npm test (107 tests across 12 files), npm run build and npm run test:browser passed. Unit tests exercise synchronous send failures during both timer delivery and page hide. A tab refresh and reactivation may still be needed to resume monitoring.
+
+# 0.8.0 privacy risk indicators
+
+Windows and Chrome for Testing 161.0.8219.4. npm run lint, npm run typecheck, npm test (105 tests in 12 files), npm run build and npm run test:browser passed. Synthetic tests cover same-address card and phone matches, different addresses, reported stops and allowance, changed wrappers, unreadable bodies, unknown destinations, missing evidence and unrelated post-submit requests.
+
+Chrome showed 1 Review first, 7 Review, 5 Limited checks and 4 No match seen across 17 attempts. The different address was a WebSocket on the same local host using another protocol. All four filters, the expanded reason, clearing the filter, popup label, flow details and report counts passed. The scenario also checked storage, reload, mobile width and PDF generation. The labels indicate what to review. They do not measure real-world harm.
+
+# 0.7.0 visual data flow map
+
+Windows, Chrome for Testing 161.0.8219.4. npm run lint, npm run typecheck, npm test (99 tests in 12 files), npm run build and npm run test:browser passed. Unit tests covered shared destinations across sites, repeated attempts, unknown addresses, uncertain matches, empty history and submitted requests.
+
+Chrome showed 8 before-submit matches across 2 routes. Opening the first route showed 7 attempts including 2 reported stops. All attempts showed 17 requests and included the payment destination excluded by the default filter. Synthetic values were absent from the map text. The dashboard fit a 375 px viewport. Existing alert, report, storage and reload scenarios passed.
+
+# 0.6.0 website privacy reports
+
+Windows and Chrome for Testing 161.0.8219.4. npm run lint, npm run typecheck, npm test (96 tests in 12 files), npm run build and npm run test:browser passed. Unit tests cover multiple source ports, combining tabs, uncertain matches, unknown destinations, submitted and unreadable requests, empty history and field activity alone.
+
+The local Chrome scenario showed 17 attempts, 8 matches (7 email and 1 phone), 2 reported stops, 2 allowed, 4 seen only and 5 attempts that could not be fully checked. The report excluded the synthetic values and the payment address used after submit. Checks covered the popup shortcut, switching views within a tab, site selection, print layout with controls hidden, A4 PDF generation, 375 px width and returning to scoped activity. The native print dialog and physical printing were not automated.
+
+# 0.5.0 real-time alerts
+
+Windows and Chrome for Testing 161.0.8219.4. npm run lint, npm run typecheck, npm test (92 tests across 12 files), npm run build and npm run test:browser passed. The first synthetic email alert was found in Chrome's accessibility tree within 32 ms of starting the test call in the final run. This is one local observation, not a latency guarantee.
+
+Chrome checks covered the target origin, hidden email/password/path canaries, preserved typing focus, opening and closing details, dismissing a message, a burst of four matching API attempts, an unrelated request sequence, explicit submit, muted reporting with continued history, and allowed and cancelled calls. Unit tests covered a 12-second timeout with simulated time, unverified details, grouping and cleanup. The existing storage, export, worker restart and extension reload scenarios passed.
+
+## 0.4.0 interface verification
+
+Windows and Chrome for Testing 161.0.8219.4. npm run lint, npm run typecheck, npm test (89 tests, 11 files), npm run build and npm run test:browser passed. Chrome loaded the unpacked package with the custom icons. The suite walked through the guide, exercised the offline demo and simulated cancellation, checked zero initial badge text and server hits, checked the match count after real local calls and checked badge clearing after history deletion.
+
+The suite checked simple and advanced rows, dark mode and text size across windows, persisted view on reload, reduced motion, a 375-pixel viewport without page overflow, site filters, report export, worker restart, extension reload and the existing synthetic network scenarios. Screenshots in this directory show synthetic records. These checks do not constitute a full accessibility audit.
+
+## 0.3.0 dashboard and popup verification
+
+On Windows with Chrome for Testing 161.0.8219.4, npm run lint, npm run typecheck, npm test (88 tests in 11 files), npm run build and npm run test:browser passed. The browser run verified the popup link selects the site, the report fits a 375 px viewport without horizontal page scrolling, destination and activity filters work, details open, JSON export and deletion work, and worker restart and extension reload preserve expected settings. Existing synthetic monitoring and cancellation checks also passed.
+
+In a separate local demo run, four field actions without a request produced the no-match summary. The synthetic email produced a match from port 3000 to port 3001. The receiver count increased in Monitor, stayed unchanged in Strict, and explicit submission still worked. See [matched](demo-match.png) and [unmatched](no-match.png) screenshots. Page reports alone cannot verify arrival.
+
+## Earlier release verification for 0.2.0
+
+Windows, Node 22.18.0, Vite 7.3.8, Vitest 4.1.12 and Chrome for Testing 161.0.8219.4 through Playwright. A fresh headless profile enabled Developer mode and loaded the unmodified dist folder. Tests used two loopback origins. No personal browser profile or external form service was used.
+
+| Command | Result |
+| --- | --- |
+| npm run lint | Passed, no warnings |
+| npm run typecheck | Passed |
+| npm test | 85 tests across 10 files passed |
+| npm run build | Passed |
+| npm run test:browser | Passed including actual worker termination and extension reload |
+
+## Synthetic browser run
+
+| Scenario | Result |
+| --- | --- |
+| Read alone and forged cancellation in Monitor | Zero API records before first actual request |
+| Early fetch with nested JSON | Email matched. Server received the call. First worker timestamp was 4 ms after the test began this call, a single observation |
+| XHR on blur, URLSearchParams | Formatted synthetic Indian phone matched and request arrived |
+| Beacon with FormData | Email matched and request arrived |
+| Outgoing WebSocket text | Email matched and local socket received data |
+| Base64 and unrelated text | No match. Base64 is a known missed encoded positive |
+| Blob, typed array, Request carrying a body and body accessor | All four unverified. Fetch completed and the accessor ran once |
+| Strict and Warn | 2 of 2 intended cancellations returned AbortError with zero corresponding server hits. Accepted warning reached the server |
+| Destination override | Allow in Strict reached the server |
+| Multiple forms, explicit submit, payment-style cross-origin call | Post-submit requests allowed. No pre-submit match for either, including the test card payment |
+| Cross-origin iframe | Request reached the second server without a corresponding top-frame report |
+| Dynamic open and closed shadow controls | Open input recorded, closed control supplied no additional shadow input event |
+| Replaced fetch | Coverage warning and tamper flag on subsequent beacon |
+| Site pause | Beacon reached server without adding a record |
+| Storage and export | Local and session stores passed synthetic canary scan. Downloaded JSON excluded test email and password |
+| Worker cold start, reload, deletion | Worker startup time changed and history remained accessible. Dashboard changed retention to one hour and cleared history. Both persisted after extension reload |
+
+17 page API records, all attributed to the expected top frame and page origin. Eight intended supported positives matched, including cancellations and the allow override. No unexpected matches among the nine other records. Four of 17 had unreadable or unsupported bodies. Five of 17 were unverified including the tamper case. No unexpected failure of the exercised native calls. These are fixture counts, not field performance estimates.
+
+An early browser harness without Developer mode left the extension disabled after reload. Enabling Developer mode in the isolated test profile resolved it. The demo HTTP GET and POST endpoints also passed a separate loopback smoke check. Other Chrome versions, real sites, persistent cross-frame injection and native network-level blocking were not verified in this run.
+
+---
+
+## Historical M1 verification
 
 This document records the automated checks and live Chrome verification results observed for **M1 (Field Monitoring)**.
 

@@ -1,16 +1,33 @@
+import { registerBadge } from "./badge";
+import {
+  clearObservation,
+  networkMessage,
+  resetObservationState,
+  startObservation,
+  stopObservation,
+} from "./network-handler.js";
+import {
+  authorizeContentSender,
+  invalidRequest,
+  isExtensionUiSender,
+  type MonitoringServiceDeps,
+  type TabLookupAdapter,
+} from "./sender-auth.js";
+import { isPolicyKey } from "../shared/storage-reads";
+import { policyKey, ruleKey } from "../shared/policy";
+import { isSafeEventId } from "../shared/validation";
 import { getChromeRuntime } from "../shared/chrome-runtime.js";
 import {
   normalizeContentInteractionsFromSender,
   resolveSenderOriginUrl,
 } from "../shared/field-event-normalizer.js";
 import type {
-  ExtensionErrorResponse,
   ExtensionRuntimeResponse,
   ExtensionStatusSnapshot,
-  ExtensionToContentMessage,
   MonitoringRuntimeRequest,
   MonitoringRuntimeResponse,
   MonitoringStateSummary,
+  NetworkFrameReadiness,
   PersistedMonitoringState,
 } from "../shared/types.js";
 import {
@@ -19,8 +36,8 @@ import {
 } from "../shared/validation.js";
 import {
   ChromeStorageMonitoringStore,
+  RECOVERY_KEY,
   getChromeLocalStorageAdapter,
-  type MonitoringRepository,
 } from "../storage/monitoring-store.js";
 import {
   ChromeSessionMonitoringStore,
@@ -39,31 +56,15 @@ import {
   getChromeScriptingAdapter,
 } from "./script-registry.js";
 
+export { isExtensionUiSender, networkMessage };
+export type { MonitoringServiceDeps, TabLookupAdapter };
+
 const serviceWorkerStartedAt = Date.now();
 let listenersRegistered = false;
 let sharedRuntimeDeps: MonitoringServiceDeps | undefined;
 
-export interface TabLookupAdapter {
-  get(tabId: number): Promise<chrome.tabs.Tab>;
-  query(queryInfo: chrome.tabs.QueryInfo): Promise<chrome.tabs.Tab[]>;
-  sendMessage?: (
-    tabId: number,
-    message: ExtensionToContentMessage,
-  ) => Promise<unknown>;
-}
-
-export interface MonitoringServiceDeps {
-  readonly runtimeId: string | undefined;
-  readonly monitoringStore: MonitoringRepository;
-  readonly sessionStore: SessionMonitoringRepository;
-  readonly permissionsManager: PermissionsManager;
-  readonly tabs: TabLookupAdapter;
-  readonly scriptRegistry?: ScriptRegistry;
-  readonly hasMonitoringCapability?: boolean;
-  readonly now?: () => number;
-}
-
 export function resetServiceWorkerListenersForTesting(): void {
+  resetObservationState();
   listenersRegistered = false;
   sharedRuntimeDeps = undefined;
 }
@@ -82,8 +83,6 @@ export function createStatusSnapshot(
     ok: true,
     extensionName: manifest.name,
     extensionVersion: manifest.version,
-    milestone: "M0",
-    monitoringActive: false,
     serviceWorkerStartedAt: startedAt,
     permissionsDeclared: manifest.permissions ?? [],
   };
@@ -113,52 +112,6 @@ export function handleRuntimeMessage(
   }
 
   return createStatusSnapshot(manifest, startedAt);
-}
-
-/**
- * Verifies that a runtime message originated from an extension UI page
- * (popup or extension tab) rather than a web page content script.
- */
-export function isExtensionUiSender(
-  sender: chrome.runtime.MessageSender,
-  runtimeId: string | undefined,
-): boolean {
-  if (
-    typeof runtimeId !== "string" ||
-    runtimeId.length === 0 ||
-    sender.id !== runtimeId
-  ) {
-    return false;
-  }
-  if (sender.tab?.incognito === true) {
-    return false;
-  }
-
-  const expectedOrigin = `chrome-extension://${runtimeId}`;
-  const expectedUrlPrefix = `${expectedOrigin}/`;
-  const senderOrigin = sender.origin;
-  const senderUrl = sender.url;
-
-  if (typeof senderOrigin === "string" && senderOrigin !== expectedOrigin) {
-    return false;
-  }
-  if (typeof senderUrl === "string" && !senderUrl.startsWith(expectedUrlPrefix)) {
-    return false;
-  }
-
-  if (sender.tab === undefined) {
-    return typeof senderOrigin === "string" || typeof senderUrl === "string";
-  }
-
-  return typeof senderUrl === "string";
-}
-
-function invalidRequest(message: string): ExtensionErrorResponse {
-  return {
-    ok: false,
-    errorCode: "INVALID_REQUEST",
-    message,
-  };
 }
 
 async function buildMonitoringStateSummary(
@@ -246,8 +199,10 @@ async function buildMonitoringStateSummary(
     status,
     siteAccessMode,
     currentOrigin,
-    totalEventCount: state.events.length,
-    originEventCount: originEvents.length,
+    totalEventCount: state.events.length + state.networkEvents.length,
+    originEventCount:
+      originEvents.length +
+      state.networkEvents.filter((e) => e.pageOrigin === currentOrigin).length,
     droppedEventCount: state.droppedEventCount,
     latestOriginEvent,
     pausedOrigins: state.pausedOrigins,
@@ -255,11 +210,92 @@ async function buildMonitoringStateSummary(
   };
 }
 
+const stoppedSubframesBySession = new WeakMap<
+  SessionMonitoringRepository,
+  Map<string, Map<number, Set<number>>>
+>();
+
+function recordStoppedSubframe(
+  sessionStore: SessionMonitoringRepository,
+  frame: NetworkFrameReadiness,
+): void {
+  if (frame.frameId <= 0) {
+    return;
+  }
+  let byOrigin = stoppedSubframesBySession.get(sessionStore);
+  if (!byOrigin) {
+    byOrigin = new Map();
+    stoppedSubframesBySession.set(sessionStore, byOrigin);
+  }
+  let byTab = byOrigin.get(frame.pageOrigin);
+  if (!byTab) {
+    byTab = new Map();
+    byOrigin.set(frame.pageOrigin, byTab);
+  }
+  let frameIds = byTab.get(frame.tabId);
+  if (!frameIds) {
+    frameIds = new Set();
+    byTab.set(frame.tabId, frameIds);
+  }
+  frameIds.add(frame.frameId);
+}
+
+function clearStoppedSubframe(
+  sessionStore: SessionMonitoringRepository,
+  origin: string,
+  tabId: number,
+  frameId: number,
+): void {
+  const byOrigin = stoppedSubframesBySession.get(sessionStore);
+  const byTab = byOrigin?.get(origin);
+  const frameIds = byTab?.get(tabId);
+  if (!frameIds) {
+    return;
+  }
+  frameIds.delete(frameId);
+  if (frameIds.size === 0) {
+    byTab?.delete(tabId);
+  }
+  if (byTab?.size === 0) {
+    byOrigin?.delete(origin);
+  }
+}
+
+function clearStoppedSubframesForTab(
+  sessionStore: SessionMonitoringRepository,
+  tabId: number,
+): void {
+  const byOrigin = stoppedSubframesBySession.get(sessionStore);
+  if (!byOrigin) {
+    return;
+  }
+  for (const [origin, byTab] of byOrigin) {
+    byTab.delete(tabId);
+    if (byTab.size === 0) {
+      byOrigin.delete(origin);
+    }
+  }
+}
+
+async function stopDocument(deps: MonitoringServiceDeps, frame: NetworkFrameReadiness) {
+  if (!frame.documentId) return;
+  await deps.tabs.sendMessage?.(frame.tabId, { type: "STOP_FIELD_MONITORING" }, frame.documentId)
+    .catch(() => undefined);
+  await deps.sessionStore.removeReadyNetworkFrame?.(
+    frame.tabId, frame.frameId, frame.pageOrigin, frame.documentId,
+  );
+  recordStoppedSubframe(deps.sessionStore, frame);
+}
+
 async function stopReadyTabs(
   deps: MonitoringServiceDeps,
   filterOrigin?: string,
 ): Promise<void> {
   const sessionState = await deps.sessionStore.getState();
+  for (const frame of sessionState.readyNetworkFrames) {
+    if (filterOrigin === undefined || frame.pageOrigin === filterOrigin)
+      await stopDocument(deps, frame);
+  }
   const targets =
     filterOrigin === undefined
       ? sessionState.readyTabs
@@ -268,6 +304,8 @@ async function stopReadyTabs(
         );
 
   for (const entry of targets) {
+    if (sessionState.readyNetworkFrames.some((frame) =>
+      frame.tabId === entry.tabId && frame.frameId === 0 && frame.documentId)) continue;
     if (deps.tabs.sendMessage !== undefined) {
       await deps.tabs
         .sendMessage(entry.tabId, { type: "STOP_FIELD_MONITORING" })
@@ -293,6 +331,13 @@ async function restartEligibleTabsAfterUnpause(
     return;
   }
 
+  const filterHasPersistent =
+    filterOrigin !== undefined && !state.pausedOrigins.includes(filterOrigin)
+      ? await deps.permissionsManager.hasOriginPermission(filterOrigin)
+      : false;
+  const openTabMap = new Map<number, chrome.tabs.Tab>();
+  const reinjectedAllFramesTabs = new Set<number>();
+
   for (const tab of openTabs) {
     const tabId = tab.id;
     if (
@@ -303,21 +348,31 @@ async function restartEligibleTabsAfterUnpause(
     ) {
       continue;
     }
+    openTabMap.set(tabId, tab);
 
     const origin =
       tab.url !== undefined ? toMonitorablePageOrigin(tab.url) : null;
     if (origin === null) {
       continue;
     }
-    if (filterOrigin !== undefined && origin !== filterOrigin) {
-      continue;
-    }
     if (state.pausedOrigins.includes(origin)) {
       continue;
     }
 
+    if (filterOrigin !== undefined && origin !== filterOrigin) {
+      if (
+        filterHasPersistent &&
+        (await deps.permissionsManager.hasOriginPermission(origin))
+      ) {
+        await deps.scriptRegistry.injectMonitor(tabId, { allFrames: true });
+        reinjectedAllFramesTabs.add(tabId);
+      }
+      continue;
+    }
+
     const hasTempTab = await deps.sessionStore.hasActiveTab(tabId, origin);
-    const hasPersistent = await deps.permissionsManager.hasOriginPermission(origin);
+    const hasPersistent =
+      await deps.permissionsManager.hasOriginPermission(origin);
     if (!hasTempTab && !hasPersistent) {
       continue;
     }
@@ -330,74 +385,39 @@ async function restartEligibleTabsAfterUnpause(
     await deps.scriptRegistry.injectMonitor(tabId, {
       allFrames: hasPersistent,
     });
-  }
-}
-
-async function authorizeContentSender(
-  sender: chrome.runtime.MessageSender,
-  deps: MonitoringServiceDeps,
-  now: number,
-): Promise<
-  | {
-      readonly ok: true;
-      readonly tabId: number;
-      readonly pageOrigin: string;
+    if (hasPersistent) {
+      reinjectedAllFramesTabs.add(tabId);
     }
-  | {
-      readonly ok: false;
-      readonly error: ExtensionErrorResponse;
+  }
+
+  const byOrigin = stoppedSubframesBySession.get(deps.sessionStore);
+  if (!byOrigin) {
+    return;
+  }
+  const candidateOrigins =
+    filterOrigin !== undefined ? [filterOrigin] : [...byOrigin.keys()];
+  for (const subOrigin of candidateOrigins) {
+    if (state.pausedOrigins.includes(subOrigin)) {
+      continue;
     }
-> {
-  if (sender.tab?.incognito === true) {
-    return {
-      ok: false,
-      error: invalidRequest("Incognito monitoring is disabled."),
-    };
+    const byTab = byOrigin.get(subOrigin);
+    if (!byTab) {
+      continue;
+    }
+    byOrigin.delete(subOrigin);
+    if (!(await deps.permissionsManager.hasOriginPermission(subOrigin))) {
+      continue;
+    }
+    for (const [tabId, frameIds] of byTab) {
+      if (reinjectedAllFramesTabs.has(tabId) || !openTabMap.has(tabId)) {
+        continue;
+      }
+      await deps.scriptRegistry.injectMonitor(tabId, {
+        allFrames: false,
+        frameIds: [...frameIds],
+      });
+    }
   }
-
-  const tabId = sender.tab?.id;
-  if (typeof tabId !== "number" || !Number.isInteger(tabId) || tabId < 0) {
-    return {
-      ok: false,
-      error: invalidRequest("Sender tab ID is missing or invalid."),
-    };
-  }
-
-  const pageOrigin = toMonitorablePageOrigin(resolveSenderOriginUrl(sender));
-  if (pageOrigin === null) {
-    return {
-      ok: false,
-      error: invalidRequest("Monitoring is unavailable for this origin."),
-    };
-  }
-
-  const state = await deps.monitoringStore.getState(now);
-  if (!state.globalEnabled) {
-    return {
-      ok: false,
-      error: invalidRequest("Monitoring is paused globally."),
-    };
-  }
-  if (state.pausedOrigins.includes(pageOrigin)) {
-    return {
-      ok: false,
-      error: invalidRequest("Monitoring is paused for this origin."),
-    };
-  }
-
-  const hasTempTab = await deps.sessionStore.hasActiveTab(tabId, pageOrigin);
-  const hasPersistent =
-    await deps.permissionsManager.hasOriginPermission(pageOrigin);
-  if (!hasTempTab && !hasPersistent) {
-    return {
-      ok: false,
-      error: invalidRequest(
-        "Monitoring is not authorized for this tab or origin.",
-      ),
-    };
-  }
-
-  return { ok: true, tabId, pageOrigin };
 }
 
 async function handleRecordFieldInteractions(
@@ -436,7 +456,7 @@ async function handleRecordFieldInteractions(
     return invalidRequest("Monitoring is paused for this origin.");
   }
 
-  const hasTempTab = await deps.sessionStore.hasActiveTab(tabId, pageOrigin);
+  const hasTempTab = sender.frameId === 0 && await deps.sessionStore.hasActiveTab(tabId, pageOrigin);
   const hasPersistent =
     await deps.permissionsManager.hasOriginPermission(pageOrigin);
   if (!hasTempTab && !hasPersistent) {
@@ -445,7 +465,15 @@ async function handleRecordFieldInteractions(
     );
   }
 
-  const result = await deps.monitoringStore.appendEvents(normalized.events, now);
+  if (sender.documentId && (sender.frameId === undefined ||
+      !await deps.sessionStore.hasReadyNetworkFrame?.(tabId, sender.frameId, pageOrigin, sender.documentId)))
+    return invalidRequest("Field document is no longer active.");
+
+  const result = await deps.monitoringStore.appendEvents(
+    normalized.events,
+    now,
+    true,
+  );
   return {
     ok: true,
     kind: "EVENTS_RECORDED",
@@ -460,6 +488,8 @@ async function handleFieldMonitorReady(
   now: number,
 ): Promise<MonitoringRuntimeResponse> {
   const rawTabId = sender.tab?.id;
+  const initialOrigin = toMonitorablePageOrigin(resolveSenderOriginUrl(sender));
+  const originEpoch = initialOrigin ? deps.sessionStore.getOriginCleanupEpoch?.(initialOrigin) : undefined;
   const initialCleanupEpoch =
     typeof rawTabId === "number" &&
     Number.isInteger(rawTabId) &&
@@ -485,7 +515,8 @@ async function handleFieldMonitorReady(
     !liveTab.incognito && liveTab.url !== undefined
       ? toMonitorablePageOrigin(liveTab.url)
       : null;
-  if (liveOrigin !== auth.pageOrigin) {
+  const child = sender.frameId !== undefined && sender.frameId > 0;
+  if (liveTab.incognito || (!child && liveOrigin !== auth.pageOrigin)) {
     return invalidRequest("Target tab navigated or changed origin.");
   }
 
@@ -498,21 +529,35 @@ async function handleFieldMonitorReady(
     return invalidRequest("Monitoring is paused for this origin.");
   }
 
-  const hasPersistentNow =
-    await deps.permissionsManager.hasOriginPermission(auth.pageOrigin);
+  const hasPersistentNow = await deps.permissionsManager.hasOriginPermission(
+    auth.pageOrigin,
+  );
 
-  const readyResult = await deps.sessionStore.addReadyTabIfAuthorized({
+  const authorization = {
     tabId: auth.tabId,
     pageOrigin: auth.pageOrigin,
     hasPersistentAuth: hasPersistentNow,
     ...(initialCleanupEpoch !== undefined
       ? { expectedCleanupEpoch: initialCleanupEpoch }
       : {}),
-  });
-  if (!readyResult.added) {
+  };
+  if (child && (!hasPersistentNow || !sender.documentId))
+    return invalidRequest("The frame requires its own site permission and document.");
+  if (sender.documentId && (!isSafeEventId(sender.documentId) || sender.frameId === undefined))
+    return invalidRequest("Missing frame or invalid document.");
+  const readyResult = sender.documentId && sender.frameId !== undefined
+    ? await deps.sessionStore.addReadyNetworkFrameIfAuthorized?.({
+        ...authorization, frameId: sender.frameId, documentId: sender.documentId,
+        ...(originEpoch !== undefined ? { expectedOriginCleanupEpoch: originEpoch } : {}),
+      })
+    : await deps.sessionStore.addReadyTabIfAuthorized(authorization);
+  if (!readyResult?.added) {
     return invalidRequest(
       "Monitoring readiness could not be confirmed after tab/authorization changes.",
     );
+  }
+  if (sender.frameId !== undefined && sender.frameId > 0) {
+    clearStoppedSubframe(deps.sessionStore, auth.pageOrigin, auth.tabId, sender.frameId);
   }
 
   return { ok: true, kind: "MONITOR_READY_RECORDED" };
@@ -536,7 +581,12 @@ async function handleFieldMonitorStopped(
     return invalidRequest("Monitoring is unavailable for this origin.");
   }
 
-  if (deps.sessionStore.removeReadyTabForOrigin !== undefined) {
+  if (sender.documentId && sender.frameId !== undefined) {
+    await deps.sessionStore.removeReadyNetworkFrame?.(tabId, sender.frameId, pageOrigin, sender.documentId);
+  } else if (sender.frameId !== undefined && sender.frameId !== 0) {
+    // An old, unidentifiable child cannot tear down a live document.
+    return { ok: true, kind: "MONITOR_STOPPED_RECORDED" };
+  } else if (deps.sessionStore.removeReadyTabForOrigin !== undefined) {
     await deps.sessionStore.removeReadyTabForOrigin(tabId, pageOrigin);
   } else {
     const state = await deps.sessionStore.getState();
@@ -565,6 +615,9 @@ export async function handleMonitoringMessage(
   }
 
   const now = (deps.now ?? Date.now)();
+  if (sender.documentLifecycle && sender.documentLifecycle !== "active" &&
+      message.type !== "FIELD_MONITOR_STOPPED")
+    return invalidRequest("The document is inactive.");
 
   if (message.type === "RECORD_FIELD_INTERACTIONS") {
     return handleRecordFieldInteractions(message, sender, deps, now);
@@ -793,7 +846,14 @@ async function reconcileRevokedReadyTabs(
   authorizedOrigins: readonly string[],
 ): Promise<void> {
   const sessionState = await deps.sessionStore.getState();
+  for (const frame of sessionState.readyNetworkFrames) {
+    const temporary = frame.frameId === 0 && sessionState.activeTabs.some((tab) =>
+      tab.tabId === frame.tabId && tab.pageOrigin === frame.pageOrigin);
+    if (!temporary && !authorizedOrigins.includes(frame.pageOrigin)) await stopDocument(deps, frame);
+  }
   for (const entry of sessionState.readyTabs) {
+    if (sessionState.readyNetworkFrames.some((frame) =>
+      frame.tabId === entry.tabId && frame.frameId === 0 && frame.documentId)) continue;
     const hasTemp = sessionState.activeTabs.some(
       (active) =>
         active.tabId === entry.tabId && active.pageOrigin === entry.pageOrigin,
@@ -830,6 +890,7 @@ export async function handleTabRemovedCleanup(
   tabId: number,
   sessionStore: SessionMonitoringRepository,
 ): Promise<void> {
+  clearStoppedSubframesForTab(sessionStore, tabId);
   await sessionStore.removeTab(tabId);
 }
 
@@ -839,6 +900,7 @@ export async function handleTabUpdatedCleanup(
   sessionStore: SessionMonitoringRepository,
 ): Promise<void> {
   if (changeInfo.status === "loading") {
+    clearStoppedSubframesForTab(sessionStore, tabId);
     await sessionStore.removeTab(tabId);
     return;
   }
@@ -846,6 +908,7 @@ export async function handleTabUpdatedCleanup(
   if (changeInfo.url !== undefined) {
     const nextOrigin = toMonitorablePageOrigin(changeInfo.url);
     if (nextOrigin === null) {
+      clearStoppedSubframesForTab(sessionStore, tabId);
       await sessionStore.removeTab(tabId);
       return;
     }
@@ -896,8 +959,8 @@ function createRuntimeDeps(): MonitoringServiceDeps | undefined {
     tabs: {
       get: (tabId: number) => tabsApi.get(tabId),
       query: (queryInfo: chrome.tabs.QueryInfo) => tabsApi.query(queryInfo),
-      sendMessage: (tabId: number, msg: ExtensionToContentMessage) =>
-        tabsApi.sendMessage(tabId, msg),
+      sendMessage: (tabId, msg, documentId) =>
+        tabsApi.sendMessage(tabId, msg, documentId ? { documentId } : { frameId: 0 }),
     },
     hasMonitoringCapability: scriptRegistry !== undefined,
   };
@@ -929,6 +992,31 @@ export function registerServiceWorkerListeners(): void {
     return;
   }
   listenersRegistered = true;
+  const local: Partial<chrome.storage.LocalStorageArea> | undefined =
+    (globalThis as { chrome?: { storage?: { local?: Partial<chrome.storage.LocalStorageArea> } } }).chrome?.storage?.local;
+  const restricted = local?.setAccessLevel?.({ accessLevel: "TRUSTED_CONTEXTS" })
+    .then(() => true, () => false) ?? Promise.resolve(false);
+  // Never forward storage change values. Each authorized document requests
+  // its own validated settings snapshot using Chrome sender attribution.
+  local?.onChanged?.addListener((changes) => {
+    if (changes[RECOVERY_KEY]?.newValue === true) {
+      const current = getOrCreateRuntimeDeps();
+      if (current) void stopReadyTabs(current).catch(() => undefined);
+    }
+    const keys = Object.keys(changes);
+    if (!keys.some((k) => k.startsWith("ui-") || isPolicyKey(k))) return;
+    const deps = getOrCreateRuntimeDeps();
+    if (!deps) return;
+    void deps.sessionStore.getState().then(({ readyNetworkFrames }) => {
+      for (const { tabId, pageOrigin, documentId } of readyNetworkFrames) {
+        if (!documentId) continue;
+        if (keys.some((k) => k.startsWith("ui-") || k === policyKey(pageOrigin) ||
+            k.startsWith(ruleKey(pageOrigin, "")))) {
+          void chrome.tabs.sendMessage(tabId, "PSS_REFRESH", { documentId }).catch(() => undefined);
+        }
+      }
+    }).catch(() => undefined);
+  });
 
   runtime.onMessage.addListener(
     (
@@ -945,6 +1033,23 @@ export function registerServiceWorkerListeners(): void {
         return false;
       }
 
+      if (
+        message &&
+        typeof message === "object" &&
+        "type" in message &&
+        typeof message.type === "string" &&
+        message.type.startsWith("PSS_")
+      ) {
+        const deps = getOrCreateRuntimeDeps();
+        if (!deps) return false;
+        const reply: (result: unknown) => void = sendResponse as (
+          result: unknown,
+        ) => void;
+        void restricted.then((ok) => ok ? networkMessage(message, sender, deps) : false).then(reply, () => {
+          reply(false);
+        });
+        return true;
+      }
       if (isExtensionRuntimeRequest(message)) {
         try {
           const manifest = runtime.getManifest();
@@ -976,7 +1081,9 @@ export function registerServiceWorkerListeners(): void {
           return false;
         }
 
-        void handleMonitoringMessage(message, sender, deps)
+        void restricted.then((ok) => ok
+          ? handleMonitoringMessage(message, sender, deps)
+          : invalidRequest("Private storage access is unavailable."))
           .then((response) => {
             sendResponse(response);
           })
@@ -1004,6 +1111,7 @@ export function registerServiceWorkerListeners(): void {
   }
 
   const runtimePartial = runtime as Partial<typeof chrome.runtime>;
+  if (chromeApi.action && chromeApi.storage) registerBadge(chromeApi.action,chromeApi.storage.local);
   runtimePartial.onInstalled?.addListener(() => {
     const deps = getOrCreateRuntimeDeps();
     if (deps) {
@@ -1011,14 +1119,18 @@ export function registerServiceWorkerListeners(): void {
     }
   });
 
-  chromeApi.permissions?.onAdded.addListener(() => {
+  startObservation(getOrCreateRuntimeDeps);
+  chromeApi.permissions?.onAdded.addListener((grant?: chrome.permissions.Permissions) => {
+    if (grant?.permissions?.includes("webRequest")) startObservation(getOrCreateRuntimeDeps);
     const deps = getOrCreateRuntimeDeps();
     if (deps) {
       void syncAndReconcilePermissions(deps).catch(() => undefined);
     }
   });
 
-  chromeApi.permissions?.onRemoved.addListener(() => {
+  chromeApi.permissions?.onRemoved.addListener((grant?: chrome.permissions.Permissions) => {
+    if (grant?.permissions?.includes("webRequest")) stopObservation();
+    else clearObservation();
     const deps = getOrCreateRuntimeDeps();
     if (deps) {
       void syncAndReconcilePermissions(deps).catch(() => undefined);
@@ -1038,9 +1150,11 @@ export function registerServiceWorkerListeners(): void {
     (tabId: number, changeInfo: chrome.tabs.TabChangeInfo) => {
       const deps = getOrCreateRuntimeDeps();
       if (deps) {
-        void handleTabUpdatedCleanup(tabId, changeInfo, deps.sessionStore).catch(
-          () => undefined,
-        );
+        void handleTabUpdatedCleanup(
+          tabId,
+          changeInfo,
+          deps.sessionStore,
+        ).catch(() => undefined);
       }
     },
   );

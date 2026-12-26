@@ -19,8 +19,6 @@ function makeExtensionStatus(): ExtensionStatusSnapshot {
     ok: true,
     extensionName: "Pre-Submit Sniffer",
     extensionVersion: "0.1.0",
-    milestone: "M0",
-    monitoringActive: false,
     serviceWorkerStartedAt: 1_700_000_000_000,
     permissionsDeclared: ["activeTab", "scripting", "storage"],
   };
@@ -98,9 +96,7 @@ describe("M1 WS4 Popup Controls and Privacy", () => {
       />,
     );
 
-    expect(
-      screen.getByText("Checking extension service worker status..."),
-    ).toBeInTheDocument();
+    expect(screen.getByText("Checking the extension...")).toBeInTheDocument();
 
     await waitFor(() => {
       expect(screen.getByText("Monitoring Paused")).toBeInTheDocument();
@@ -112,7 +108,7 @@ describe("M1 WS4 Popup Controls and Privacy", () => {
     expect(screen.getByTestId("origin-event-count")).toHaveTextContent("2");
     expect(screen.getByTestId("total-event-count")).toHaveTextContent("3");
     expect(screen.getByTestId("dropped-event-count")).toHaveTextContent("1");
-    expect(screen.getByText("email (blur)")).toBeInTheDocument();
+    expect(screen.getByText("You left the email field")).toBeInTheDocument();
     expect(screen.queryByText(/safe/i)).not.toBeInTheDocument();
     expect(screen.queryByText("f_99")).not.toBeInTheDocument();
     // Persistent permission is NEVER requested automatically on popup mount
@@ -178,7 +174,7 @@ describe("M1 WS4 Popup Controls and Privacy", () => {
     });
     expect(screen.getByText("Temporary tab access")).toBeInTheDocument();
     expect(
-      screen.getByText("Temporary tab monitoring activated."),
+      screen.getByText("Monitoring is on for this tab."),
     ).toBeInTheDocument();
   });
 
@@ -258,7 +254,7 @@ describe("M1 WS4 Popup Controls and Privacy", () => {
     });
     expect(screen.getByText("Monitoring Unavailable")).toBeInTheDocument();
     expect(
-      screen.queryByText("Temporary tab monitoring activated."),
+      screen.queryByText("Monitoring is on for this tab."),
     ).not.toBeInTheDocument();
 
     // Readiness completes in service worker -> session storage notifies popup immediately
@@ -274,7 +270,7 @@ describe("M1 WS4 Popup Controls and Privacy", () => {
       expect(screen.getByText("Monitoring Active")).toBeInTheDocument();
     });
     expect(
-      screen.getByText("Temporary tab monitoring activated."),
+      screen.getByText("Monitoring is on for this tab."),
     ).toBeInTheDocument();
     expect(unsubscribeSpy).toHaveBeenCalledTimes(1);
 
@@ -345,10 +341,10 @@ describe("M1 WS4 Popup Controls and Privacy", () => {
     await vi.advanceTimersByTimeAsync(1_500);
 
     expect(
-      screen.queryByText("Temporary tab monitoring activated."),
+      screen.queryByText("Monitoring is on for this tab."),
     ).not.toBeInTheDocument();
     expect(screen.getByRole("alert")).toHaveTextContent(
-      /readiness was not confirmed/i,
+      /Monitoring did not start/i,
     );
     expect(stuckUnsubscribe).toHaveBeenCalledTimes(1);
 
@@ -357,7 +353,7 @@ describe("M1 WS4 Popup Controls and Privacy", () => {
     expect(stateQueryCount).toBe(countAtBudgetEnd);
   });
 
-  it("handles explicit persistent permission grant, denial, revocation, and non-default port limits", async () => {
+  it.each(["active", "unavailable"] as const)("reports persistent grant readiness (%s), denial and revocation", async (readiness) => {
     let currentSummary = makeSummary({
       status: "paused",
       siteAccessMode: "none",
@@ -366,7 +362,7 @@ describe("M1 WS4 Popup Controls and Privacy", () => {
       .fn<(_pattern: string) => Promise<boolean>>()
       .mockResolvedValueOnce(false)
       .mockResolvedValueOnce(true);
-    const removeOriginPermission = vi.fn(() => Promise.resolve(true));
+    const removeOriginPermission = vi.fn(() => Promise.resolve(readiness === "active"));
 
     const sendMessage = vi.fn(
       (req: ExtensionRuntimeRequest | MonitoringRuntimeRequest) => {
@@ -390,7 +386,7 @@ describe("M1 WS4 Popup Controls and Privacy", () => {
                 authorizedOrigins: [],
               })
             : makeSummary({
-                status: "active",
+                status: readiness,
                 siteAccessMode: "persistent_origin",
                 authorizedOrigins: ["https://example.com"],
               });
@@ -420,16 +416,14 @@ describe("M1 WS4 Popup Controls and Privacy", () => {
     );
 
     const alwaysBtn = await screen.findByRole("button", {
-      name: "Always monitor this origin",
+      name: "Always monitor this site",
     });
 
     // Denial case: does NOT sync permissions
     fireEvent.click(alwaysBtn);
     await waitFor(() => {
       expect(
-        screen.getByText(
-          "Site permission request was denied. No persistent access was granted.",
-        ),
+        screen.getByText("Chrome did not give access to this site."),
       ).toBeInTheDocument();
     });
     expect(requestOriginPermission).toHaveBeenCalledWith(
@@ -441,21 +435,22 @@ describe("M1 WS4 Popup Controls and Privacy", () => {
 
     // Grant case: syncs permissions and refreshes state
     fireEvent.click(alwaysBtn);
+    expect(await screen.findByText(readiness === "active" ? "Monitoring is on for this site."
+      : "Access granted. Check the site status before relying on monitoring.")).toBeInTheDocument();
     await waitFor(() => {
-      expect(screen.getByText("Persistent origin access")).toBeInTheDocument();
+      expect(screen.getByText("Always allowed")).toBeInTheDocument();
     });
     expect(
-      screen.getByRole("button", { name: "Revoke persistent access" }),
+      screen.getByRole("button", { name: "Remove always-on access" }),
     ).toBeInTheDocument();
 
     // Revoke case
     fireEvent.click(
-      screen.getByRole("button", { name: "Revoke persistent access" }),
+      screen.getByRole("button", { name: "Remove always-on access" }),
     );
     await waitFor(() => {
-      expect(
-        screen.getByText("Persistent permission revoked for this origin."),
-      ).toBeInTheDocument();
+      expect(screen.getByText(readiness === "active" ? "Always-on access removed."
+        : "Could not confirm removal of site access.")).toBeInTheDocument();
     });
     expect(removeOriginPermission).toHaveBeenCalledWith(
       "https://example.com/*",
@@ -495,13 +490,13 @@ describe("M1 WS4 Popup Controls and Privacy", () => {
     );
 
     expect(
-      await screen.findByText(/unsupported for origins with non-default ports/i),
+      await screen.findByText(/turn on monitoring in each tab/i),
     ).toBeInTheDocument();
     expect(
       screen.getByRole("button", { name: "Activate on this tab" }),
     ).toBeInTheDocument();
     expect(
-      screen.queryByRole("button", { name: "Always monitor this origin" }),
+      screen.queryByRole("button", { name: "Always monitor this site" }),
     ).not.toBeInTheDocument();
   });
 
@@ -594,18 +589,16 @@ describe("M1 WS4 Popup Controls and Privacy", () => {
 
     // Pause then resume origin
     fireEvent.click(
-      await screen.findByRole("button", { name: "Pause this origin" }),
+      await screen.findByRole("button", { name: "Pause this site" }),
     );
     await waitFor(() => {
       expect(
-        screen.getByRole("button", { name: "Resume this origin" }),
+        screen.getByRole("button", { name: "Resume this site" }),
       ).toBeInTheDocument();
     });
     expect(screen.getByText("Monitoring Paused")).toBeInTheDocument();
 
-    fireEvent.click(
-      screen.getByRole("button", { name: "Resume this origin" }),
-    );
+    fireEvent.click(screen.getByRole("button", { name: "Resume this site" }));
     await waitFor(() => {
       expect(screen.getByText("Monitoring Active")).toBeInTheDocument();
     });
@@ -616,11 +609,11 @@ describe("M1 WS4 Popup Controls and Privacy", () => {
     );
     await waitFor(() => {
       expect(
-        screen.getByRole("button", { name: "Resume global monitoring" }),
+        screen.getByRole("button", { name: "Resume all monitoring" }),
       ).toBeInTheDocument();
     });
     fireEvent.click(
-      screen.getByRole("button", { name: "Resume global monitoring" }),
+      screen.getByRole("button", { name: "Resume all monitoring" }),
     );
     await waitFor(() => {
       expect(
@@ -629,9 +622,7 @@ describe("M1 WS4 Popup Controls and Privacy", () => {
     });
 
     // Cancel confirmation leaves counts unchanged
-    fireEvent.click(
-      screen.getByRole("button", { name: "Clear origin history" }),
-    );
+    fireEvent.click(screen.getByRole("button", { name: "Clear site history" }));
     expect(
       screen.getByRole("group", { name: "Confirm history deletion" }),
     ).toBeInTheDocument();
@@ -642,16 +633,12 @@ describe("M1 WS4 Popup Controls and Privacy", () => {
     );
 
     // Confirm origin clear then confirm all clear
-    fireEvent.click(
-      screen.getByRole("button", { name: "Clear origin history" }),
-    );
+    fireEvent.click(screen.getByRole("button", { name: "Clear site history" }));
     fireEvent.click(screen.getByRole("button", { name: "Confirm clear" }));
     await waitFor(() => {
       expect(screen.getByTestId("origin-event-count")).toHaveTextContent("0");
     });
-    expect(
-      screen.getByText("Cleared 2 recorded metadata events."),
-    ).toBeInTheDocument();
+    expect(screen.getByText("Cleared 2 events.")).toBeInTheDocument();
 
     fireEvent.click(screen.getByRole("button", { name: "Clear all history" }));
     fireEvent.click(screen.getByRole("button", { name: "Confirm clear" }));
@@ -753,7 +740,7 @@ describe("M1 WS4 Popup Controls and Privacy", () => {
       />,
     );
     const alert1 = await screen.findByRole("alert");
-    expect(alert1).toHaveTextContent("Service worker unavailable");
+    expect(alert1).toHaveTextContent("Cannot reach the extension");
     expect(alert1).toHaveTextContent("Service worker asleep or unavailable");
 
     cleanup();
@@ -800,7 +787,10 @@ describe("M1 WS4 Popup Controls and Privacy", () => {
             return Promise.resolve({
               ok: true,
               kind: "MONITORING_STATE",
-              summary: makeSummary({ status: "paused", siteAccessMode: "none" }),
+              summary: makeSummary({
+                status: "paused",
+                siteAccessMode: "none",
+              }),
             });
           }
           return Promise.resolve({
@@ -826,5 +816,71 @@ describe("M1 WS4 Popup Controls and Privacy", () => {
     expect(actionAlert).toHaveTextContent(
       "Target tab is not the active tab in the current window.",
     );
+  });
+
+  it("includes droppedNetworkEventCount in Missed actions and skips PSS_HEALTH polling on unavailable pages", async () => {
+    const tabsSendMessage = vi.fn(() => Promise.resolve("Page hooks reported ready"));
+    const storageState = {
+      schemaVersion: 1,
+      globalEnabled: true,
+      pausedOrigins: [],
+      authorizedOrigins: [],
+      retentionMs: 86400000,
+      maxEvents: 500,
+      events: [],
+      droppedEventCount: 2,
+      recordedLimitations: [],
+      maxNetworkEvents: 500,
+      networkEvents: [],
+      droppedNetworkEventCount: 5,
+    };
+
+    (globalThis as { chrome?: unknown }).chrome = {
+      runtime: {
+        sendMessage: (req: { type?: string }) => {
+          if (req.type === "PSS_HISTORY") {
+            return Promise.resolve(storageState);
+          }
+          return Promise.resolve(true);
+        },
+      },
+      storage: {
+        local: {
+          get: () => Promise.resolve({}),
+          onChanged: { addListener: vi.fn(), removeListener: vi.fn() },
+        },
+      },
+      tabs: {
+        sendMessage: tabsSendMessage,
+      },
+    };
+
+    render(
+      <App
+        sendMessage={(req) => {
+          if (req.type === "GET_EXTENSION_STATUS") {
+            return Promise.resolve(makeExtensionStatus());
+          }
+          return Promise.resolve({
+            ok: true,
+            kind: "MONITORING_STATE",
+            summary: makeSummary({
+              currentOrigin: null,
+              status: "unavailable",
+              siteAccessMode: "none",
+              droppedEventCount: 2,
+            }),
+          });
+        }}
+        getActiveTab={() =>
+          Promise.resolve({ tabId: 99, incognito: false, pageOrigin: null })
+        }
+      />,
+    );
+
+    await waitFor(() => {
+      expect(screen.getByTestId("dropped-event-count")).toHaveTextContent("7");
+    });
+    expect(tabsSendMessage).not.toHaveBeenCalled();
   });
 });

@@ -1,46 +1,133 @@
-# Architecture (M1 — Field Monitoring)
+# Architecture
 
-This document describes the architecture currently implemented through **M1 (Field Monitoring)**. Network API instrumentation (M2), PII value correlation (M3), blocking/DNR rules (M4), and the investigation dashboard (M5) are **not** implemented yet.
+### Investigation view (0.26.0)
 
-## M1 Components
+`edit-links.ts` resolves the existing isolated-world references against saved field events, independently of the visible page and request filters. It checks ID, tab, known frame, origin, non-password input edit, category and a saved age from 0 to under 15 seconds. `investigation.tsx` orders eligible edits by time and sequence, followed by the request report. Times are local renderings of stored timestamps. The browser marker has no independent stored timestamp and appears only as supporting evidence. Confidence wording is derived at display time and does not change risk priority or protection decisions.
 
-1. **Extension Manifest (`extension/manifest.json`)**
-   - Manifest Version 3 targeting Chrome extensions with `popup.html` and ES module `service-worker.js`.
-   - Declares minimal APIs: `activeTab`, `scripting`, `storage`, and `optional_host_permissions` (`http://*/*`, `https://*/*`).
-   - Declares no static `content_scripts` and no `host_permissions` or `<all_urls>`.
+## Dashboard history in 0.25.0
 
-2. **Popup UI (`extension/src/popup/`)**
-   - `App.tsx` and `popup-client.ts` provide explicit user controls: current origin and monitoring status (`Monitoring Active`, `Monitoring Paused`, `Monitoring Unavailable`), temporary tab activation (`ACTIVATE_TAB_MONITORING`), explicit per-origin persistent grant/revoke (`chrome.permissions.request`/`remove` + `SYNC_ORIGIN_PERMISSIONS`), global and per-origin pause/resume, metadata counts (`originEventCount`, `totalEventCount`, `droppedEventCount`, latest control/event category), and confirmed history deletion (`origin` or `all`).
-   - Displays only normalized origins and synthetic categories/counts; never displays field values, passwords, page text, or raw HTML IDs/names.
-   - Confirms temporary activation via `chrome.storage.onChanged` (session storage key `pss_m1_session_v1`) plus bounded polling (`10 × 100ms`), withholding `"Temporary tab monitoring activated."` until `status === "active"` is confirmed.
+The dashboard memoizes site-specific fields, edit references, network events, destination counts and rule addresses. The activity filter module combines API, reported outcome and destination with the selected request group or priority. A stale destination stays selected with zero results until cleared. Field-only groups and All reset request refinements. Missing outcome evidence is treated as unverified.
 
-3. **Background Service Worker & Lifecycle (`extension/src/background/`)**
-   - `service-worker.ts`: Registers `runtime.onMessage`, `runtime.onInstalled`, `permissions.onAdded`, `permissions.onRemoved`, `tabs.onRemoved`, and `tabs.onUpdated` synchronously at startup using a shared `MonitoringServiceDeps` singleton per worker lifetime (rehydrating durable state from Chrome storage on cold restarts).
-   - Enforces privilege separation: `GET_MONITORING_STATE`, `SET_GLOBAL_MONITORING`, `SET_ORIGIN_PAUSED`, `CLEAR_MONITORING_HISTORY`, `ACTIVATE_TAB_MONITORING`, and `SYNC_ORIGIN_PERMISSIONS` accept only verified extension UI senders (`isExtensionUiSender`). Content scripts may only send `FIELD_MONITOR_READY`, `FIELD_MONITOR_STOPPED`, `RECORD_FIELD_INTERACTIONS`, and `RECORD_MONITORING_LIMITATION`.
-   - `permissions.ts`: Derives single-origin default-port grants from `chrome.permissions.getAll()`, serializes grant/revoke synchronization in a promise queue, rejects non-default ports for persistent permissions (preserving temporary `activeTab` monitoring), and computes `MonitoringStatus` requiring confirmed per-tab script readiness.
-   - `script-registry.ts`: Injects `content-field-monitor.js` (top frame only for `activeTab`; `allFrames: true` for persistent origin recovery/unpause) and manages dynamic registration `pss-field-monitor` via `chrome.scripting`.
+The activity list renders a slice of 25 records. Separate controls limit destinations and site rule editors to 12 per list, reducing simultaneous rule reads and subscriptions. Filter changes reset the activity page. Shrinking histories clamp the current page. Every page starts with its own date heading. The keyboard skip control focuses the feed without changing hash routing, and a live status announces changes to the range.
 
-4. **Isolated-World Field Monitor (`extension/src/content/`)**
-   - Bundled separately by Vite (`vite.config.ts`) as a standalone classic IIFE (`dist/content-field-monitor.js`) with no runtime chunk imports.
-   - `field-monitor.ts`: Attaches capture-phase `focusin`, `focusout`, `input`, `change`, and `submit` listeners on `document` and discovered open `ShadowRoot`s. Classifies supported controls (`input`, `textarea`, `select`, `contenteditable`, `form`), assigns sequential `WeakMap`-backed synthetic IDs (`f_1`, `f_2`, ...), inspects `autocomplete` transiently in memory via an allowlist map without retaining raw values, and sends `FIELD_MONITOR_READY` (tearing down fail-closed if the handshake fails, rejects, returns `INVALID_REQUEST`, or throws synchronously).
-   - `dom-observer.ts`: Uses `MutationObserver` (`childList`, `subtree`) on `:root` and open `ShadowRoot`s plus `composedPath()` discovery on composed events to support dynamically inserted controls and nested open Shadow DOM without monkey-patching closed Shadow DOM or reading values.
-   - `message-bridge.ts`: Maintains an immutable in-flight batch plus bounded `200`-event unsent queue (`50` max per batch), retries transient delivery failures up to 3 times with backoff, emits idempotent `RECORD_MONITORING_LIMITATION` overflow reports (`event_queue_overflow`), performs best-effort `250ms` `pagehide` flushing, and notifies `FIELD_MONITOR_STOPPED` when local monitoring stops after degradation or `INVALID_REQUEST` rejection.
+Summary panels use the website scope. Export receives the entire filtered timeline before pagination. The existing filter string includes selected API and outcome labels when applicable. Reduced exports retain the filter and continue to omit origins and event details. Pagination and request filters stay in page memory.
 
-5. **Security, Validation & Storage (`extension/src/security/`, `extension/src/shared/`, `extension/src/storage/`)**
-   - `redaction.ts` & `field-event-normalizer.ts`: Strip URL credentials, paths, query strings, and fragments to normalized `scheme://host[:port]` origins; derive `tabId`, `frameId`, and `pageOrigin` strictly from Chrome `sender` metadata; reject incognito tabs, opaque `"null"` origins, subframe `tab.url` fallbacks, and excessive future timestamp skew (`60s`).
-   - `validation.ts`: Strict allowlist runtime guards (`hasOnlyAllowedKeys`) validating every runtime request, response, `FieldEvent`, persisted state (including legacy WS1/WS2 migration), and session state.
-   - `monitoring-store.ts` (`chrome.storage.local`, key `pss_m1_state_v1`): Serialized write queue enforcing a `500`-event FIFO limit, `24`-hour TTL retention, `eventId` deduplication, idempotent server-timestamped `limitationId` deduplication (`500` capacity / `5`-minute retry TTL), and static non-leaking error messages.
-   - `session-store.ts` (`chrome.storage.session`, key `pss_m1_session_v1`): Tracks ephemeral `(tabId, pageOrigin)` authorizations (`activeTabs`), confirmed active monitors (`readyTabs`), and cleanup epochs (`tabCleanupEpoch` / `globalClearEpoch`) to block stale `FIELD_MONITOR_READY` races after navigation or tab closure.
+## Busy pages and long-lived documents in 0.24.0
 
-## Trust Boundaries & Data Flow
+The DOM observer owns the document and open-root registrations. Each mutation delivery scans overlapping additions once and checks connectivity after removals. Moving a host in the same document keeps its listeners. Detached hosts and nested roots lose their observers and capture listeners. Reinsertion can discover them again. Page teardown and page-hide flushing use the same cleanup path.
 
-```text
-[Page Isolated World] --(metadata only: synthetic fieldId, category, hint, eventId, seq, ts)--> [Service Worker]
-       (no values, no page text, no cookies, no raw ids/names, no URL paths/queries)                    |
-                                                                                                         v
-[Extension Popup UI] <---(summary / counts / normalized origin via extension UI sender)---> [chrome.storage.local & session]
+The isolated bridge reserves the last four of 20 pending messages and the last twelve of 120 window slots for matching attempts. It checks absolute saturation before parsing the page event. The existing evidence checks still apply to reserved slots. Synchronous messaging errors and rejected promises release their slots. The health indicator can recover on successful recording after a quiet interval, while detected wrapper tampering remains visible.
+
+The optional Chrome listener shares a pending readiness lookup across requests with the same tab, frame, document and origin. The result is discarded on settlement. Clearing the correlation buffer invalidates outstanding results. More than 128 simultaneous pending observations clears pending correlation and suspends new comparisons for 1.5 seconds. Final annotation still checks readiness, permission and storage consent.
+
+Storage measures the serialized history once before trimming. Eviction subtracts each removed event's UTF-8 size and comma, adjusts for the dropped counter's digit count and verifies the final serialized size. It retains the largest newest suffix that fits. Field history and settings keep their existing priority.
+
+## Payload inspection in 0.23.0
+
+The MAIN-world matcher collects complete string values from supported bodies. FormData, URLSearchParams and form-encoded text share an entry collector. When a form value starts with an object or array delimiter after whitespace, the collector parses it once and visits its string leaves. All entries share the same value-length and JSON traversal budgets. The matcher never recursively decodes strings inside parsed JSON. Numeric field candidates and request values use the same formatting rules.
+
+The reporting step maps unsuccessful scalar inspection to the existing uninspected status and unverified action. Previously a metadata classification could survive a failed body check. Bodyless requests skip matching. XHR GET and HEAD use the same absent body for classification and comparison, while native send receives the original arguments. Activity explanations use existing metadata. No new report fields or permissions are required.
+
+## Observation diagnostics in 0.22.0
+
+The worker checks its optional listener synchronously at startup, following Chrome's [service worker event guidance](https://developer.chrome.com/docs/extensions/develop/concepts/service-workers/events). Registration failures are isolated from page monitoring. Permission grants and authorized dashboard checks retry registration. The worker checks the exact callback with `hasListener` and preserves a healthy listener and its pending comparisons. Replacing a missing listener clears the old comparisons. Revocation clears the in-memory state even when Chrome has already invalidated the API binding.
+
+Only trusted extension UI can request `PSS_OBSERVATION_STATUS`. The worker checks the permission and returns one of `off`, `unavailable`, `waiting` or `received`. A single in-memory flag tracks whether eligible browser metadata reached a session-ready frame during the current listener lifetime. No URL, tab, frame identifier, timestamp or request count is returned. The dashboard shows a separate unknown state if the check fails. It refreshes on focus, permission changes, changes in saved attempt or annotation totals, and manual checks. It never polls to keep the worker alive.
+
+The website filter applies only to the saved counts. Worker status is global. Neither status nor saved counts change protection policy.
+
+## Optional browser observation in 0.21.0
+
+The worker registers a passive onBeforeRequest listener when the API is available at startup or after a grant. It reduces eligible HTTP(S) events to origins, method, resource class and Chrome document scope. Both browser and page inputs require session readiness. Only retained attempts enter the page side of the comparison. The worker uses its own arrival times.
+
+The in-memory comparison groups by tab, frame, document, initiating origin, destination origin, method and resource class. A pair must arrive within 750 ms. After 750 ms of quiet, competing events on either side disqualify the group. Overflow at 128 groups clears pending work and briefly suspends matching. Permission removal clears pending groups. Worker shutdown loses pending observations.
+
+Before updating a record, the worker checks readiness and permission again. Serialized storage checks consent, eligibility, size and continued existence. The only persisted addition is an optional `browserObservation` value of `onBeforeRequest`. The content message schema rejects this property. The dashboard and detailed JSON export retain separate page and browser evidence. No browser-only records are created.
+
+## Document and field correlation in 0.20.0
+
+The worker uses the existing session frame registry. A Chrome document ID distinguishes successive pages in the same tab and frame. Registering a replacement updates that frame's entry. The top-frame entry also updates popup readiness in the same session write. Child readiness never sets top-frame status. For a child the worker checks its own persistent grant, live tab and pause state. It targets settings refreshes and stop messages to individual documents. A stop only removes the matching document. The worker uses Chrome sender attributes for attribution. Document IDs stay in session storage.
+
+The page matcher normalizes bounded scalars once and reports distinct categories in card, email, phone order. The first category remains available to single-category readers and preserves card review priority. The isolated listener requires independent recent edit metadata for every category. It rejects page-provided edit references. It adds the locally generated edit event ID when there is one eligible edit in a category and a null reference when several edits qualify. The dashboard joins against retained input events by event ID with tab, frame and origin checks. A missing link may reflect queue timing, expiry or eviction. Historic single-category reports still render.
+
+```mermaid
+flowchart TD
+    UI[Popup] -->|User activation| SW[MV3 worker]
+    SW -->|Authorized document| ISO[Isolated field monitor]
+    ISO -->|Ready and start| SW
+    SW -->|Inject packaged script| MAIN[Page world API wrappers]
+    MAIN -->|Untrusted metadata only| ISO
+    ISO -->|Validated messages| SW
+    SW -->|Bounded history| DB[Chrome local storage]
+    SW -->|Session grants| Session[Chrome session storage]
+    DB -->|Changes trigger refresh| Report[Popup and dashboard]
+    Report -->|History and deletion| SW
 ```
 
-- **Untrusted Page DOM -> Isolated Content Script:** The content script reads only element metadata (`tagName`, `type`, `multiple`, `contenteditable`, allowlisted `autocomplete` tokens) and never accesses `.value`, `textContent`, `innerText`, `innerHTML`, cookies, or Web Storage.
-- **Content Script -> Service Worker:** Payloads are validated as `unknown`; `tabId`, `frameId`, and `pageOrigin` come solely from Chrome's `MessageSender` and are checked against authorization and pause state before persistence. `FIELD_MONITOR_STOPPED` may only clear readiness for the sender's matching `(tabId, pageOrigin)`.
-- **Service Worker <-> Popup:** Control operations reject content-script senders (`isExtensionUiSender`), require active-tab validation in `lastFocusedWindow` for `ACTIVATE_TAB_MONITORING`, and never expose unredacted URLs or raw event data.
+Vite builds the two React extension pages, service worker and standalone isolated and MAIN world scripts. The worker checks the extension sender ID, tab authorization, pause state, readiness and sender document. Tab, frame, page origin, network event ID and storage timestamp come from Chrome or the worker. Storage updates run through a shared queue. The existing chrome.storage repository remains the single history store.
+
+The isolated field monitor sends metadata batches. Separately, the page script watches trusted input events and compares bounded ephemeral candidates with supported API arguments synchronously. No cross-context value identifier is needed. It drops candidates for a submitted form and clears candidates during teardown. Exact value comparison occurs in the same document without a stable hash or exported fingerprint.
+
+The page monitor observes submit events on the window and on open shadow roots containing qualifying edits. The expiry sweep removes unused root listeners. Submission clears candidates and pending read hooks belonging to that form. Standalone fields keep their own expiry. Each API has separate wrapper integrity state. A changed wrapper degrades reports for that API and the popup still shows an overall coverage warning.
+
+XHR tracking makes the proposed method and destination available during synchronous OPENED callbacks. If native open throws, the wrapper restores the prior metadata unless a nested open has replaced it. FormData and URLSearchParams inspection uses prototype methods captured at injection to avoid calling instance overrides.
+
+The isolated bridge validates custom event strings, caps outstanding attempts at 20 and forwards at most 120 attempts per ten-second window per document. It rejects repeats among the last 128 accepted sequence numbers. A match requires evidence of a trusted edit in the same category within 15 seconds. The isolated listener keeps up to 32 weak control references with categories and expirations. It never reads the value. A form submission removes references for that form.
+
+MAIN checks the isolated listener through observable, forgeable DOM signals. The worker checks sender authorization and report shape, checks reported decisions against current site policy, and assigns origin, frame, tab, timestamp and event ID. A positive recording acknowledgement requires the assigned ID to remain in the persisted result. A successful acknowledgement allows the content script to show an alert. The dashboard obtains sanitized history through UI-only worker messages.
+
+The 0.3.0 popup links to the dashboard with a tab number in a URL fragment. The dashboard resolves the current site through the existing monitoring state request. If it cannot resolve the tab, it shows the full history with a notice. The filter covers saved events for that site across tabs. Selecting a destination narrows only the activity list and download. The summary always describes the latest match for the selected website scope.
+
+In 0.4.0 the popup and dashboard share display preferences and an offline guide. The worker observes the existing local history key, validates the state and updates the global Chrome action badge. A storage change takes precedence over a pending startup read. Counts are recalculated on history changes or worker startup. The practice dialog renders only local component state and never calls the monitoring bridge.
+
+In 0.5.0 the isolated network bridge shows an alert after the worker accepts a validated matching report. The closed shadow root uses text nodes, local styles and no external resources. One active message per instrumented document shows the latest match and groups additional matches. It normally closes after 12 seconds without a new match. Hover, focus, expanded details or a hidden tab can extend visibility. Muting alerts or tearing down the monitor removes the message and timer.
+
+## Website reports
+
+The popup links to the dashboard using a tab ID. The dashboard resolves the current origin through the existing popup client. SiteReport reads the same validated history as the timeline. It groups retained records across tabs by exact page origin. Only attempts with a category and before-submit timing contribute to the destination breakdown. The uncertainty count covers all attempts with missing evidence, unverified action or an uninspected body and can overlap with matches. Print styles hide navigation and the site picker. The report adds no storage, permission or message types.
+
+## Visual data flow map
+
+FlowMap groups the dashboard's validated, site-filtered request history by exact source and destination origin. Missing destinations stay in an unknown group within their source. The default filter requires both a matching category and before-submit timing. Counts include reported cancellations. Expanded details use the same saved metadata. No extra events, permissions, remote lookups or persistent map settings are needed.
+
+## Privacy risk indicators
+
+The dashboard, report, flow map and popup derive review priority locally with privacyRisk in security/risk-engine.ts. It uses validated request metadata without additional storage, remote services or permission changes. Missing evidence, unverified outcomes, unknown or unverified destinations, unreadable bodies and changed wrappers take precedence over match classification. Otherwise a before-submit match is prioritized by category and exact origin comparison. The indicator is independent of enforcement and does not change the underlying request or evidence.
+
+## Script activity
+
+After existing candidate classification, the page monitor temporarily adds an own value accessor on eligible inputs. It forwards the original getter and setter and removes its accessor after a read, another edit, submit, expiration sweep or disposal. The first read queues a value-free DOM signal. The isolated listener checks the control and accepts at most one report per recent trusted edit. Both field validators restrict the script_read event to supported input metadata. Records reuse the field queue, origin attribution, retention and deletion. The risk engine, badge, alerts and request counts use network events only.
+
+## Weekly summary
+
+The dashboard passes the selected website's retained records or all sites to summarizeWeek. Calendar boundaries use local midnight, including daylight saving changes. Future events and records outside the retention period are excluded. The summary ranks source origins by matching attempts and destination origins by all attempts, with unknown destinations counted separately. It uses no background task or separate archive. The existing UI-only retention message also accepts 168 hours. The default remains 24 hours and existing storage caps apply.
+
+## Languages
+
+The popup and dashboard load the local ui-language preference and subscribe to changes. The two bundled message catalogs use English source strings and translations for Hindi and Gujarati. Missing or invalid language codes fall back to English. Display text is translated separately from storage keys, mode identifiers, filter values and network metadata. The isolated content script updates the current alert in place. In Warn mode it passes the language code to the page wrapper so the existing confirmation can display the selected language. The wrapper uses only bundled messages.
+
+## Known tracker labels
+
+The popup, dashboard and isolated alert renderer use the same packaged hostname rules. The dashboard groups listed attempts by service within the selected source scope. Each group counts attempts and the subset with matching form data separately. Classification does not change the original evidence, priority, cancellation, alert eligibility or exported event schema.
+
+## Downloadable reports
+
+The dashboard passes its filtered timeline to export-report.tsx. The export-data.ts module restricts records to the retention window and inclusive local dates, groups attempts by destination, day and local tracker service, and projects selected event metadata onto an explicit list of fields. TrackerSummary shares the provider counts. Chrome prints the summary using print CSS. A short-lived blob URL provides JSON without new permissions, storage or messages.
+
+## Interactive lessons
+
+DisplayTools opens the Learning dialog in the popup or dashboard. Four bundled scenarios use the local translation catalog. Component state tracks the current clue, selection and missed questions until restart or dismissal. The dialog uses no monitoring APIs, extension messages, external resources or persistent state.
+
+## Testing playground
+
+The shared popup and dashboard toolbar mounts Playground. A local scenario and stage control the simulated field, request route and tracker label. Changing the mode resets the Warn decision. Each new example clears the prior outcome, and closing unmounts all practice state. The view uses the existing local tracker catalog and route component. It does not call page instrumentation, storage, extension messaging or network APIs.
+
+## Storage reads
+
+Each mounted history view allows one worker read at a time. Concurrent changes request one follow-up read. The 30-second refresh still runs for retention. Site and destination controls watch their own keys and ignore late initialization results after newer changes. The worker limits local storage to trusted contexts before handling monitoring messages. PSS_REFRESH carries no settings. PSS_PREFERENCES returns validated site mode, destination overrides and four display preferences scoped by the sender origin. Only trusted contexts perform the older getKeys fallback.
+
+The worker writes global enablement and paused origins to pss_consent_v1 alongside the backwards-compatible history snapshot. Legacy valid snapshots migrate on access. Conflicts trigger a global pause and preserve the union of valid site pause lists. An unrecoverable history object is replaced with empty history and a global pause. A separate review marker triggers teardown of ready monitors and a popup notice until explicit resumption. A completely empty local store is treated as a new installation. Both field and network recording recheck pause state inside the write queue.
+
+## Illustrated setup
+
+Guide opens the packaged setup/index.html page in a new tab. A language fragment selects one of three sets of captions with CSS. All screenshots and the logo load locally. The guide has no script, stored preferences, host access or new runtime messages. The GitHub packaging script reads the screenshot paths from docs/setup.md and generates an expandable README section using the shipped images.

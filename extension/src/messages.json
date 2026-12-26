@@ -1,0 +1,1921 @@
+{
+  "The document, frame, origins, method and request type aligned within 750 ms. Browser observation did not inspect the body.": {"hi":"750 मिलीसेकंड के भीतर दस्तावेज़, फ़्रेम, स्रोत और गंतव्य, विधि और अनुरोध का प्रकार मिले। ब्राउज़र की निगरानी ने अनुरोध की सामग्री नहीं जाँची।","gu":"750 મિલિસેકન્ડમાં દસ્તાવેજ, ફ્રેમ, સ્રોત અને ગંતવ્ય, પદ્ધતિ અને વિનંતીનો પ્રકાર મળ્યાં. બ્રાઉઝરની દેખરેખમાં વિનંતીની સામગ્રી તપાસાઈ નથી."},
+  "Browser metadata": {"hi":"ब्राउज़र मेटाडेटा","gu":"બ્રાઉઝર મેટાડેટા"},
+  "Chrome metadata": {"hi":"Chrome मेटाडेटा","gu":"Chrome મેટાડેટા"},
+  "Limited evidence. Gaps in coverage make this report uncertain.": {"hi":"सीमित प्रमाण। अधूरी निगरानी के कारण इस रिपोर्ट में अनिश्चितता है।","gu":"મર્યાદિત પુરાવા. અધૂરી દેખરેખને કારણે આ અહેવાલ અનિશ્ચિત છે."},
+  "No field match was reported. Other data paths may be invisible.": {"hi":"किसी फ़ील्ड के मिलान की सूचना नहीं मिली। डेटा के दूसरे रास्ते छूट सकते हैं।","gu":"કોઈ ફીલ્ડના મેળની જાણ થઈ નથી. ડેટાના બીજા માર્ગો છૂટી શકે છે."},
+  "Field attribution is uncertain. At least one match lacks a unique saved edit.": {"hi":"फ़ील्ड की पहचान अनिश्चित है। कम से कम एक मिलान को किसी एक सहेजे गए बदलाव से नहीं जोड़ सके।","gu":"ફીલ્ડની ઓળખ અનિશ્ચિત છે. ઓછામાં ઓછા એક મેળને કોઈ એક સાચવેલા ફેરફાર સાથે જોડી શકાયો નથી."},
+  "Recent edits support each reported category. Only the page compared field values.": {"hi":"हर बताई गई श्रेणी के लिए हाल का बदलाव मिला। केवल पेज ने फ़ील्ड के मानों की तुलना की।","gu":"દરેક નોંધાયેલી શ્રેણી માટે તાજેતરનો ફેરફાર મળ્યો. માત્ર પેજે ફીલ્ડનાં મૂલ્યો સરખાવ્યાં."},
+  "Event timeline": {"hi":"घटनाक्रम","gu":"ઘટનાક્રમ"},
+  "Extension recorded an edit": {"hi":"एक्सटेंशन ने बदलाव दर्ज किया","gu":"એક્સ્ટેન્શને ફેરફાર નોંધ્યો"},
+  "Request report recorded": {"hi":"अनुरोध की रिपोर्ट दर्ज हुई","gu":"વિનંતીનો અહેવાલ નોંધાયો"},
+  "Evidence and confidence": {"hi":"प्रमाण और विश्वसनीयता","gu":"પુરાવા અને વિશ્વસનીયતા"},
+  "Field attribution": {"hi":"फ़ील्ड की पहचान","gu":"ફીલ્ડની ઓળખ"},
+  "Page report": {"hi":"पेज की रिपोर्ट","gu":"પેજનો અહેવાલ"},
+  "Browser evidence": {"hi":"ब्राउज़र से प्रमाण","gu":"બ્રાઉઝરના પુરાવા"},
+  "A page-reported stop has no independent browser confirmation.": {"hi":"पेज ने अनुरोध रोकने की सूचना दी। ब्राउज़र से अलग से पुष्टि नहीं मिली।","gu":"પેજે વિનંતી રોકાયાની જાણ કરી. બ્રાઉઝર તરફથી સ્વતંત્ર પુષ્ટિ મળી નથી."},
+  "No matching Chrome metadata is saved. The request may still have proceeded.": {"hi":"मिलता हुआ Chrome मेटाडेटा सहेजा नहीं गया। अनुरोध फिर भी आगे गया हो सकता है।","gu":"મેળ ખાતો Chrome મેટાડેટા સાચવેલો નથી. વિનંતી તેમ છતાં આગળ વધી હોઈ શકે છે."},
+  "Submit timing": {"hi":"फ़ॉर्म जमा करने का समय","gu":"ફોર્મ સબમિટ કરવાનો સમય"},
+  "The page reported a match before an observed submit. User intent is unknown.": {"hi":"फ़ॉर्म जमा होते दिखने से पहले पेज ने मिलान बताया। उपयोगकर्ता का इरादा अज्ञात है।","gu":"ફોર્મ સબમિટ થતું દેખાય તે પહેલાં પેજે મેળની જાણ કરી. વપરાશકર્તાનો ઇરાદો અજાણ છે."},
+  "A submit was seen earlier on this page. It may belong to another form.": {"hi":"इस पेज पर पहले फ़ॉर्म जमा होते देखा गया। वह कोई दूसरा फ़ॉर्म हो सकता है।","gu":"આ પેજ પર અગાઉ ફોર્મ સબમિટ થતું જોવા મળ્યું. તે બીજું ફોર્મ હોઈ શકે છે."},
+  "Skip to activity": {"hi":"सीधे गतिविधि पर जाएँ","gu":"સીધા પ્રવૃત્તિ પર જાઓ"},
+  "Previous page": {"hi":"पिछला पेज","gu":"પાછલું પૃષ્ઠ"},
+  "Next page": {"hi":"अगला पेज","gu":"આગલું પૃષ્ઠ"},
+  "Activity type": {"hi":"गतिविधि का प्रकार","gu":"પ્રવૃત્તિનો પ્રકાર"},
+  "Activity page": {"hi":"गतिविधि का पेज","gu":"પ્રવૃત્તિનું પૃષ્ઠ"},
+  "Destination page": {"hi":"गंतव्यों का पेज","gu":"ગંતવ્યોનું પૃષ્ઠ"},
+  "Rule page": {"hi":"नियमों का पेज","gu":"નિયમોનું પૃષ્ઠ"},
+  "Request API": {"hi":"अनुरोध का API","gu":"વિનંતીનું API"},
+  "Request outcome": {"hi":"अनुरोध का परिणाम","gu":"વિનંતીનું પરિણામ"},
+  "Any API": {"hi":"सभी API","gu":"બધા API"},
+  "Any outcome": {"hi":"सभी परिणाम","gu":"બધા પરિણામો"},
+  "Reset filters": {"hi":"फ़िल्टर रीसेट करें","gu":"ફિલ્ટર રીસેટ કરો"},
+  "Reset filters to see other activity.": {"hi":"दूसरी गतिविधि देखने के लिए फ़िल्टर रीसेट करें।","gu":"અન્ય પ્રવૃત્તિ જોવા માટે ફિલ્ટર રીસેટ કરો."},
+  "The body was locked or already used. Its contents are unknown.": {
+    "hi":"अनुरोध की सामग्री लॉक थी या पहले ही इस्तेमाल हो चुकी थी। उसमें क्या था, पता नहीं।",
+    "gu":"વિનંતીની સામગ્રી લૉક હતી અથવા પહેલેથી વપરાઈ ગઈ હતી. તેમાં શું હતું તે અજ્ઞાત છે."
+  },
+  "The monitor left the stream unread to preserve the request.": {
+    "hi":"अनुरोध को प्रभावित न करने के लिए मॉनिटर ने स्ट्रीम नहीं पढ़ी।",
+    "gu":"વિનંતી પર અસર ન થાય તે માટે મોનિટરે સ્ટ્રીમ વાંચી નથી."
+  },
+  "Binary contents were not checked for field matches.": {
+    "hi":"फ़ील्ड से मिलान के लिए बाइनरी सामग्री नहीं जाँची गई।",
+    "gu":"ફીલ્ડ સાથે મેળ જોવા માટે બાઇનરી સામગ્રી તપાસી નથી."
+  },
+  "The monitor could not safely inspect this body.": {
+    "hi":"मॉनिटर इस अनुरोध की सामग्री सुरक्षित रूप से नहीं जाँच सका।",
+    "gu":"મોનિટર આ વિનંતીની સામગ્રી સુરક્ષિત રીતે તપાસી શક્યું નથી."
+  },
+  "Inspection was incomplete. The format may be unsupported or the body may exceed inspection limits.": {
+    "hi":"जाँच अधूरी रही। संभव है कि प्रारूप समर्थित न हो या सामग्री जाँच की सीमा से अधिक हो।",
+    "gu":"તપાસ અધૂરી રહી. કદાચ ફોર્મેટ સમર્થિત નથી અથવા સામગ્રી તપાસની મર્યાદા કરતાં વધારે છે."
+  },
+  "No request body was reported. URL values are not checked.": {
+    "hi":"अनुरोध की कोई सामग्री रिपोर्ट नहीं हुई। URL के मान नहीं जाँचे जाते।",
+    "gu":"વિનંતીની કોઈ સામગ્રી નોંધાઈ નથી. URL ના મૂલ્યો તપાસવામાં આવતાં નથી."
+  },
+  "The page reported a whole value match after trimming whitespace or normalizing number formatting.": {
+    "hi":"पेज ने बताया कि किनारों के खाली स्थान हटाने या अंक एक रूप में लाने के बाद पूरा मान मिला।",
+    "gu":"પેજ મુજબ શરૂઆત અને અંતની ખાલી જગ્યા કાઢતાં અથવા અંકો એક સ્વરૂપમાં લાવતાં આખું મૂલ્ય મળ્યું."
+  },
+  "No whole value matched a recent eligible edit. Encoded or transformed data can be missed.": {
+    "hi":"हाल के किसी योग्य बदलाव से पूरा मान नहीं मिला। एन्कोड किया या बदला गया डेटा छूट सकता है।",
+    "gu":"તાજેતરના કોઈ યોગ્ય ફેરફાર સાથે આખું મૂલ્ય મળ્યું નથી. એન્કોડ કરેલો કે બદલેલો ડેટા ચૂકી શકાય છે."
+  },
+  "Body metadata alone cannot establish a field match.": {
+    "hi":"केवल अनुरोध के मेटाडेटा से फ़ील्ड मिलान की पुष्टि नहीं होती।",
+    "gu":"માત્ર વિનંતીના મેટાડેટાથી ફીલ્ડના મેળની પુષ્ટિ થતી નથી."
+  },
+  "Page report with matching Chrome metadata": {
+    "hi":"मिलते हुए Chrome मेटाडेटा के साथ पेज की रिपोर्ट",
+    "gu":"મેળ ખાતા Chrome મેટાડેટા સાથેનો પેજ અહેવાલ"
+  },
+  "Browser permission is off.": {"hi":"ब्राउज़र की अनुमति बंद है।","gu":"બ્રાઉઝરની પરવાનગી બંધ છે."},
+  "Listener registered. No eligible metadata received since this worker started observation.": {
+    "hi":"लिसनर पंजीकृत है। इस वर्कर के निगरानी शुरू करने के बाद से कोई उपयुक्त मेटाडेटा नहीं मिला है।",
+    "gu":"લિસનર નોંધાયેલું છે. આ વર્કરે નિરીક્ષણ શરૂ કર્યું ત્યારથી કોઈ યોગ્ય મેટાડેટા મળ્યો નથી."
+  },
+  "This worker received request metadata from a monitored frame. This can be from any site.": {
+    "hi":"इस वर्कर को निगरानी वाले फ़्रेम से अनुरोध का मेटाडेटा मिला। यह किसी भी साइट से हो सकता है।",
+    "gu":"આ વર્કરને નિરીક્ષણ હેઠળની ફ્રેમમાંથી વિનંતીનો મેટાડેટા મળ્યો. તે કોઈ પણ સાઇટનો હોઈ શકે છે."
+  },
+  "Permission granted, but the listener is unavailable. Recheck or restart Chrome.": {
+    "hi":"अनुमति मिली लेकिन लिसनर उपलब्ध नहीं है। फिर जाँचें या Chrome दोबारा शुरू करें।",
+    "gu":"પરવાનગી મળી પણ લિસનર ઉપલબ્ધ નથી. ફરી તપાસો અથવા Chrome ફરી શરૂ કરો."
+  },
+  "Could not verify browser observation. Recheck the status.": {
+    "hi":"ब्राउज़र निगरानी की पुष्टि नहीं हुई। स्थिति फिर जाँचें।",
+    "gu":"બ્રાઉઝર નિરીક્ષણની પુષ્ટિ થઈ નથી. સ્થિતિ ફરી તપાસો."
+  },
+  "Checking browser observation…": {"hi":"ब्राउज़र निगरानी की जाँच जारी है…","gu":"બ્રાઉઝર નિરીક્ષણ તપાસી રહ્યા છીએ…"},
+  "Waiting for Chrome…": {"hi":"Chrome के जवाब की प्रतीक्षा है…","gu":"Chrome ના જવાબની રાહ જોઈએ છીએ…"},
+  "Recheck status": {"hi":"स्थिति फिर जाँचें","gu":"સ્થિતિ ફરી તપાસો"},
+  "Saved coverage for the selected website filter": {"hi":"चुने हुए वेबसाइट फ़िल्टर के लिए सहेजी गई जाँच","gu":"પસંદ કરેલા વેબસાઇટ ફિલ્ટર માટે સાચવેલી તપાસ"},
+  "Page matches with browser metadata": {"hi":"ब्राउज़र मेटाडेटा वाले पेज मिलान","gu":"બ્રાઉઝર મેટાડેટા સાથેના પેજ મેળ"},
+  "Uninspected attempts": {"hi":"बिना जाँच वाले प्रयास","gu":"તપાસ્યા વિનાના પ્રયાસો"},
+  "Counts include older activity and reported stops. Missing metadata cannot establish delivery or cancellation.": {
+    "hi":"गिनती में पुरानी गतिविधि और रोकने की रिपोर्ट भी शामिल हैं। मेटाडेटा के बिना अनुरोध पहुँचने या रद्द होने की पुष्टि नहीं होती।",
+    "gu":"ગણતરીમાં જૂની પ્રવૃત્તિ અને રોક્યાના અહેવાલો સામેલ છે. મેટાડેટા ન મળવાથી વિનંતી પહોંચી કે રદ થઈ તેની પુષ્ટિ થતી નથી."
+  },
+  "Access granted. Check the site status before relying on monitoring.": {
+    "hi":"अनुमति मिली। निगरानी पर भरोसा करने से पहले साइट की स्थिति जाँचें।",
+    "gu":"પરવાનગી મળી. નિરીક્ષણ પર આધાર રાખતાં પહેલાં સાઇટની સ્થિતિ તપાસો."
+  },
+  "Could not confirm removal of site access.": {
+    "hi":"साइट की अनुमति हटने की पुष्टि नहीं हुई।",
+    "gu":"સાઇટની પરવાનગી દૂર થયાની પુષ્ટિ થઈ નથી."
+  },
+  "Permission granted. Chrome may need a full restart before it reports requests. Missing evidence is inconclusive.": {
+    "hi":"अनुमति मिल गई। अनुरोध देखने के लिए Chrome पूरी तरह बंद करके दोबारा खोलना पड़ सकता है। साक्ष्य न मिलने पर निष्कर्ष नहीं निकाला जा सकता।",
+    "gu":"પરવાનગી મળી. વિનંતીઓ જોવા માટે Chrome સંપૂર્ણપણે બંધ કરીને ફરી ખોલવું પડી શકે છે. પુરાવા ન મળે તો નિષ્કર્ષ કાઢી શકાય નહીં."
+  },
+  "Browser observation": {"hi":"ब्राउज़र निगरानी","gu":"બ્રાઉઝર નિરીક્ષણ"},
+  "Enable browser observation": {"hi":"ब्राउज़र निगरानी चालू करें","gu":"બ્રાઉઝર નિરીક્ષણ ચાલુ કરો"},
+  "Disable browser observation": {"hi":"ब्राउज़र निगरानी बंद करें","gu":"બ્રાઉઝર નિરીક્ષણ બંધ કરો"},
+  "Could not change browser observation.": {"hi":"ब्राउज़र निगरानी बदल नहीं सके।","gu":"બ્રાઉઝર નિરીક્ષણ બદલી શકાયું નથી."},
+  "Compare matching page reports with Chrome request metadata. Both sites need access. This adds no site access and reads no request bodies.": {
+    "hi":"पेज की मिलान रिपोर्ट की तुलना Chrome अनुरोध मेटाडेटा से करें। दोनों साइटों की अनुमति ज़रूरी है। इससे नई साइट की अनुमति नहीं मिलती और अनुरोध की सामग्री नहीं पढ़ी जाती।",
+    "gu":"પેજના મેળના અહેવાલને Chrome વિનંતીના મેટાડેટા સાથે સરખાવો. બંને સાઇટોની પરવાનગી જરૂરી છે. આ નવી સાઇટનો ઍક્સેસ ઉમેરતું નથી કે વિનંતીની સામગ્રી વાંચતું નથી."
+  },
+  "Chrome observed matching request metadata. The page reported the field match. Delivery is unknown.": {
+    "hi":"Chrome ने मिलता हुआ अनुरोध मेटाडेटा देखा। फ़ील्ड मिलान पेज ने बताया। अनुरोध पहुँचा या नहीं, अज्ञात है।",
+    "gu":"Chrome એ મેળ ખાતો વિનંતીનો મેટાડેટા જોયો. ફીલ્ડનો મેળ પેજે જણાવ્યો. વિનંતી પહોંચી કે નહીં તે અજ્ઞાત છે."
+  },
+  "One recent edit fits this page report.": {
+    "hi": "हाल का एक बदलाव पेज की इस सूचना से मेल खाता है।",
+    "gu": "તાજેતરનો એક ફેરફાર પેજની આ જાણ સાથે મેળ ખાય છે."
+  },
+  "Several recent fields fit this category.": {
+    "hi": "हाल में बदली गई कई फ़ील्ड इस श्रेणी में हैं।",
+    "gu": "તાજેતરમાં બદલેલી અનેક ફીલ્ડ આ શ્રેણીમાં છે."
+  },
+  "The related edit is unavailable.": {
+    "hi": "संबंधित बदलाव उपलब्ध नहीं है।",
+    "gu": "સંબંધિત ફેરફાર ઉપલબ્ધ નથી."
+  },
+  "Checks by API": {
+    "hi": "API के अनुसार जाँच",
+    "gu": "API પ્રમાણે તપાસ"
+  },
+  "Saved attempts, matches and unverified outcomes for the selected site scope. Missing reports cannot be counted.": {
+    "hi": "चुनी गई साइटों के सहेजे गए प्रयास, मिलान और अपुष्ट परिणाम। छूटी रिपोर्टों की गिनती नहीं हो सकती।",
+    "gu": "પસંદ કરેલી સાઇટના સાચવેલા પ્રયાસો, મેળ અને અચકાસેલા પરિણામો. ખૂટતા અહેવાલો ગણી શકાતા નથી."
+  },
+  "Monitoring paused during storage recovery. Review site settings before resuming. Some history may be missing.": {
+    "hi": "संग्रह बहाल करते समय निगरानी रुकी। फिर शुरू करने से पहले साइट सेटिंग जाँचें। कुछ इतिहास गायब हो सकता है।",
+    "gu": "સંગ્રહ પુનઃપ્રાપ્ત કરતી વખતે દેખરેખ અટકી. ફરી શરૂ કરતાં પહેલાં સાઇટ સેટિંગ્સ તપાસો. થોડો ઇતિહાસ ખૂટતો હોઈ શકે છે."
+  },
+  "Daily totals only. Hide addresses, times and individual events.": {
+    "hi": "केवल दैनिक योग। पते, समय और अलग-अलग घटनाएँ छिपाएँ।",
+    "gu": "માત્ર દૈનિક કુલ. સરનામાં, સમય અને અલગ ઘટનાઓ છુપાવો."
+  },
+  "Daily totals only": {
+    "hi": "केवल दैनिक योग",
+    "gu": "માત્ર દૈનિક કુલ"
+  },
+  "No match in the data we could check": {
+    "hi": "जाँचे गए डेटा में कोई मिलान नहीं मिला",
+    "gu": "તપાસેલા ડેટામાં કોઈ મેળ મળ્યો નથી"
+  },
+  "Checking requests on supported APIs": {
+    "hi": "समर्थित API के अनुरोधों की जाँच जारी है",
+    "gu": "સમર્થિત API ની વિનંતીઓ તપાસી રહ્યા છીએ"
+  },
+  "Playground": {
+    "hi": "अभ्यास",
+    "gu": "અભ્યાસ"
+  },
+  "Testing playground": {
+    "hi": "जाँच का अभ्यास",
+    "gu": "તપાસનો અભ્યાસ"
+  },
+  "Choose an example": {
+    "hi": "एक उदाहरण चुनें",
+    "gu": "એક ઉદાહરણ પસંદ કરો"
+  },
+  "Compare modes": {
+    "hi": "मोड की तुलना करें",
+    "gu": "મોડની સરખામણી કરો"
+  },
+  "Email before submit": {
+    "hi": "सबमिट करने से पहले ईमेल",
+    "gu": "સબમિટ કરતાં પહેલાં ઈમેલ"
+  },
+  "Script reads email": {
+    "hi": "स्क्रिप्ट ईमेल पढ़ती है",
+    "gu": "સ્ક્રિપ્ટ ઈમેલ વાંચે છે"
+  },
+  "Tracker counts a visit": {
+    "hi": "ट्रैकर एक विज़िट गिनता है",
+    "gu": "ટ્રેકર એક મુલાકાત ગણે છે"
+  },
+  "Email to a tracker": {
+    "hi": "ट्रैकर को ईमेल",
+    "gu": "ટ્રેકરને ઈમેલ"
+  },
+  "Email after submit": {
+    "hi": "सबमिट करने के बाद ईमेल",
+    "gu": "સબમિટ કર્યા પછી ઈમેલ"
+  },
+  "Unreadable request": {
+    "hi": "अनुरोध पढ़ नहीं पाए",
+    "gu": "વાંચી ન શકાય તેવી વિનંતી"
+  },
+  "Submit came first": {
+    "hi": "पहले फ़ॉर्म सबमिट हुआ",
+    "gu": "પહેલાં ફોર્મ સબમિટ થયું"
+  },
+  "Allow this practice request?": {
+    "hi": "इस अभ्यास में अनुरोध की अनुमति दें?",
+    "gu": "આ અભ્યાસમાં વિનંતીને મંજૂરી આપવી છે?"
+  },
+  "You allowed this attempt": {
+    "hi": "आपने इस कोशिश की अनुमति दी",
+    "gu": "તમે આ પ્રયાસને મંજૂરી આપી"
+  },
+  "We could not check the contents. We do not know if the email was included.": {
+    "hi": "हम अनुरोध की सामग्री जाँच नहीं पाए। पता नहीं उसमें ईमेल था या नहीं।",
+    "gu": "અમે વિનંતીની વિગતો તપાસી શક્યા નથી. તેમાં ઈમેલ હતો કે નહીં તે ખબર નથી."
+  },
+  "The form used the email after Submit. The early request rule does not apply.": {
+    "hi": "फ़ॉर्म ने सबमिट होने के बाद ईमेल इस्तेमाल किया। पहले भेजने वाला नियम लागू नहीं होता।",
+    "gu": "ફોર્મે સબમિટ થયા પછી ઈમેલ વાપર્યો. વહેલી વિનંતીનો નિયમ લાગુ પડતો નથી."
+  },
+  "This request counts a visit. A tracker name alone does not mean it got the email.": {
+    "hi": "यह अनुरोध एक विज़िट गिनता है। सिर्फ़ नाम से पता नहीं चलता कि ट्रैकर को ईमेल मिला।",
+    "gu": "આ વિનંતી એક મુલાકાત ગણે છે. ફક્ત નામથી ખબર પડતી નથી કે ટ્રેકરને ઈમેલ મળ્યો."
+  },
+  "Only this attempt was cancelled in the example. The site could try again.": {
+    "hi": "उदाहरण में सिर्फ़ यह कोशिश रद्द हुई। साइट फिर कोशिश कर सकती है।",
+    "gu": "ઉદાહરણમાં ફક્ત આ પ્રયાસ રદ થયો. સાઇટ ફરી પ્રયાસ કરી શકે છે."
+  },
+  "The email matches before submit. Choose what happens next.": {
+    "hi": "सबमिट करने से पहले ईमेल का मिलान हुआ। चुनें कि आगे क्या हो।",
+    "gu": "સબમિટ કરતાં પહેલાં ઈમેલનો મેળ મળ્યો. આગળ શું કરવું તે પસંદ કરો."
+  },
+  "Allow once": {
+    "hi": "एक बार अनुमति दें",
+    "gu": "એક વાર મંજૂરી આપો"
+  },
+  "Simulate Submit": {
+    "hi": "सबमिट करने का अभ्यास करें",
+    "gu": "સબમિટ કરવાનો અભ્યાસ કરો"
+  },
+  "Run example": {
+    "hi": "उदाहरण चलाएँ",
+    "gu": "ઉદાહરણ ચલાવો"
+  },
+  "From date": {
+    "hi": "शुरू की तारीख",
+    "gu": "શરૂઆતની તારીખ"
+  },
+  "To date": {
+    "hi": "अंतिम तारीख",
+    "gu": "છેલ્લી તારીખ"
+  },
+  "All saved days": {
+    "hi": "सभी सहेजे गए दिन",
+    "gu": "બધા સાચવેલા દિવસો"
+  },
+  "Include individual events in JSON": {
+    "hi": "JSON में हर घटना का विवरण जोड़ें",
+    "gu": "JSON માં દરેક ઘટનાની વિગત ઉમેરો"
+  },
+  "Download JSON": {
+    "hi": "JSON डाउनलोड करें",
+    "gu": "JSON ડાઉનલોડ કરો"
+  },
+  "Check the addresses and dates before sharing. Files stay on your device after you clear history.": {
+    "hi": "साझा करने से पहले पते और तारीखें जाँचें। इतिहास मिटाने पर भी फ़ाइलें आपके डिवाइस पर रहती हैं।",
+    "gu": "શેર કરતાં પહેલાં સરનામાં અને તારીખો તપાસો. ઇતિહાસ કાઢ્યા પછી પણ ફાઇલો તમારા ઉપકરણ પર રહે છે."
+  },
+  "Choose a valid date range within saved history.": {
+    "hi": "सहेजे गए इतिहास में सही तारीखें चुनें।",
+    "gu": "સાચવેલા ઇતિહાસમાંથી યોગ્ય તારીખો પસંદ કરો."
+  },
+  "Privacy report": {
+    "hi": "गोपनीयता रिपोर्ट",
+    "gu": "ગોપનીયતા અહેવાલ"
+  },
+  "Saved records only": {
+    "hi": "केवल सहेजे गए रिकॉर्ड",
+    "gu": "ફક્ત સાચવેલી નોંધો"
+  },
+  "Days with saved activity": {
+    "hi": "जिन दिनों की गतिविधि सहेजी गई",
+    "gu": "જે દિવસોની પ્રવૃત્તિ સાચવેલી છે"
+  },
+  "Request destinations": {
+    "hi": "अनुरोध के पते",
+    "gu": "વિનંતીનાં સરનામાં"
+  },
+  "Today": {
+    "hi": "आज",
+    "gu": "આજે"
+  },
+  "Latest match · Before submit": {
+    "hi": "आखिरी मिलान · जमा करने से पहले",
+    "gu": "છેલ્લો મેળ · ફોર્મ મોકલતાં પહેલાં"
+  },
+  "Quick summary": {
+    "hi": "एक नज़र में",
+    "gu": "એક નજરમાં"
+  },
+  "No matching data found": {
+    "hi": "कोई मिलान नहीं मिला",
+    "gu": "કોઈ મેળ મળ્યો નથી"
+  },
+  "No activity yet": {
+    "hi": "अभी कोई गतिविधि नहीं",
+    "gu": "હજુ કોઈ પ્રવૃત્તિ નથી"
+  },
+  "What is a match?": {
+    "hi": "मिलान क्या है?",
+    "gu": "મેળ એટલે શું?"
+  },
+  "A site tries to send an email, phone number or card number you entered in the last 15 seconds. We hide the number or email.": {
+    "hi": "साइट ने पिछले 15 सेकंड में भरा ईमेल, फ़ोन या कार्ड नंबर भेजने की कोशिश की। हम असली जानकारी छिपाते हैं।",
+    "gu": "સાઇટે છેલ્લી 15 સેકન્ડમાં ભરેલો ઈમેલ, ફોન કે કાર્ડ નંબર મોકલવાનો પ્રયાસ કર્યો. અમે મૂળ માહિતી છુપાવીએ છીએ."
+  },
+  "Site tried to connect": {
+    "hi": "साइट ने जुड़ने की कोशिश की",
+    "gu": "સાઇટે જોડાવાનો પ્રયાસ કર્યો"
+  },
+  "Unknown address": {
+    "hi": "पता मालूम नहीं",
+    "gu": "સરનામું અજાણ્યું છે"
+  },
+  "We saw the same data in a field less than 15 seconds earlier. We did not see you submit that form first.": {
+    "hi": "यही जानकारी 15 सेकंड के अंदर भरी गई थी। इससे पहले फ़ॉर्म जमा होता नहीं दिखा।",
+    "gu": "આ જ માહિતી છેલ્લી 15 સેકન્ડમાં ભરાઈ હતી. તે પહેલાં ફોર્મ મોકલાયું હોય એવું દેખાયું નથી."
+  },
+  "We saw a form submit earlier on this page.": {
+    "hi": "इस पेज पर पहले फ़ॉर्म जमा हुआ था।",
+    "gu": "આ પેજ પર પહેલાં ફોર્મ મોકલાયું હતું."
+  },
+  "We do not know if a form was submitted first.": {
+    "hi": "पता नहीं कि पहले फ़ॉर्म जमा हुआ था या नहीं।",
+    "gu": "પહેલાં ફોર્મ મોકલાયું હતું કે નહીં તે ખબર નથી."
+  },
+  "Websites can change these reports. We may miss early requests.": {
+    "hi": "साइट इन रिपोर्टों को बदल सकती है। कुछ शुरुआती अनुरोध छूट सकते हैं।",
+    "gu": "સાઇટ આ અહેવાલો બદલી શકે છે. શરૂઆતની કેટલીક વિનંતીઓ ચૂકી શકાય છે."
+  },
+  "A page tool changed. Some checks may have stopped.": {
+    "hi": "पेज में बदलाव के कारण कुछ जाँच रुक सकती हैं।",
+    "gu": "પેજમાં ફેરફારને કારણે કેટલીક તપાસ બંધ થઈ શકે છે."
+  },
+  "Request type": {
+    "hi": "अनुरोध का प्रकार",
+    "gu": "વિનંતીનો પ્રકાર"
+  },
+  "Data format": {
+    "hi": "डेटा का प्रारूप",
+    "gu": "ડેટાનું સ્વરૂપ"
+  },
+  "Page report, not verified by Chrome": {
+    "hi": "पेज की सूचना, Chrome ने पुष्टि नहीं की",
+    "gu": "પેજની માહિતી, Chrome દ્વારા પુષ્ટિ થઈ નથી"
+  },
+  "Tab / frame": {
+    "hi": "टैब / फ़्रेम",
+    "gu": "ટૅબ / ફ્રેમ"
+  },
+  "None recorded": {
+    "hi": "कुछ दर्ज नहीं",
+    "gu": "કંઈ નોંધાયું નથી"
+  },
+  "On this website": {
+    "hi": "इस वेबसाइट पर",
+    "gu": "આ વેબસાઇટ પર"
+  },
+  "The page reported a script reading this field after an edit. We did not save the value. This does not tell us if the site sent it anywhere.": {
+    "hi": "पेज के अनुसार एक स्क्रिप्ट ने बदलाव के बाद यह फ़ील्ड पढ़ी। हमने इसकी जानकारी नहीं सहेजी। इससे पता नहीं चलता कि जानकारी भेजी गई या नहीं।",
+    "gu": "પેજ મુજબ ફેરફાર પછી સ્ક્રિપ્ટે આ ખાનું વાંચ્યું. અમે તેમાંની માહિતી સાચવી નથી. માહિતી મોકલાઈ કે નહીં તે જાણી શકાતું નથી."
+  },
+  "We cannot identify the exact script. Pages can hide or imitate reads. We only check supported inputs for up to 15 seconds after an edit.": {
+    "hi": "कौन सी स्क्रिप्ट थी, पता नहीं। पेज यह गतिविधि छिपा या नकली दिखा सकता है। कुछ फ़ील्ड में बदलाव के बाद 15 सेकंड तक ही जाँच होती है।",
+    "gu": "કઈ સ્ક્રિપ્ટ હતી તે ખબર નથી. પેજ આ પ્રવૃત્તિ છુપાવી કે ખોટી બતાવી શકે છે. અમુક ખાનાંમાં ફેરફાર પછી 15 સેકન્ડ સુધી જ તપાસ થાય છે."
+  },
+  "· A form action alone does not show that the site sent any data. We do not save what you type.": {
+    "hi": "· फ़ॉर्म में बदलाव से यह साबित नहीं होता कि डेटा भेजा गया। आप जो लिखते हैं हम उसे नहीं सहेजते।",
+    "gu": "· ફોર્મમાં ફેરફાર થવાથી ડેટા મોકલાયો હોવાનું સાબિત થતું નથી. તમે જે લખો છો તે અમે સાચવતા નથી."
+  },
+  "All": {
+    "hi": "सभी",
+    "gu": "બધું"
+  },
+  "Local history unavailable": {
+    "hi": "इस डिवाइस का इतिहास उपलब्ध नहीं है",
+    "gu": "આ ઉપકરણનો ઇતિહાસ ઉપલબ્ધ નથી"
+  },
+  "Loading history…": {
+    "hi": "इतिहास खुल रहा है…",
+    "gu": "ઇતિહાસ ખુલી રહ્યો છે…"
+  },
+  "Script reads": {
+    "hi": "स्क्रिप्ट ने पढ़ा",
+    "gu": "સ્ક્રિપ્ટે વાંચ્યું"
+  },
+  "Form actions": {
+    "hi": "फ़ॉर्म की गतिविधि",
+    "gu": "ફોર્મની પ્રવૃત્તિ"
+  },
+  "Saved on this device": {
+    "hi": "इसी डिवाइस पर सहेजा गया",
+    "gu": "આ ઉપકરણ પર સાચવ્યું"
+  },
+  "View activity": {
+    "hi": "गतिविधि देखें",
+    "gu": "પ્રવૃત્તિ જુઓ"
+  },
+  "Website reports": {
+    "hi": "वेबसाइट रिपोर्ट",
+    "gu": "વેબસાઇટ અહેવાલ"
+  },
+  "Hide map": {
+    "hi": "नक्शा छिपाएँ",
+    "gu": "નકશો છુપાવો"
+  },
+  "Data flow map": {
+    "hi": "डेटा का रास्ता",
+    "gu": "ડેટાનો માર્ગ"
+  },
+  "Hide summary": {
+    "hi": "सारांश छिपाएँ",
+    "gu": "સારાંશ છુપાવો"
+  },
+  "Weekly summary": {
+    "hi": "साप्ताहिक सारांश",
+    "gu": "સાપ્તાહિક સારાંશ"
+  },
+  "Report view": {
+    "hi": "रिपोर्ट का रूप",
+    "gu": "અહેવાલનું સ્વરૂપ"
+  },
+  "Simple": {
+    "hi": "सरल",
+    "gu": "સરળ"
+  },
+  "Advanced": {
+    "hi": "विस्तृत",
+    "gu": "વિગતવાર"
+  },
+  "Could not save the report view.": {
+    "hi": "रिपोर्ट का रूप सहेजा नहीं गया।",
+    "gu": "અહેવાલનું સ્વરૂપ સાચવી શકાયું નથી."
+  },
+  "Website privacy report": {
+    "hi": "वेबसाइट की गोपनीयता रिपोर्ट",
+    "gu": "વેબસાઇટનો ગોપનીયતા અહેવાલ"
+  },
+  "Where is my data going?": {
+    "hi": "मेरा डेटा कहाँ जा रहा है?",
+    "gu": "મારો ડેટા ક્યાં જાય છે?"
+  },
+  "Website": {
+    "hi": "वेबसाइट",
+    "gu": "વેબસાઇટ"
+  },
+  "All websites": {
+    "hi": "सभी वेबसाइटें",
+    "gu": "બધી વેબસાઇટ"
+  },
+  "Print / Save PDF": {
+    "hi": "प्रिंट / PDF सहेजें",
+    "gu": "પ્રિન્ટ / PDF સાચવો"
+  },
+  "Save report": {
+    "hi": "रिपोर्ट सहेजें",
+    "gu": "અહેવાલ સાચવો"
+  },
+  "We could not find the original tab. Showing all websites.": {
+    "hi": "मूल टैब नहीं मिला। सभी वेबसाइटें दिखाई गई हैं।",
+    "gu": "મૂળ ટૅબ મળી નથી. બધી વેબસાઇટ બતાવી છે."
+  },
+  "Live activity": {
+    "hi": "लाइव गतिविधि",
+    "gu": "હાલની પ્રવૃત્તિ"
+  },
+  "Newest first": {
+    "hi": "नई गतिविधि पहले",
+    "gu": "નવી પ્રવૃત્તિ પહેલાં"
+  },
+  "Showing": {
+    "hi": "अभी दिख रहा है",
+    "gu": "હાલ બતાવ્યું છે"
+  },
+  "× Clear priority": {
+    "hi": "× प्राथमिकता हटाएँ",
+    "gu": "× પ્રાથમિકતા દૂર કરો"
+  },
+  "What did the script read?": {
+    "hi": "स्क्रिप्ट ने क्या पढ़ा?",
+    "gu": "સ્ક્રિપ્ટે શું વાંચ્યું?"
+  },
+  "We show the first reported read after a recent edit. A website may check your entry for mistakes. A read alone does not show that data was sent.": {
+    "hi": "बदलाव के बाद पहली बार पढ़ने की सूचना दिखती है। साइट गलतियाँ जाँच सकती है। पढ़ने का मतलब यह नहीं कि डेटा भेजा गया।",
+    "gu": "ફેરફાર પછી પહેલી વાર વાંચ્યાની માહિતી દેખાય છે. સાઇટ ભૂલો તપાસી શકે છે. વાંચ્યું એટલે ડેટા મોકલ્યો એવું નથી."
+  },
+  "× Clear filter": {
+    "hi": "× फ़िल्टर हटाएँ",
+    "gu": "× ફિલ્ટર દૂર કરો"
+  },
+  "No activity in this view": {
+    "hi": "यहाँ कोई गतिविधि नहीं है",
+    "gu": "અહીં કોઈ પ્રવૃત્તિ નથી"
+  },
+  "Turn on monitoring in the extension and use a form.": {
+    "hi": "एक्सटेंशन में निगरानी चालू करके फ़ॉर्म भरें।",
+    "gu": "એક્સ્ટેન્શનમાં દેખરેખ ચાલુ કરીને ફોર્મ ભરો."
+  },
+  "Choose All to see other activity.": {
+    "hi": "बाकी गतिविधि के लिए सभी चुनें।",
+    "gu": "બીજી પ્રવૃત્તિ માટે બધું પસંદ કરો."
+  },
+  "Select a row to see what happened. Times are local.": {
+    "hi": "जानने के लिए एक पंक्ति चुनें। समय स्थानीय है।",
+    "gu": "વિગત માટે એક પંક્તિ પસંદ કરો. સમય સ્થાનિક છે."
+  },
+  "Some older requests are missing (": {
+    "hi": "कुछ पुराने अनुरोध नहीं हैं (",
+    "gu": "કેટલીક જૂની વિનંતીઓ નથી ("
+  },
+  "across all sites).": {
+    "hi": "सभी साइटों पर)।",
+    "gu": "બધી સાઇટ પર)."
+  },
+  "Select an address to see its requests. A request may contain no form data.": {
+    "hi": "अनुरोध देखने के लिए पता चुनें। हर अनुरोध में फ़ॉर्म का डेटा नहीं होता।",
+    "gu": "વિનંતીઓ જોવા સરનામું પસંદ કરો. દરેક વિનંતીમાં ફોર્મનો ડેટા હોતો નથી."
+  },
+  "No known destination yet.": {
+    "hi": "अभी कोई पता नहीं मिला।",
+    "gu": "હજુ કોઈ સરનામું મળ્યું નથી."
+  },
+  "Requests": {
+    "hi": "अनुरोध",
+    "gu": "વિનંતીઓ"
+  },
+  "Unknown address ·": {
+    "hi": "अज्ञात पता ·",
+    "gu": "અજાણ્યું સરનામું ·"
+  },
+  "How to read this": {
+    "hi": "इसे कैसे समझें",
+    "gu": "આ કેવી રીતે સમજવું"
+  },
+  "Form action": {
+    "hi": "फ़ॉर्म की गतिविधि",
+    "gu": "ફોર્મની પ્રવૃત્તિ"
+  },
+  "A field was used. This alone does not mean data was sent.": {
+    "hi": "एक फ़ील्ड का उपयोग हुआ। इससे डेटा भेजना साबित नहीं होता।",
+    "gu": "એક ખાનું વપરાયું. ડેટા મોકલાયો હોવાનું સાબિત થતું નથી."
+  },
+  "Request": {
+    "hi": "अनुरोध",
+    "gu": "વિનંતી"
+  },
+  "A site tried to contact an address. We cannot tell if anything arrived.": {
+    "hi": "साइट ने किसी पते से संपर्क करना चाहा। डेटा पहुँचा या नहीं, पता नहीं।",
+    "gu": "સાઇટે કોઈ સરનામે સંપર્ક કરવા પ્રયાસ કર્યો. ડેટા પહોંચ્યો કે નહીં તે ખબર નથી."
+  },
+  "Match": {
+    "hi": "मिलान",
+    "gu": "મેળ"
+  },
+  "Matches": {
+    "hi": "मिलान",
+    "gu": "મેળ"
+  },
+  "A request included data like an email you just entered.": {
+    "hi": "अनुरोध में अभी भरी जानकारी मिली, जैसे ईमेल।",
+    "gu": "વિનંતીમાં હમણાં ભરેલી માહિતી મળી, જેમ કે ઈમેલ."
+  },
+  "Stopped": {
+    "hi": "रोके गए",
+    "gu": "રોકેલી"
+  },
+  "The page says it stopped the request. We cannot check this ourselves.": {
+    "hi": "पेज के अनुसार अनुरोध रुक गया। हम इसकी पुष्टि नहीं कर सकते।",
+    "gu": "પેજ મુજબ વિનંતી રોકાઈ. અમે તેની પુષ્ટિ કરી શકતા નથી."
+  },
+  "Privacy alerts": {
+    "hi": "गोपनीयता सूचनाएँ",
+    "gu": "ગોપનીયતા સૂચનાઓ"
+  },
+  "Site settings": {
+    "hi": "साइट सेटिंग",
+    "gu": "સાઇટ સેટિંગ"
+  },
+  "Choose one website at the top to change how we check its requests.": {
+    "hi": "अनुरोधों की जाँच बदलने के लिए ऊपर एक वेबसाइट चुनें।",
+    "gu": "વિનંતીની તપાસ બદલવા ઉપર એક વેબસાઇટ પસંદ કરો."
+  },
+  "Choose what to do for each address. These rules work only in Warn and Strict modes.": {
+    "hi": "हर पते के लिए नियम चुनें। ये केवल चेतावनी और सख्त मोड में काम करते हैं।",
+    "gu": "દરેક સરનામા માટે નિયમ પસંદ કરો. તે ફક્ત ચેતવણી અને કડક મોડમાં કામ કરે છે."
+  },
+  "Your history": {
+    "hi": "आपका इतिहास",
+    "gu": "તમારો ઇતિહાસ"
+  },
+  "Save report downloads the activity in this view as a JSON file. It includes site addresses and times. Keep it private. We never save what you type. Old records are removed when history is checked. Clearing history keeps your site settings.": {
+    "hi": "रिपोर्ट सहेजने पर यहाँ की गतिविधि JSON फ़ाइल में मिलेगी। इसमें साइट के पते और समय हैं। इसे निजी रखें। हम आपका लिखा नहीं सहेजते। इतिहास देखने पर पुराने रिकॉर्ड हटते हैं। इतिहास मिटाने से साइट सेटिंग नहीं बदलती।",
+    "gu": "અહેવાલ સાચવવાથી અહીંની પ્રવૃત્તિ JSON ફાઇલમાં મળે છે. તેમાં સાઇટનાં સરનામાં અને સમય છે. તેને ખાનગી રાખો. અમે તમારું લખાણ સાચવતા નથી. ઇતિહાસ તપાસતી વખતે જૂની નોંધો દૂર થાય છે. ઇતિહાસ કાઢવાથી સાઇટ સેટિંગ બદલાતું નથી."
+  },
+  "Keep history": {
+    "hi": "इतिहास रखें",
+    "gu": "ઇતિહાસ રાખો"
+  },
+  "7 days": {
+    "hi": "7 दिन",
+    "gu": "7 દિવસ"
+  },
+  "Delete all history for": {
+    "hi": "क्या पूरा इतिहास मिटाएँ",
+    "gu": "બધો ઇતિહાસ કાઢવો છે"
+  },
+  "all websites": {
+    "hi": "सभी वेबसाइटें",
+    "gu": "બધી વેબસાઇટ"
+  },
+  "Clear site history": {
+    "hi": "इस साइट का इतिहास मिटाएँ",
+    "gu": "આ સાઇટનો ઇતિહાસ કાઢો"
+  },
+  "Clear all history": {
+    "hi": "पूरा इतिहास मिटाएँ",
+    "gu": "બધો ઇતિહાસ કાઢો"
+  },
+  "Could not save the change. Try again.": {
+    "hi": "बदलाव सहेजा नहीं गया। फिर कोशिश करें।",
+    "gu": "ફેરફાર સાચવી શકાયો નથી. ફરી પ્રયાસ કરો."
+  },
+  "Unknown destination": {
+    "hi": "पता अज्ञात",
+    "gu": "અજાણ્યું સરનામું"
+  },
+  "Same address": {
+    "hi": "वही पता",
+    "gu": "એ જ સરનામું"
+  },
+  "Different address": {
+    "hi": "अलग पता",
+    "gu": "અલગ સરનામું"
+  },
+  "No recorded before-submit match": {
+    "hi": "जमा करने से पहले कोई मिलान दर्ज नहीं",
+    "gu": "ફોર્મ મોકલતાં પહેલાં કોઈ મેળ નોંધાયો નથી"
+  },
+  "Before submit matches": {
+    "hi": "जमा करने से पहले के मिलान",
+    "gu": "મોકલતાં પહેલાંના મેળ"
+  },
+  "All attempts": {
+    "hi": "सभी प्रयास",
+    "gu": "બધા પ્રયાસ"
+  },
+  "Arrows show where a site tried to send data. We cannot tell if it arrived. Open a destination to see each attempt.": {
+    "hi": "तीर दिखाते हैं कि साइट ने डेटा कहाँ भेजना चाहा। डेटा पहुँचा या नहीं, पता नहीं। हर प्रयास के लिए पता खोलें।",
+    "gu": "તીર બતાવે છે કે સાઇટે ડેટા ક્યાં મોકલવાનો પ્રયાસ કર્યો. ડેટા પહોંચ્યો કે નહીં તે ખબર નથી. દરેક પ્રયાસ જોવા સરનામું ખોલો."
+  },
+  "No saved matches before submit. Choose All attempts to see other requests.": {
+    "hi": "जमा करने से पहले कोई मिलान दर्ज नहीं। बाकी अनुरोध देखने के लिए सभी प्रयास चुनें।",
+    "gu": "મોકલતાં પહેલાં કોઈ મેળ નોંધાયો નથી. બીજી વિનંતીઓ માટે બધા પ્રયાસ પસંદ કરો."
+  },
+  "No saved request attempts for this selection.": {
+    "hi": "इस चुनाव के लिए कोई अनुरोध दर्ज नहीं है।",
+    "gu": "આ પસંદગી માટે કોઈ વિનંતી નોંધાઈ નથી."
+  },
+  "Source website": {
+    "hi": "मूल वेबसाइट",
+    "gu": "મૂળ વેબસાઇટ"
+  },
+  "Different addresses can belong to the same company. Page reports can be incomplete or wrong.": {
+    "hi": "अलग पते एक ही कंपनी के हो सकते हैं। पेज की रिपोर्ट अधूरी या गलत हो सकती है।",
+    "gu": "અલગ સરનામાં એક જ કંપનીનાં હોઈ શકે છે. પેજનો અહેવાલ અધૂરો કે ખોટો હોઈ શકે છે."
+  },
+  "Start on a website": {
+    "hi": "किसी वेबसाइट पर शुरू करें",
+    "gu": "કોઈ વેબસાઇટ પર શરૂ કરો"
+  },
+  "Open a site with a form. Click the purple shield in Chrome and choose Activate on this tab.": {
+    "hi": "फ़ॉर्म वाली साइट खोलें। Chrome में बैंगनी ढाल पर क्लिक करके इस टैब पर चालू करें चुनें।",
+    "gu": "ફોર્મવાળી સાઇટ ખોલો. Chrome માં જાંબલી ઢાલ પર ક્લિક કરીને આ ટૅબ પર ચાલુ કરો પસંદ કરો."
+  },
+  "Watch for a match": {
+    "hi": "मिलान पर ध्यान दें",
+    "gu": "મેળ પર ધ્યાન આપો"
+  },
+  "A match means a request included data you just typed. The toolbar number counts saved matches on all sites, even if the page says it stopped a request.": {
+    "hi": "मिलान यानी अनुरोध में अभी भरी जानकारी मिली। टूलबार की गिनती में सभी साइटों के मिलान शामिल हैं, रोके गए भी।",
+    "gu": "મેળ એટલે વિનંતીમાં તમે હમણાં ભરેલી માહિતી મળી. ટૂલબારની ગણતરીમાં બધી સાઇટના મેળ છે, રોકેલા પણ."
+  },
+  "See where it went": {
+    "hi": "देखें कहाँ भेजना चाहा",
+    "gu": "ક્યાં મોકલવાનો પ્રયાસ થયો તે જુઓ"
+  },
+  "Open the dashboard. Follow the arrow from the form to the address the site tried to contact. The arrow does not prove anything arrived.": {
+    "hi": "डैशबोर्ड खोलें। तीर फ़ॉर्म से उस पते तक जाता है जहाँ साइट संपर्क करना चाहती थी। इससे डेटा पहुँचने की पुष्टि नहीं होती।",
+    "gu": "ડૅશબોર્ડ ખોલો. તીર ફોર્મથી તે સરનામા સુધી જાય છે જ્યાં સાઇટ સંપર્ક કરવા માગતી હતી. તેનાથી ડેટા પહોંચ્યાની પુષ્ટિ થતી નથી."
+  },
+  "Getting started": {
+    "hi": "शुरुआत",
+    "gu": "શરૂઆત"
+  },
+  "Quick start ·": {
+    "hi": "शुरुआत ·",
+    "gu": "શરૂઆત ·"
+  },
+  "of 3": {
+    "hi": "/ 3",
+    "gu": "/ 3"
+  },
+  "Skip guide": {
+    "hi": "गाइड छोड़ें",
+    "gu": "માર્ગદર્શિકા છોડો"
+  },
+  "Back": {
+    "hi": "पीछे",
+    "gu": "પાછળ"
+  },
+  "Finish guide": {
+    "hi": "समाप्त करें",
+    "gu": "પૂર્ણ કરો"
+  },
+  "Next": {
+    "hi": "आगे",
+    "gu": "આગળ"
+  },
+  "Practice only": {
+    "hi": "केवल अभ्यास",
+    "gu": "ફક્ત અભ્યાસ"
+  },
+  "Close": {
+    "hi": "बंद करें",
+    "gu": "બંધ કરો"
+  },
+  "Try a form": {
+    "hi": "फ़ॉर्म आज़माएँ",
+    "gu": "ફોર્મ અજમાવો"
+  },
+  "This example sends nothing and adds nothing to your history.": {
+    "hi": "इस उदाहरण में कुछ भेजा या इतिहास में सहेजा नहीं जाता।",
+    "gu": "આ ઉદાહરણમાં કંઈ મોકલાતું નથી અને ઇતિહાસમાં કંઈ સાચવાતું નથી."
+  },
+  "Sample email": {
+    "hi": "नमूना ईमेल",
+    "gu": "નમૂનાનો ઈમેલ"
+  },
+  "Empty field": {
+    "hi": "खाली फ़ील्ड",
+    "gu": "ખાલી ખાનું"
+  },
+  "Simulate Strict mode": {
+    "hi": "सख्त मोड आज़माएँ",
+    "gu": "કડક મોડ અજમાવો"
+  },
+  "Start by adding a sample email to the form.": {
+    "hi": "पहले फ़ॉर्म में नमूना ईमेल डालें।",
+    "gu": "પહેલાં ફોર્મમાં નમૂનાનો ઈમેલ ઉમેરો."
+  },
+  "The field changed. We have no sign of a request yet.": {
+    "hi": "फ़ील्ड बदली। अभी तक कोई अनुरोध नहीं दिखा।",
+    "gu": "ખાનું બદલાયું. હજુ કોઈ વિનંતી દેખાઈ નથી."
+  },
+  "The page reports a stop": {
+    "hi": "पेज के अनुसार अनुरोध रुक गया",
+    "gu": "પેજ મુજબ વિનંતી રોકાઈ"
+  },
+  "The site tried to send the email": {
+    "hi": "साइट ने ईमेल भेजने की कोशिश की",
+    "gu": "સાઇટે ઈમેલ મોકલવાનો પ્રયાસ કર્યો"
+  },
+  "Strict mode can cancel some matching requests. A site could still try again.": {
+    "hi": "सख्त मोड कुछ मिलते अनुरोध रोक सकता है। साइट फिर कोशिश कर सकती है।",
+    "gu": "કડક મોડ મેળ ખાતી કેટલીક વિનંતીઓ રોકી શકે છે. સાઇટ ફરી પ્રયાસ કરી શકે છે."
+  },
+  "The request matched the email before submit. We cannot tell if it arrived.": {
+    "hi": "जमा करने से पहले ईमेल का मिलान हुआ। यह पहुँचा या नहीं, पता नहीं।",
+    "gu": "મોકલતાં પહેલાં ઈમેલનો મેળ મળ્યો. તે પહોંચ્યો કે નહીં તે ખબર નથી."
+  },
+  "Add sample email": {
+    "hi": "नमूना ईमेल डालें",
+    "gu": "નમૂનાનો ઈમેલ ઉમેરો"
+  },
+  "Simulate an early request": {
+    "hi": "पहले अनुरोध का अभ्यास करें",
+    "gu": "વહેલી વિનંતીનો અભ્યાસ કરો"
+  },
+  "Try again": {
+    "hi": "फिर आज़माएँ",
+    "gu": "ફરી અજમાવો"
+  },
+  "Dark mode": {
+    "hi": "डार्क मोड",
+    "gu": "ડાર્ક મોડ"
+  },
+  "Larger text": {
+    "hi": "बड़े अक्षर",
+    "gu": "મોટા અક્ષર"
+  },
+  "Guide": {
+    "hi": "गाइड",
+    "gu": "માર્ગદર્શિકા"
+  },
+  "Try demo": {
+    "hi": "डेमो देखें",
+    "gu": "ડેમો જુઓ"
+  },
+  "Could not save display settings.": {
+    "hi": "दिखावट की सेटिंग सहेजी नहीं गई।",
+    "gu": "દેખાવનું સેટિંગ સાચવી શકાયું નથી."
+  },
+  "Site mode": {
+    "hi": "साइट मोड",
+    "gu": "સાઇટ મોડ"
+  },
+  "Monitor": {
+    "hi": "निगरानी",
+    "gu": "દેખરેખ"
+  },
+  "Warn": {
+    "hi": "चेतावनी",
+    "gu": "ચેતવણી"
+  },
+  "Strict": {
+    "hi": "सख्त",
+    "gu": "કડક"
+  },
+  "Could not sync this setting.": {
+    "hi": "सेटिंग अपडेट नहीं हुई।",
+    "gu": "સેટિંગ બદલાયું નથી."
+  },
+  "Watch requests without stopping them.": {
+    "hi": "अनुरोध देखें, रोकें नहीं।",
+    "gu": "વિનંતીઓ જુઓ, રોકશો નહીં."
+  },
+  "Ask first. Closing the question stops the request.": {
+    "hi": "पहले पूछें। सवाल बंद करने से अनुरोध रुकता है।",
+    "gu": "પહેલાં પૂછો. પ્રશ્ન બંધ કરવાથી વિનંતી રોકાય છે."
+  },
+  "Try to stop matching requests. Some site features may stop working.": {
+    "hi": "मिलते अनुरोध रोकने की कोशिश करें। साइट की कुछ सुविधाएँ रुक सकती हैं।",
+    "gu": "મેળ ખાતી વિનંતીઓ રોકવાનો પ્રયાસ કરો. સાઇટની કેટલીક સુવિધાઓ બંધ થઈ શકે છે."
+  },
+  "Warn and Strict only work on some early requests made with fetch.": {
+    "hi": "चेतावनी और सख्त मोड केवल कुछ शुरुआती fetch अनुरोधों पर काम करते हैं।",
+    "gu": "ચેતવણી અને કડક મોડ ફક્ત શરૂઆતની અમુક fetch વિનંતીઓ પર કામ કરે છે."
+  },
+  "Rule for": {
+    "hi": "इस पते का नियम",
+    "gu": "આ સરનામાનો નિયમ"
+  },
+  "Follow site mode": {
+    "hi": "साइट मोड अपनाएँ",
+    "gu": "સાઇટનો મોડ અનુસરો"
+  },
+  "Always allow a match": {
+    "hi": "मिलान पर हमेशा अनुमति दें",
+    "gu": "મેળ હોય તો હંમેશાં મંજૂરી આપો"
+  },
+  "Stop a match": {
+    "hi": "मिलान पर रोकें",
+    "gu": "મેળ હોય તો રોકો"
+  },
+  "Rule unavailable": {
+    "hi": "नियम उपलब्ध नहीं",
+    "gu": "નિયમ ઉપલબ્ધ નથી"
+  },
+  "Show privacy alerts": {
+    "hi": "गोपनीयता सूचनाएँ दिखाएँ",
+    "gu": "ગોપનીયતા સૂચનાઓ બતાવો"
+  },
+  "Alerts are off. Monitoring settings stay the same.": {
+    "hi": "सूचनाएँ बंद हैं। निगरानी की सेटिंग वही है।",
+    "gu": "સૂચનાઓ બંધ છે. દેખરેખનું સેટિંગ એ જ છે."
+  },
+  "Show a message on monitored pages when form data matches a request.": {
+    "hi": "फ़ॉर्म के डेटा से अनुरोध का मिलान होने पर निगरानी वाले पेज पर संदेश दिखाएँ।",
+    "gu": "ફોર્મના ડેટા સાથે વિનંતીનો મેળ મળે ત્યારે દેખરેખ હેઠળના પેજ પર સંદેશ બતાવો."
+  },
+  "Could not save alert settings.": {
+    "hi": "सूचनाओं की सेटिंग सहेजी नहीं गई।",
+    "gu": "સૂચનાનું સેટિંગ સાચવી શકાયું નથી."
+  },
+  "Unavailable": {
+    "hi": "उपलब्ध नहीं",
+    "gu": "ઉપલબ્ધ નથી"
+  },
+  "Checking requests": {
+    "hi": "अनुरोधों की जाँच चालू है",
+    "gu": "વિનંતીઓની તપાસ ચાલુ છે"
+  },
+  "Some request checks stopped": {
+    "hi": "कुछ अनुरोधों की जाँच रुक गई",
+    "gu": "કેટલીક વિનંતીઓની તપાસ બંધ થઈ"
+  },
+  "Starting checks...": {
+    "hi": "शुरू हो रहा है…",
+    "gu": "શરૂ થઈ રહ્યું છે…"
+  },
+  "Cannot check all requests": {
+    "hi": "सभी अनुरोध जाँचना संभव नहीं",
+    "gu": "બધી વિનંતીઓ તપાસવી શક્ય નથી"
+  },
+  "History unavailable": {
+    "hi": "इतिहास उपलब्ध नहीं",
+    "gu": "ઇતિહાસ ઉપલબ્ધ નથી"
+  },
+  "Reported script reads ·": {
+    "hi": "स्क्रिप्ट ने पढ़ा ·",
+    "gu": "સ્ક્રિપ્ટે વાંચ્યું ·"
+  },
+  ". A read alone does not mean data was sent.": {
+    "hi": "। पढ़ने से डेटा भेजना साबित नहीं होता।",
+    "gu": ". વાંચવાથી ડેટા મોકલાયો હોવાનું સાબિત થતું નથી."
+  },
+  "No requests seen here yet": {
+    "hi": "यहाँ अभी कोई अनुरोध नहीं दिखा",
+    "gu": "અહીં હજુ કોઈ વિનંતી દેખાઈ નથી"
+  },
+  "Before submit →": {
+    "hi": "जमा करने से पहले →",
+    "gu": "મોકલતાં પહેલાં →"
+  },
+  "requests ·": {
+    "hi": "अनुरोध ·",
+    "gu": "વિનંતીઓ ·"
+  },
+  "matches ·": {
+    "hi": "मिलान ·",
+    "gu": "મેળ ·"
+  },
+  "reported stopped": {
+    "hi": "रोकने की सूचना",
+    "gu": "રોકાયાની નોંધ"
+  },
+  "The toolbar counts saved matches on all sites, including reported stops.": {
+    "hi": "टूलबार पर सभी साइटों के सहेजे मिलान दिखते हैं, रोके गए भी।",
+    "gu": "ટૂલબારમાં બધી સાઇટના સાચવેલા મેળ દેખાય છે, રોકેલા પણ."
+  },
+  "Open dashboard": {
+    "hi": "डैशबोर्ड खोलें",
+    "gu": "ડૅશબોર્ડ ખોલો"
+  },
+  "Early match with a possible card number or a different address": {
+    "hi": "जमा करने से पहले संभावित कार्ड नंबर या अलग पते पर मिलान",
+    "gu": "મોકલતાં પહેલાં સંભવિત કાર્ડ નંબર અથવા અલગ સરનામે મેળ"
+  },
+  "Early email or phone match at the same address": {
+    "hi": "जमा करने से पहले उसी पते पर ईमेल या फ़ोन का मिलान",
+    "gu": "મોકલતાં પહેલાં એ જ સરનામે ઈમેલ અથવા ફોનનો મેળ"
+  },
+  "Some details could not be checked": {
+    "hi": "कुछ विवरण जाँचे नहीं जा सके",
+    "gu": "અમુક વિગતો તપાસી શકાઈ નથી"
+  },
+  "No early match found in checked data": {
+    "hi": "जाँचे गए डेटा में पहले कोई मिलान नहीं",
+    "gu": "તપાસેલા ડેટામાં વહેલો મેળ નથી"
+  },
+  "Privacy risk indicators": {
+    "hi": "गोपनीयता जोखिम के संकेत",
+    "gu": "ગોપનીયતા જોખમના સંકેતો"
+  },
+  "Choose a group to see its requests.": {
+    "hi": "अनुरोध देखने के लिए समूह चुनें।",
+    "gu": "વિનંતીઓ જોવા જૂથ પસંદ કરો."
+  },
+  "These labels help you decide what to check. They cannot tell you if a site is safe or if data arrived.": {
+    "hi": "ये संकेत तय करने में मदद करते हैं कि क्या जाँचें। इनसे साइट सुरक्षित होने या डेटा पहुँचने की पुष्टि नहीं होती।",
+    "gu": "આ સંકેતો શું તપાસવું તે નક્કી કરવામાં મદદ કરે છે. તેનાથી સાઇટ સુરક્ષિત હોવાની કે ડેટા પહોંચ્યાની પુષ્ટિ થતી નથી."
+  },
+  "1 request matched what you typed before we saw a form submit.": {
+    "hi": "फ़ॉर्म जमा होता दिखने से पहले 1 अनुरोध में आपकी जानकारी मिली।",
+    "gu": "ફોર્મ મોકલાયું હોય તે દેખાય તે પહેલાં 1 વિનંતીમાં તમારી માહિતી મળી."
+  },
+  "requests matched what you typed before we saw a form submit.": {
+    "hi": "अनुरोधों में फ़ॉर्म जमा करने से पहले आपकी जानकारी मिली।",
+    "gu": "વિનંતીઓમાં ફોર્મ મોકલતાં પહેલાં તમારી માહિતી મળી."
+  },
+  "We found no matching requests before a form submit.": {
+    "hi": "फ़ॉर्म जमा करने से पहले कोई मिलान नहीं मिला।",
+    "gu": "ફોર્મ મોકલતાં પહેલાં કોઈ મેળ મળ્યો નથી."
+  },
+  "Script reads were reported. We saw no request attempts.": {
+    "hi": "स्क्रिप्ट के पढ़ने की सूचना मिली। अनुरोध नहीं दिखा।",
+    "gu": "સ્ક્રિપ્ટે વાંચ્યાની નોંધ મળી. વિનંતી દેખાઈ નથી."
+  },
+  "We saw form activity but no request attempts.": {
+    "hi": "फ़ॉर्म की गतिविधि दिखी, कोई अनुरोध नहीं दिखा।",
+    "gu": "ફોર્મની પ્રવૃત્તિ દેખાઈ, કોઈ વિનંતી દેખાઈ નથી."
+  },
+  "No activity saved for this website.": {
+    "hi": "इस वेबसाइट की कोई गतिविधि सहेजी नहीं गई।",
+    "gu": "આ વેબસાઇટની કોઈ પ્રવૃત્તિ સાચવેલી નથી."
+  },
+  "Seen only": {
+    "hi": "सिर्फ़ देखा",
+    "gu": "ફક્ત જોયું"
+  },
+  "Unverified": {
+    "hi": "पुष्टि नहीं",
+    "gu": "પુષ્ટિ નથી"
+  },
+  "Saved activity from the last": {
+    "hi": "सभी टैब में पिछले",
+    "gu": "બધી ટૅબમાં છેલ્લા"
+  },
+  "across tabs. Older or cleared records are missing.": {
+    "hi": "की गतिविधि। पुरानी या मिटाई जानकारी शामिल नहीं है।",
+    "gu": "ની પ્રવૃત્તિ. જૂની કે કાઢેલી માહિતી સામેલ નથી."
+  },
+  "Choose a website": {
+    "hi": "वेबसाइट चुनें",
+    "gu": "વેબસાઇટ પસંદ કરો"
+  },
+  "No websites yet. Open the extension on a site and turn on monitoring.": {
+    "hi": "अभी कोई वेबसाइट नहीं है। किसी साइट पर एक्सटेंशन खोलकर निगरानी चालू करें।",
+    "gu": "હજુ કોઈ વેબસાઇટ નથી. કોઈ સાઇટ પર એક્સ્ટેન્શન ખોલીને દેખરેખ ચાલુ કરો."
+  },
+  "View report": {
+    "hi": "रिपोर्ट देखें",
+    "gu": "અહેવાલ જુઓ"
+  },
+  "Website reviewed": {
+    "hi": "जाँची गई वेबसाइट",
+    "gu": "તપાસેલી વેબસાઇટ"
+  },
+  "Last activity ·": {
+    "hi": "आखिरी गतिविधि ·",
+    "gu": "છેલ્લી પ્રવૃત્તિ ·"
+  },
+  "Request attempts": {
+    "hi": "भेजने के प्रयास",
+    "gu": "મોકલવાના પ્રયાસ"
+  },
+  "Before-submit matches": {
+    "hi": "जमा करने से पहले के मिलान",
+    "gu": "મોકલતાં પહેલાંના મેળ"
+  },
+  "Matches to other addresses": {
+    "hi": "दूसरे पतों पर मिलान",
+    "gu": "અન્ય સરનામે મેળ"
+  },
+  "We count the first supported read after each qualifying edit. Some reads may be missed. Reading a field alone does not show that data was sent.": {
+    "hi": "हर योग्य बदलाव के बाद पहली बार पढ़ने की गिनती होती है। कुछ छूट सकते हैं। पढ़ना डेटा भेजने का सबूत नहीं है।",
+    "gu": "દરેક યોગ્ય ફેરફાર પછી પહેલી વાર વાંચ્યાની ગણતરી થાય છે. અમુક ચૂકી શકાય છે. વાંચવું ડેટા મોકલ્યાનો પુરાવો નથી."
+  },
+  "Where did the site try to send it?": {
+    "hi": "साइट ने कहाँ भेजने की कोशिश की?",
+    "gu": "સાઇટે ક્યાં મોકલવાનો પ્રયાસ કર્યો?"
+  },
+  "Only requests with a match are shown here. We cannot tell if the data arrived.": {
+    "hi": "यहाँ सिर्फ़ मिलते अनुरोध हैं। डेटा पहुँचा या नहीं, पता नहीं।",
+    "gu": "અહીં ફક્ત મેળ ખાતી વિનંતીઓ છે. ડેટા પહોંચ્યો કે નહીં તે ખબર નથી."
+  },
+  "No matching destinations to show.": {
+    "hi": "दिखाने के लिए कोई मिलान नहीं है।",
+    "gu": "બતાવવા કોઈ મેળ નથી."
+  },
+  "Address unknown": {
+    "hi": "अज्ञात पता",
+    "gu": "અજાણ્યું સરનામું"
+  },
+  "A different address may still belong to the same company.": {
+    "hi": "अलग पता उसी कंपनी का हो सकता है।",
+    "gu": "અલગ સરનામું એ જ કંપનીનું હોઈ શકે છે."
+  },
+  "What matched?": {
+    "hi": "क्या मिला?",
+    "gu": "શેનો મેળ મળ્યો?"
+  },
+  "No matches in saved activity.": {
+    "hi": "सहेजी गतिविधि में कोई मिलान नहीं।",
+    "gu": "સાચવેલી પ્રવૃત્તિમાં કોઈ મેળ નથી."
+  },
+  "Seen only means we watched the attempt. A reported stop applies only to that call.": {
+    "hi": "सिर्फ़ देखा यानी हमने प्रयास देखा। रुकने की सूचना केवल उसी प्रयास की है।",
+    "gu": "ફક્ત જોયું એટલે અમે પ્રયાસ જોયો. રોકાયાની નોંધ ફક્ત એ પ્રયાસની છે."
+  },
+  "What could we miss?": {
+    "hi": "क्या छूट सकता है?",
+    "gu": "શું ચૂકી શકાય?"
+  },
+  "Requests we could not fully check ·": {
+    "hi": "अधूरी जाँच वाले अनुरोध ·",
+    "gu": "અધૂરી તપાસવાળી વિનંતીઓ ·"
+  },
+  "of": {
+    "hi": "में से",
+    "gu": "માંથી"
+  },
+  "A form action alone does not mean data was sent. The extension can miss requests and page reports can be wrong.": {
+    "hi": "फ़ॉर्म भरने का मतलब डेटा भेजना नहीं है। कुछ अनुरोध छूट सकते हैं और पेज की रिपोर्ट गलत हो सकती है।",
+    "gu": "ફોર્મ ભર્યું એટલે ડેટા મોકલ્યો એવું નથી. કેટલીક વિનંતીઓ ચૂકી શકાય છે અને પેજની માહિતી ખોટી હોઈ શકે છે."
+  },
+  "Some records were dropped across all sites.": {
+    "hi": "सभी साइटों में कुछ रिकॉर्ड छूटे हैं।",
+    "gu": "બધી સાઇટમાં કેટલીક નોંધો ચૂકી છે."
+  },
+  "Back to websites": {
+    "hi": "वेबसाइटों पर लौटें",
+    "gu": "વેબસાઇટ પર પાછા જાઓ"
+  },
+  "Reported stops": {
+    "hi": "रुकने की सूचनाएँ",
+    "gu": "રોકાયાની નોંધો"
+  },
+  "Weekly privacy summary": {
+    "hi": "साप्ताहिक गोपनीयता सारांश",
+    "gu": "સાપ્તાહિક ગોપનીયતા સારાંશ"
+  },
+  "of 7 days have saved activity.": {
+    "hi": "दिन की गतिविधि सहेजी गई (कुल 7 दिन)।",
+    "gu": "દિવસની પ્રવૃત્તિ સાચવી છે (કુલ 7 દિવસ)."
+  },
+  "No saved activity for these days.": {
+    "hi": "इन दिनों की कोई गतिविधि नहीं मिली।",
+    "gu": "આ દિવસોની કોઈ પ્રવૃત્તિ મળી નથી."
+  },
+  "Today is still in progress. Cleared or expired records and storage limits can leave gaps.": {
+    "hi": "आज का दिन अभी बाकी है। पुराने या मिटाए रिकॉर्ड और कम जगह से जानकारी अधूरी हो सकती है।",
+    "gu": "આજનો દિવસ હજુ બાકી છે. જૂની કે કાઢેલી નોંધો અને ઓછી જગ્યાને કારણે માહિતી અધૂરી હોઈ શકે છે."
+  },
+  "History lasts": {
+    "hi": "इतिहास की अवधि",
+    "gu": "ઇતિહાસની અવધિ"
+  },
+  ". You can keep activity from all monitored sites on this device for up to 7 days. This cannot restore old records.": {
+    "hi": "। निगरानी वाली सभी साइटों की गतिविधि इस डिवाइस पर 7 दिन तक रख सकते हैं। पुराने रिकॉर्ड वापस नहीं आएँगे।",
+    "gu": ". દેખરેખ હેઠળની બધી સાઇટની પ્રવૃત્તિ આ ઉપકરણ પર 7 દિવસ સુધી રાખી શકો છો. જૂની નોંધો પાછી નહીં આવે."
+  },
+  "Keep 7 days": {
+    "hi": "7 दिन रखें",
+    "gu": "7 દિવસ રાખો"
+  },
+  "History is set to 7 days. You can change it under Your history.": {
+    "hi": "इतिहास 7 दिन रखा जाता है। इसे आपका इतिहास में बदलें।",
+    "gu": "ઇતિહાસ 7 દિવસ રાખવામાં આવે છે. તમારા ઇતિહાસમાં આ બદલી શકો છો."
+  },
+  "Could not save the change.": {
+    "hi": "बदलाव सहेजा नहीं गया।",
+    "gu": "ફેરફાર સાચવી શકાયો નથી."
+  },
+  "Chart totals": {
+    "hi": "कुल संख्या",
+    "gu": "કુલ સંખ્યા"
+  },
+  "by day": {
+    "hi": "हर दिन",
+    "gu": "દરરોજ"
+  },
+  "No records": {
+    "hi": "कोई रिकॉर्ड नहीं",
+    "gu": "નોંધ નથી"
+  },
+  "Top websites by matches": {
+    "hi": "सबसे ज़्यादा मिलान वाली साइटें",
+    "gu": "સૌથી વધુ મેળવાળી સાઇટ"
+  },
+  "No saved matches.": {
+    "hi": "कोई मिलान सहेजा नहीं गया।",
+    "gu": "કોઈ મેળ સાચવ્યો નથી."
+  },
+  "Top destinations by attempts": {
+    "hi": "सबसे ज़्यादा प्रयास वाले पते",
+    "gu": "સૌથી વધુ પ્રયાસવાળાં સરનામાં"
+  },
+  "No known destinations.": {
+    "hi": "कोई पता मालूम नहीं।",
+    "gu": "કોઈ સરનામું જાણીતું નથી."
+  },
+  "Attempts with an unknown destination ·": {
+    "hi": "अज्ञात पते पर प्रयास ·",
+    "gu": "અજાણ્યા સરનામે પ્રયાસ ·"
+  },
+  "A script read alone does not mean data was sent. Attempts include reported stops. We cannot confirm delivery.": {
+    "hi": "पढ़ना डेटा भेजने का सबूत नहीं है। प्रयासों में रोके गए अनुरोध भी हैं। डेटा पहुँचने की पुष्टि नहीं हो सकती।",
+    "gu": "વાંચવું ડેટા મોકલ્યાનો પુરાવો નથી. પ્રયાસોમાં રોકેલી વિનંતીઓ પણ છે. ડેટા પહોંચ્યાની પુષ્ટિ થઈ શકતી નથી."
+  },
+  "Monitoring Active": {
+    "hi": "निगरानी चालू",
+    "gu": "દેખરેખ ચાલુ"
+  },
+  "Monitoring Paused": {
+    "hi": "निगरानी रुकी है",
+    "gu": "દેખરેખ રોકી છે"
+  },
+  "Monitoring Unavailable": {
+    "hi": "निगरानी उपलब्ध नहीं",
+    "gu": "દેખરેખ ઉપલબ્ધ નથી"
+  },
+  "Temporary tab access": {
+    "hi": "इस टैब की अस्थायी अनुमति",
+    "gu": "આ ટૅબની કામચલાઉ મંજૂરી"
+  },
+  "Always allowed": {
+    "hi": "हमेशा अनुमति",
+    "gu": "હંમેશાં મંજૂરી"
+  },
+  "Not authorized": {
+    "hi": "अनुमति नहीं",
+    "gu": "મંજૂરી નથી"
+  },
+  "Field monitoring is disabled in Incognito windows.": {
+    "hi": "गुप्त विंडो में फ़ील्ड की निगरानी बंद है।",
+    "gu": "ગુપ્ત વિન્ડોમાં ખાનાંની દેખરેખ બંધ છે."
+  },
+  "Open a regular website to start monitoring.": {
+    "hi": "निगरानी शुरू करने के लिए सामान्य वेबसाइट खोलें।",
+    "gu": "દેખરેખ શરૂ કરવા સામાન્ય વેબસાઇટ ખોલો."
+  },
+  "Monitoring is paused on all sites.": {
+    "hi": "सभी साइटों पर निगरानी रुकी है।",
+    "gu": "બધી સાઇટ પર દેખરેખ રોકી છે."
+  },
+  "Monitoring is paused for this site.": {
+    "hi": "इस साइट पर निगरानी रुकी है।",
+    "gu": "આ સાઇટ પર દેખરેખ રોકી છે."
+  },
+  "Turn on monitoring to see what this site tries to send.": {
+    "hi": "साइट क्या भेजना चाहती है, देखने के लिए निगरानी चालू करें।",
+    "gu": "સાઇટ શું મોકલવા માગે છે તે જોવા દેખરેખ ચાલુ કરો."
+  },
+  "Site access is authorized, but the page monitor is not ready yet. Activate or reload this tab.": {
+    "hi": "अनुमति मिली है, पर निगरानी तैयार नहीं है। टैब पर चालू करें या दोबारा खोलें।",
+    "gu": "મંજૂરી મળી છે પણ દેખરેખ તૈયાર નથી. ટૅબ પર ચાલુ કરો અથવા ફરી ખોલો."
+  },
+  "We can see form activity. Some requests may be missed.": {
+    "hi": "फ़ॉर्म की गतिविधि दिखती है। कुछ अनुरोध छूट सकते हैं।",
+    "gu": "ફોર્મની પ્રવૃત્તિ દેખાય છે. કેટલીક વિનંતીઓ ચૂકી શકાય છે."
+  },
+  "Could not contact the extension service worker.": {
+    "hi": "एक्सटेंशन से संपर्क नहीं हुआ।",
+    "gu": "એક્સ્ટેન્શનનો સંપર્ક થયો નથી."
+  },
+  "Failed to complete monitoring action.": {
+    "hi": "निगरानी की कार्रवाई पूरी नहीं हुई।",
+    "gu": "દેખરેખની ક્રિયા પૂરી થઈ નથી."
+  },
+  "Monitoring did not start. Reload the tab and try again.": {
+    "hi": "निगरानी शुरू नहीं हुई। टैब रीफ़्रेश करके फिर कोशिश करें।",
+    "gu": "દેખરેખ શરૂ થઈ નથી. ટૅબ ફરી લોડ કરીને ફરી પ્રયાસ કરો."
+  },
+  "Monitoring is on for this tab.": {
+    "hi": "इस टैब पर निगरानी चालू है।",
+    "gu": "આ ટૅબ પર દેખરેખ ચાલુ છે."
+  },
+  "Temporary tab authorization granted. Waiting for page monitor readiness...": {
+    "hi": "टैब की अस्थायी अनुमति मिली। निगरानी तैयार हो रही है…",
+    "gu": "ટૅબની કામચલાઉ મંજૂરી મળી. દેખરેખ તૈયાર થઈ રહી છે…"
+  },
+  "Persistent monitoring is unavailable for this site.": {
+    "hi": "इस साइट पर हमेशा निगरानी उपलब्ध नहीं है।",
+    "gu": "આ સાઇટ પર કાયમી દેખરેખ ઉપલબ્ધ નથી."
+  },
+  "Chrome did not give access to this site.": {
+    "hi": "Chrome ने इस साइट की अनुमति नहीं दी।",
+    "gu": "Chrome એ આ સાઇટની મંજૂરી આપી નથી."
+  },
+  "Monitoring is on for this site.": {
+    "hi": "इस साइट पर निगरानी चालू है।",
+    "gu": "આ સાઇટ પર દેખરેખ ચાલુ છે."
+  },
+  "Always-on access removed.": {
+    "hi": "हमेशा की अनुमति हटा दी गई।",
+    "gu": "કાયમી મંજૂરી દૂર કરી."
+  },
+  "Monitoring is back on.": {
+    "hi": "निगरानी फिर चालू है।",
+    "gu": "દેખરેખ ફરી ચાલુ છે."
+  },
+  "Monitoring paused for this site.": {
+    "hi": "इस साइट पर निगरानी रोकी गई।",
+    "gu": "આ સાઇટ પર દેખરેખ રોકી."
+  },
+  "Monitoring resumed for this site.": {
+    "hi": "इस साइट पर निगरानी फिर चालू है।",
+    "gu": "આ સાઇટ પર દેખરેખ ફરી ચાલુ છે."
+  },
+  "Cleared": {
+    "hi": "मिटाई गई गतिविधियाँ",
+    "gu": "કાઢેલી પ્રવૃત્તિઓ"
+  },
+  "Local only": {
+    "hi": "केवल इस डिवाइस पर",
+    "gu": "ફક્ત આ ઉપકરણ પર"
+  },
+  "Checking the extension...": {
+    "hi": "एक्सटेंशन जाँच रहे हैं…",
+    "gu": "એક્સ્ટેન્શન તપાસી રહ્યાં છીએ…"
+  },
+  "Cannot reach the extension": {
+    "hi": "एक्सटेंशन से संपर्क नहीं हुआ",
+    "gu": "એક્સ્ટેન્શનનો સંપર્ક થયો નથી"
+  },
+  "Disabled (Incognito)": {
+    "hi": "बंद (गुप्त विंडो)",
+    "gu": "બંધ (ગુપ્ત વિન્ડો)"
+  },
+  "Unavailable on this page": {
+    "hi": "इस पेज पर उपलब्ध नहीं",
+    "gu": "આ પેજ પર ઉપલબ્ધ નથી"
+  },
+  "Activate on this tab": {
+    "hi": "इस टैब पर चालू करें",
+    "gu": "આ ટૅબ પર ચાલુ કરો"
+  },
+  "Settings and history": {
+    "hi": "सेटिंग और इतिहास",
+    "gu": "સેટિંગ અને ઇતિહાસ"
+  },
+  "Actions on this site": {
+    "hi": "इस साइट की गतिविधियाँ",
+    "gu": "આ સાઇટની પ્રવૃત્તિઓ"
+  },
+  "Total local events": {
+    "hi": "कुल स्थानीय गतिविधियाँ",
+    "gu": "કુલ સ્થાનિક પ્રવૃત્તિઓ"
+  },
+  "Missed actions": {
+    "hi": "छूटी गतिविधियाँ",
+    "gu": "ચૂકેલી પ્રવૃત્તિઓ"
+  },
+  "Last action": {
+    "hi": "आखिरी गतिविधि",
+    "gu": "છેલ્લી પ્રવૃત્તિ"
+  },
+  "Extension": {
+    "hi": "एक्सटेंशन",
+    "gu": "એક્સ્ટેન્શન"
+  },
+  "Connected (v": {
+    "hi": "जुड़ा है (v",
+    "gu": "જોડાયેલું (v"
+  },
+  "Site access": {
+    "hi": "साइट की अनुमति",
+    "gu": "સાઇટની મંજૂરી"
+  },
+  "Remove always-on access": {
+    "hi": "हमेशा की अनुमति हटाएँ",
+    "gu": "કાયમી મંજૂરી દૂર કરો"
+  },
+  "Always monitor this site": {
+    "hi": "इस साइट की हमेशा निगरानी करें",
+    "gu": "આ સાઇટની હંમેશાં દેખરેખ રાખો"
+  },
+  "For this site, you need to turn on monitoring in each tab.": {
+    "hi": "इस साइट के हर टैब में निगरानी चालू करें।",
+    "gu": "આ સાઇટની દરેક ટૅબમાં દેખરેખ ચાલુ કરો."
+  },
+  "Resume this site": {
+    "hi": "यहाँ निगरानी फिर चालू करें",
+    "gu": "અહીં દેખરેખ ફરી ચાલુ કરો"
+  },
+  "Pause this site": {
+    "hi": "यहाँ निगरानी रोकें",
+    "gu": "અહીં દેખરેખ રોકો"
+  },
+  "Pause all monitoring": {
+    "hi": "सारी निगरानी रोकें",
+    "gu": "બધી દેખરેખ રોકો"
+  },
+  "Resume all monitoring": {
+    "hi": "सारी निगरानी फिर चालू करें",
+    "gu": "બધી દેખરેખ ફરી ચાલુ કરો"
+  },
+  "Confirm history deletion": {
+    "hi": "इतिहास मिटाने की पुष्टि",
+    "gu": "ઇતિહાસ કાઢવાની પુષ્ટિ"
+  },
+  "Delete history for this site?": {
+    "hi": "इस साइट का इतिहास मिटाएँ?",
+    "gu": "આ સાઇટનો ઇતિહાસ કાઢવો છે?"
+  },
+  "Delete history for all sites?": {
+    "hi": "सभी साइटों का इतिहास मिटाएँ?",
+    "gu": "બધી સાઇટનો ઇતિહાસ કાઢવો છે?"
+  },
+  "Confirm clear": {
+    "hi": "मिटाने की पुष्टि करें",
+    "gu": "કાઢવાની પુષ્ટિ કરો"
+  },
+  "Cancel": {
+    "hi": "रद्द करें",
+    "gu": "રદ કરો"
+  },
+  "We check recent email, phone and card entries for 15 seconds. We skip password fields and never save what you type.": {
+    "hi": "ईमेल, फ़ोन और कार्ड की नई जानकारी 15 सेकंड तक जाँचते हैं। पासवर्ड छोड़ते हैं। आपका लिखा कभी नहीं सहेजते।",
+    "gu": "ઈમેલ, ફોન અને કાર્ડની નવી માહિતી 15 સેકન્ડ સુધી તપાસીએ છીએ. પાસવર્ડ છોડી દઈએ છીએ. તમારું લખાણ ક્યારેય સાચવતા નથી."
+  },
+  "Email": {
+    "hi": "ईमेल",
+    "gu": "ઈમેલ"
+  },
+  "Phone number": {
+    "hi": "फ़ोन नंबर",
+    "gu": "ફોન નંબર"
+  },
+  "Possible card number": {
+    "hi": "संभावित कार्ड नंबर",
+    "gu": "સંભવિત કાર્ડ નંબર"
+  },
+  "No match found": {
+    "hi": "मिलान नहीं मिला",
+    "gu": "મેળ મળ્યો નથી"
+  },
+  "We could not find the address.": {
+    "hi": "पता नहीं मिला।",
+    "gu": "સરનામું મળ્યું નથી."
+  },
+  "The request was for the same site address.": {
+    "hi": "अनुरोध उसी पते के लिए था।",
+    "gu": "વિનંતી એ જ સરનામા માટે હતી."
+  },
+  "Both addresses are on this computer.": {
+    "hi": "दोनों पते इसी कंप्यूटर पर हैं।",
+    "gu": "બંને સરનામાં આ કમ્પ્યુટર પર છે."
+  },
+  "The address is different. It may still belong to the same company.": {
+    "hi": "पता अलग है। यह उसी कंपनी का हो सकता है।",
+    "gu": "સરનામું અલગ છે. તે એ જ કંપનીનું હોઈ શકે છે."
+  },
+  "Email field": {
+    "hi": "ईमेल फ़ील्ड",
+    "gu": "ઈમેલનું ખાનું"
+  },
+  "Phone field": {
+    "hi": "फ़ोन फ़ील्ड",
+    "gu": "ફોનનું ખાનું"
+  },
+  "Password field": {
+    "hi": "पासवर्ड फ़ील्ड",
+    "gu": "પાસવર્ડનું ખાનું"
+  },
+  "Card field": {
+    "hi": "कार्ड फ़ील्ड",
+    "gu": "કાર્ડનું ખાનું"
+  },
+  "Form field": {
+    "hi": "फ़ॉर्म फ़ील्ड",
+    "gu": "ફોર્મનું ખાનું"
+  },
+  "Script read reported for the": {
+    "hi": "स्क्रिप्ट ने पढ़ा",
+    "gu": "સ્ક્રિપ્ટે વાંચ્યું"
+  },
+  "The form started to submit": {
+    "hi": "फ़ॉर्म जमा होना शुरू हुआ",
+    "gu": "ફોર્મ મોકલવાનું શરૂ થયું"
+  },
+  "You left the": {
+    "hi": "आपने यह फ़ील्ड छोड़ी",
+    "gu": "તમે આ ખાનું છોડ્યું"
+  },
+  "You used a form. We did not see a request during this time.": {
+    "hi": "आपने फ़ॉर्म इस्तेमाल किया। इस दौरान कोई अनुरोध नहीं दिखा।",
+    "gu": "તમે ફોર્મ વાપર્યું. આ દરમિયાન કોઈ વિનંતી દેખાઈ નથી."
+  },
+  "Open the extension on a website and turn on monitoring. Then try a form.": {
+    "hi": "वेबसाइट पर एक्सटेंशन खोलकर निगरानी चालू करें। फिर फ़ॉर्म भरें।",
+    "gu": "વેબસાઇટ પર એક્સ્ટેન્શન ખોલીને દેખરેખ ચાલુ કરો. પછી ફોર્મ ભરો."
+  },
+  "We found no match with a recent email, phone number or card number. Some requests cannot be checked.": {
+    "hi": "हाल के ईमेल, फ़ोन या कार्ड नंबर से मिलान नहीं मिला। कुछ अनुरोध जाँचे नहीं जा सकते।",
+    "gu": "તાજેતરના ઈમેલ, ફોન કે કાર્ડ નંબર સાથે મેળ મળ્યો નથી. કેટલીક વિનંતીઓ તપાસી શકાતી નથી."
+  },
+  "Review first": {
+    "hi": "पहले जाँचें",
+    "gu": "પહેલાં તપાસો"
+  },
+  "Review": {
+    "hi": "जाँचें",
+    "gu": "તપાસો"
+  },
+  "Limited checks": {
+    "hi": "सीमित जाँच",
+    "gu": "મર્યાદિત તપાસ"
+  },
+  "No match seen": {
+    "hi": "मिलान नहीं दिखा",
+    "gu": "મેળ દેખાયો નથી"
+  },
+  "We could not confirm the address.": {
+    "hi": "पते की पुष्टि नहीं हुई।",
+    "gu": "સરનામાની પુષ્ટિ થઈ નથી."
+  },
+  "The page changed how requests are checked.": {
+    "hi": "पेज ने जाँच का तरीका बदला।",
+    "gu": "પેજે તપાસની રીત બદલી."
+  },
+  "We could not read the request data.": {
+    "hi": "अनुरोध का डेटा पढ़ नहीं पाए।",
+    "gu": "વિનંતીનો ડેટા વાંચી શકાયો નથી."
+  },
+  "We could not fully check this request.": {
+    "hi": "अनुरोध की पूरी जाँच नहीं हुई।",
+    "gu": "વિનંતીની સંપૂર્ણ તપાસ થઈ નથી."
+  },
+  "A match was reported before submit.": {
+    "hi": "जमा करने से पहले मिलान की सूचना मिली।",
+    "gu": "મોકલતાં પહેલાં મેળની નોંધ મળી."
+  },
+  "We found no match before submit in the data we could check. Other activity may be missed.": {
+    "hi": "जाँचे गए डेटा में पहले मिलान नहीं मिला। दूसरी गतिविधियाँ छूट सकती हैं।",
+    "gu": "તપાસેલા ડેટામાં વહેલો મેળ મળ્યો નથી. બીજી પ્રવૃત્તિઓ ચૂકી શકાય છે."
+  },
+  "A possible card number": {
+    "hi": "संभावित कार्ड नंबर",
+    "gu": "સંભવિત કાર્ડ નંબર"
+  },
+  "A phone number": {
+    "hi": "फ़ोन नंबर",
+    "gu": "ફોન નંબર"
+  },
+  "An email": {
+    "hi": "ईमेल",
+    "gu": "ઈમેલ"
+  },
+  "matched before we saw a form submit.": {
+    "hi": "का मिलान फ़ॉर्म जमा करने से पहले हुआ।",
+    "gu": "નો મેળ ફોર્મ મોકલતાં પહેલાં મળ્યો."
+  },
+  "The request used a different address. It may belong to the same company.": {
+    "hi": "अनुरोध का पता अलग था। यह उसी कंपनी का हो सकता है।",
+    "gu": "વિનંતીનું સરનામું અલગ હતું. તે એ જ કંપનીનું હોઈ શકે છે."
+  },
+  "The request used the same address.": {
+    "hi": "अनुरोध का पता वही था।",
+    "gu": "વિનંતીનું સરનામું એ જ હતું."
+  },
+  "Language": {
+    "hi": "भाषा",
+    "gu": "ભાષા"
+  },
+  "hour": {
+    "hi": "घंटा",
+    "gu": "કલાક"
+  },
+  "hours": {
+    "hi": "घंटे",
+    "gu": "કલાક"
+  },
+  "h": {
+    "hi": "घं.",
+    "gu": "કલાક"
+  },
+  "attempt": {
+    "hi": "प्रयास",
+    "gu": "પ્રયાસ"
+  },
+  "attempts": {
+    "hi": "प्रयास",
+    "gu": "પ્રયાસ"
+  },
+  "matched": {
+    "hi": "का मिलान",
+    "gu": "નો મેળ"
+  },
+  "selected": {
+    "hi": "चुना",
+    "gu": "પસંદ કર્યું"
+  },
+  "changed": {
+    "hi": "बदला",
+    "gu": "બદલાયું"
+  },
+  "edited": {
+    "hi": "संपादित",
+    "gu": "ફેરફાર"
+  },
+  "Check": {
+    "hi": "जाँच",
+    "gu": "તપાસ"
+  },
+  "Source": {
+    "hi": "स्रोत",
+    "gu": "સ્રોત"
+  },
+  "Limits": {
+    "hi": "सीमाएँ",
+    "gu": "મર્યાદાઓ"
+  },
+  "Language preference could not be saved.": {
+    "hi": "भाषा सहेजी नहीं गई।",
+    "gu": "ભાષા સાચવી શકાઈ નથી."
+  },
+  "Privacy alert": {
+    "hi": "गोपनीयता सूचना",
+    "gu": "ગોપનીયતા સૂચના"
+  },
+  "Rejected message from an untrusted sender.": {
+    "hi": "अनजान स्रोत का संदेश अस्वीकार हुआ।",
+    "gu": "અજાણ્યા સ્રોતનો સંદેશ નકાર્યો."
+  },
+  "Unsupported or malformed runtime request.": {
+    "hi": "अनुरोध समझ में नहीं आया।",
+    "gu": "વિનંતી સમજી શકાઈ નથી."
+  },
+  "Incognito monitoring is disabled.": {
+    "hi": "गुप्त विंडो में निगरानी बंद है।",
+    "gu": "ગુપ્ત વિન્ડોમાં દેખરેખ બંધ છે."
+  },
+  "Sender tab ID is missing or invalid.": {
+    "hi": "टैब की पहचान नहीं हुई।",
+    "gu": "ટૅબની ઓળખ થઈ નથી."
+  },
+  "Monitoring is unavailable for this origin.": {
+    "hi": "इस साइट की निगरानी उपलब्ध नहीं।",
+    "gu": "આ સાઇટની દેખરેખ ઉપલબ્ધ નથી."
+  },
+  "Monitoring is paused globally.": {
+    "hi": "सभी साइटों पर निगरानी रुकी है।",
+    "gu": "બધી સાઇટ પર દેખરેખ રોકી છે."
+  },
+  "Monitoring is paused for this origin.": {
+    "hi": "इस साइट पर निगरानी रुकी है।",
+    "gu": "આ સાઇટ પર દેખરેખ રોકી છે."
+  },
+  "Monitoring is not authorized for this tab or origin.": {
+    "hi": "इस टैब या साइट की निगरानी की अनुमति नहीं है।",
+    "gu": "આ ટૅબ કે સાઇટની દેખરેખની મંજૂરી નથી."
+  },
+  "Target tab is no longer available.": {
+    "hi": "टैब अब उपलब्ध नहीं है।",
+    "gu": "ટૅબ હવે ઉપલબ્ધ નથી."
+  },
+  "Target tab navigated or changed origin.": {
+    "hi": "टैब में पेज बदल गया।",
+    "gu": "ટૅબમાં પેજ બદલાયું."
+  },
+  "Monitoring readiness could not be confirmed after tab/authorization changes.": {
+    "hi": "टैब या अनुमति बदलने के बाद निगरानी की पुष्टि नहीं हुई।",
+    "gu": "ટૅબ કે મંજૂરી બદલાયા પછી દેખરેખની પુષ્ટિ થઈ નથી."
+  },
+  "Control requests are restricted to extension UI contexts.": {
+    "hi": "यह काम केवल एक्सटेंशन में कर सकते हैं।",
+    "gu": "આ કામ ફક્ત એક્સ્ટેન્શનમાં કરી શકો છો."
+  },
+  "Invalid normalized pageOrigin.": {
+    "hi": "वेबसाइट का पता मान्य नहीं।",
+    "gu": "વેબસાઇટનું સરનામું માન્ય નથી."
+  },
+  "Target tab is unavailable.": {
+    "hi": "टैब उपलब्ध नहीं।",
+    "gu": "ટૅબ ઉપલબ્ધ નથી."
+  },
+  "Target tab is not active.": {
+    "hi": "पहले वह टैब चुनें।",
+    "gu": "પહેલાં તે ટૅબ પસંદ કરો."
+  },
+  "Unable to verify active tab in window.": {
+    "hi": "चुने हुए टैब की पुष्टि नहीं हुई।",
+    "gu": "પસંદ કરેલી ટૅબની પુષ્ટિ થઈ નથી."
+  },
+  "Target tab is not the active tab in the current window.": {
+    "hi": "इस विंडो में पहले वह टैब चुनें।",
+    "gu": "આ વિન્ડોમાં પહેલાં તે ટૅબ પસંદ કરો."
+  },
+  "Active tab uses a restricted or unsupported URL.": {
+    "hi": "इस पेज पर निगरानी नहीं कर सकते।",
+    "gu": "આ પેજ પર દેખરેખ રાખી શકાતી નથી."
+  },
+  "Unable to inject field monitoring script into the active tab.": {
+    "hi": "इस टैब पर फ़ॉर्म की निगरानी शुरू नहीं हुई।",
+    "gu": "આ ટૅબમાં ફોર્મની દેખરેખ શરૂ થઈ નથી."
+  },
+  "Target tab navigated or closed during activation.": {
+    "hi": "शुरू करते समय टैब बदल गया या बंद हुआ।",
+    "gu": "શરૂ કરતી વખતે ટૅબ બદલાઈ કે બંધ થઈ."
+  },
+  "Failed to gather extension status.": {
+    "hi": "एक्सटेंशन की स्थिति पता नहीं चली।",
+    "gu": "એક્સ્ટેન્શનની સ્થિતિ જાણી શકાઈ નથી."
+  },
+  "Extension storage or permission APIs are unavailable.": {
+    "hi": "स्टोरेज या अनुमति सेवा उपलब्ध नहीं।",
+    "gu": "સ્ટોરેજ કે મંજૂરી સેવા ઉપલબ્ધ નથી."
+  },
+  "Failed to process monitoring request.": {
+    "hi": "निगरानी का अनुरोध पूरा नहीं हुआ।",
+    "gu": "દેખરેખની વિનંતી પૂરી થઈ નથી."
+  },
+  "Origin is restricted or invalid for monitoring.": {
+    "hi": "इस पते पर निगरानी नहीं कर सकते।",
+    "gu": "આ સરનામે દેખરેખ રાખી શકાતી નથી."
+  },
+  "Persistent origin monitoring is unsupported for origins with non-default ports.": {
+    "hi": "इस पोर्ट पर स्थायी निगरानी उपलब्ध नहीं।",
+    "gu": "આ પોર્ટ પર કાયમી દેખરેખ ઉપલબ્ધ નથી."
+  },
+  "1 of 7 days has saved activity.": {
+    "hi": "7 में से 1 दिन की गतिविधि सहेजी गई।",
+    "gu": "7માંથી 1 દિવસની પ્રવૃત્તિ સાચવી છે."
+  },
+  "Known trackers": {
+    "hi": "जाने-पहचाने ट्रैकर",
+    "gu": "જાણીતા ટ્રૅકર"
+  },
+  "Known tracker addresses": {
+    "hi": "जाने-पहचाने ट्रैकर के पते",
+    "gu": "જાણીતા ટ્રૅકરનાં સરનામાં"
+  },
+  "This service can count visits and actions on a website.": {
+    "hi": "यह सेवा साइट पर आने वालों और उनकी गतिविधियों की गिनती कर सकती है।",
+    "gu": "આ સેવા સાઇટની મુલાકાતો અને પ્રવૃત્તિઓ ગણી શકે છે."
+  },
+  "This service can measure what people do after seeing an ad.": {
+    "hi": "यह सेवा देख सकती है कि विज्ञापन देखने के बाद लोग क्या करते हैं।",
+    "gu": "આ સેવા જાણી શકે છે કે જાહેરાત જોયા પછી લોકો શું કરે છે."
+  },
+  "This service can help a website understand clicks and scrolling.": {
+    "hi": "इस सेवा से साइट को क्लिक और स्क्रॉल की जानकारी मिल सकती है।",
+    "gu": "આ સેવા સાઇટને ક્લિક અને સ્ક્રોલ વિશે માહિતી આપી શકે છે."
+  },
+  "The address alone cannot tell us what happened.": {
+    "hi": "सिर्फ़ पते से पता नहीं चलता कि क्या हुआ।",
+    "gu": "માત્ર સરનામાથી શું થયું તે જાણી શકાતું નથી."
+  },
+  "No saved destination matched our list. Some trackers may be missing.": {
+    "hi": "कोई सहेजा पता हमारी सूची में नहीं मिला। कुछ ट्रैकर छूट सकते हैं।",
+    "gu": "સાચવેલું કોઈ સરનામું અમારી યાદીમાં મળ્યું નથી. કેટલાક ટ્રૅકર ચૂકી શકાય છે."
+  },
+  "These names come from a local list. A listed address does not prove tracking or delivery.": {
+    "hi": "ये नाम इस डिवाइस की सूची से हैं। इससे ट्रैकिंग या डेटा पहुँचने की पुष्टि नहीं होती।",
+    "gu": "આ નામો આ ઉપકરણની યાદીમાંથી છે. તેનાથી ટ્રૅકિંગ કે ડેટા પહોંચ્યાની પુષ્ટિ થતી નથી."
+  },
+  "Learn": {
+    "hi": "सीखें",
+    "gu": "શીખો"
+  },
+  "Privacy lessons": {
+    "hi": "गोपनीयता सीखें",
+    "gu": "ગોપનીયતા શીખો"
+  },
+  "Reveal the clue": {
+    "hi": "संकेत देखें",
+    "gu": "સંકેત જુઓ"
+  },
+  "What can you tell?": {
+    "hi": "आप क्या बता सकते हैं?",
+    "gu": "તમે શું કહી શકો છો?"
+  },
+  "Look again": {
+    "hi": "फिर देखें",
+    "gu": "ફરી જુઓ"
+  },
+  "Correct": {
+    "hi": "सही जवाब",
+    "gu": "સાચો જવાબ"
+  },
+  "See results": {
+    "hi": "नतीजे देखें",
+    "gu": "પરિણામ જુઓ"
+  },
+  "Lessons complete": {
+    "hi": "सभी पाठ पूरे हुए",
+    "gu": "બધા પાઠ પૂરા થયા"
+  },
+  "Right on the first try": {
+    "hi": "पहली कोशिश में सही",
+    "gu": "પહેલા પ્રયત્ને સાચા"
+  },
+  "Review these lessons": {
+    "hi": "इन पाठों को दोहराएँ",
+    "gu": "આ પાઠ ફરી જુઓ"
+  },
+  "Practice again": {
+    "hi": "फिर अभ्यास करें",
+    "gu": "ફરી અભ્યાસ કરો"
+  },
+  "On a real site, check the field, destination and result in the dashboard.": {
+    "hi": "असली साइट पर डैशबोर्ड में फ़ील्ड, पता और नतीजा देखें।",
+    "gu": "વાસ્તવિક સાઇટ પર ડેશબોર્ડમાં ફીલ્ડ, સરનામું અને પરિણામ જુઓ."
+  },
+  "Reading a field": {
+    "hi": "फ़ील्ड पढ़ना",
+    "gu": "ફીલ્ડ વાંચવું"
+  },
+  "You type an email. The form checks for a mistake.": {
+    "hi": "आप ईमेल लिखते हैं। फ़ॉर्म गलती जाँचता है।",
+    "gu": "તમે ઈમેલ લખો છો. ફોર્મ ભૂલ તપાસે છે."
+  },
+  "A script read the email field. No request was seen.": {
+    "hi": "एक स्क्रिप्ट ने ईमेल फ़ील्ड पढ़ी। कोई अनुरोध नहीं दिखा।",
+    "gu": "એક સ્ક્રિપ્ટે ઈમેલ ફીલ્ડ વાંચી. કોઈ વિનંતી દેખાઈ નથી."
+  },
+  "The email reached another site.": {
+    "hi": "ईमेल दूसरी साइट पर पहुँच गया।",
+    "gu": "ઈમેલ બીજી સાઇટ પર પહોંચી ગયો."
+  },
+  "The page read the field.": {
+    "hi": "पेज ने फ़ील्ड पढ़ी।",
+    "gu": "પેજે ફીલ્ડ વાંચી."
+  },
+  "A form can check spelling on your device. A read alone cannot show that data left.": {
+    "hi": "फ़ॉर्म आपके डिवाइस पर ही गलती जाँच सकता है। सिर्फ़ पढ़ने से पता नहीं चलता कि डेटा बाहर गया।",
+    "gu": "ફોર્મ તમારા ઉપકરણ પર જ ભૂલ તપાસી શકે છે. ફક્ત વાંચવાથી ડેટા બહાર ગયો કે નહીં તે જાણી શકાતું નથી."
+  },
+  "Before you submit": {
+    "hi": "सबमिट करने से पहले",
+    "gu": "સબમિટ કરતાં પહેલાં"
+  },
+  "You enter a phone number. You have not pressed Submit.": {
+    "hi": "आप फ़ोन नंबर लिखते हैं। आपने सबमिट नहीं दबाया है।",
+    "gu": "તમે ફોન નંબર લખો છો. તમે સબમિટ દબાવ્યું નથી."
+  },
+  "A request to stats.example matched the phone number.": {
+    "hi": "stats.example के अनुरोध में वही फ़ोन नंबर मिला।",
+    "gu": "stats.example માટેની વિનંતીમાં એ જ ફોન નંબર મળ્યો."
+  },
+  "The site tried to send the number.": {
+    "hi": "साइट ने नंबर भेजने की कोशिश की।",
+    "gu": "સાઇટે નંબર મોકલવાનો પ્રયાસ કર્યો."
+  },
+  "The receiver saved the number.": {
+    "hi": "पाने वाले ने नंबर सहेज लिया।",
+    "gu": "મેળવનારે નંબર સાચવી લીધો."
+  },
+  "A match shows an attempt. We cannot see what the receiver got or saved.": {
+    "hi": "मिलान से कोशिश का पता चलता है। हम नहीं देख सकते कि सामने वाले को क्या मिला या उसने क्या सहेजा।",
+    "gu": "મેળ પરથી પ્રયાસની જાણ થાય છે. સામેની વ્યક્તિએ શું મેળવ્યું કે સાચવ્યું તે આપણે જોઈ શકતા નથી."
+  },
+  "A known tracker": {
+    "hi": "पहचाना गया ट्रैकर",
+    "gu": "ઓળખીતું ટ્રેકર"
+  },
+  "A shop counts visits to its checkout page.": {
+    "hi": "दुकान भुगतान पेज पर आने वालों को गिनती है।",
+    "gu": "દુકાન ચુકવણી પેજની મુલાકાતો ગણે છે."
+  },
+  "The address is on the tracker list. No field match was found.": {
+    "hi": "पता ट्रैकर सूची में है। किसी फ़ील्ड से मिलान नहीं मिला।",
+    "gu": "સરનામું ટ્રેકર યાદીમાં છે. કોઈ ફીલ્ડ સાથે મેળ મળ્યો નથી."
+  },
+  "The address is known.": {
+    "hi": "पता पहचाना गया है।",
+    "gu": "સરનામું ઓળખાયું છે."
+  },
+  "The shop shared my email.": {
+    "hi": "दुकान ने मेरा ईमेल साझा किया।",
+    "gu": "દુકાને મારો ઈમેલ શેર કર્યો."
+  },
+  "The list identifies a service. Check the request details before deciding what it tried to send.": {
+    "hi": "सूची सेवा को पहचानती है। क्या भेजने की कोशिश हुई, यह जानने के लिए अनुरोध का विवरण देखें।",
+    "gu": "યાદી સેવા ઓળખે છે. શું મોકલવાનો પ્રયાસ થયો તે જાણવા વિનંતીની વિગતો જુઓ."
+  },
+  "A reported stop": {
+    "hi": "रोकने की सूचना",
+    "gu": "રોક્યાની સૂચના"
+  },
+  "You try Strict mode on a form.": {
+    "hi": "आप फ़ॉर्म पर सख्त मोड आज़माते हैं।",
+    "gu": "તમે ફોર્મ પર કડક મોડ અજમાવો છો."
+  },
+  "The page reports one matching request was cancelled.": {
+    "hi": "पेज के अनुसार मिलान वाला एक अनुरोध रद्द हुआ।",
+    "gu": "પેજ મુજબ મેળ ખાતી એક વિનંતી રદ થઈ."
+  },
+  "All ways of sending data are blocked.": {
+    "hi": "डेटा भेजने के सभी रास्ते बंद हैं।",
+    "gu": "ડેટા મોકલવાના બધા રસ્તા બંધ છે."
+  },
+  "The report covers one attempt.": {
+    "hi": "रिपोर्ट एक कोशिश के बारे में है।",
+    "gu": "અહેવાલ એક પ્રયાસ વિશે છે."
+  },
+  "The page can try again. Some ways of sending data are outside our view.": {
+    "hi": "पेज फिर कोशिश कर सकता है। डेटा भेजने के कुछ तरीके हमें दिखाई नहीं देते।",
+    "gu": "પેજ ફરી પ્રયાસ કરી શકે છે. ડેટા મોકલવાની કેટલીક રીતો અમને દેખાતી નથી."
+  },
+  "Try it offline first": {
+    "hi": "पहले ऑफ़लाइन आज़माएँ",
+    "gu": "પહેલાં ઑફલાઇન અજમાવો"
+  },
+  "Use a sample email in the playground. Nothing is sent.": {
+    "hi": "अभ्यास में उदाहरण वाला ईमेल इस्तेमाल करें। कुछ भी नहीं भेजा जाता।",
+    "gu": "અભ્યાસમાં નમૂનાનો ઈમેલ વાપરો. કશું મોકલાતું નથી."
+  },
+  "Try a sample": {
+    "hi": "अभ्यास करें",
+    "gu": "અજમાવો"
+  },
+  "Check the destination": {
+    "hi": "पता जाँचें",
+    "gu": "સરનામું તપાસો"
+  },
+  "Open the dashboard to see where a site tried to send matching data. We cannot confirm delivery.": {
+    "hi": "डैशबोर्ड में देखें कि साइट ने मिलती जानकारी कहाँ भेजने की कोशिश की। हम उसके पहुँचने की पुष्टि नहीं कर सकते।",
+    "gu": "સાઇટે મળતી માહિતી ક્યાં મોકલવાનો પ્રયાસ કર્યો તે ડેશબોર્ડમાં જુઓ. અમે તે પહોંચી હોવાની ખાતરી આપી શકતા નથી."
+  },
+  "Setup in pictures": {
+    "hi": "चित्रों के साथ सेटअप",
+    "gu": "ચિત્રો સાથે સેટઅપ"
+  },
+  "Destination address": {
+    "hi": "गंतव्य पता",
+    "gu": "ગંતવ્ય સરનામું"
+  },
+  "New rule action": {
+    "hi": "नए नियम की कार्रवाई",
+    "gu": "નવા નિયમની ક્રિયા"
+  },
+  "Add rule": {
+    "hi": "नियम जोड़ें",
+    "gu": "નિયમ ઉમેરો"
+  },
+  "Reset site rules": {
+    "hi": "साइट के नियम रीसेट करें",
+    "gu": "સાઇટના નિયમો રીસેટ કરો"
+  },
+  "Enter a valid http(s) or ws(s) address.": {
+    "hi": "मान्य http(s) या ws(s) पता दर्ज करें।",
+    "gu": "માન્ય http(s) અથવા ws(s) સરનામું દાખલ કરો."
+  }
+}

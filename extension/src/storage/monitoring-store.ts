@@ -1,24 +1,48 @@
 import { isNormalizedPageOrigin } from "../security/redaction.js";
 import {
   LIMITATION_RETRY_TTL_MS,
+  MAX_NETWORK_EVENT_BYTES,
+  MAX_PERSISTED_STATE_BYTES,
   MAX_RECORDED_LIMITATIONS,
   MONITORING_DEFAULT_RETENTION_MS,
   MONITORING_MAX_EVENTS,
   MONITORING_MAX_FUTURE_SKEW_MS,
+  MONITORING_MAX_NETWORK_EVENTS,
   type FieldEvent,
+  type NetworkEvent,
   type PersistedMonitoringState,
   type RecordedLimitationEntry,
 } from "../shared/types.js";
 import {
+  getSerializedUtf8Bytes,
   isFieldEvent,
   isLegacyPersistedMonitoringState,
+  isM1PersistedMonitoringState,
+  isNetworkEvent,
+  isNetworkEventStructure,
   isPersistedMonitoringState,
   isSafeEventId,
+  recoverPartialPersistedMonitoringState,
 } from "../shared/validation.js";
 
 export const MONITORING_STORAGE_KEY = "pss_m1_state_v1";
+export const CONSENT_KEY = "pss_consent_v1";
+export const RECOVERY_KEY = "pss_review_consent";
+
+function consentOf(value: unknown) {
+  if (!value || typeof value !== "object" ||
+      !("globalEnabled" in value) || typeof value.globalEnabled !== "boolean" ||
+      !("pausedOrigins" in value) || !Array.isArray(value.pausedOrigins)) return null;
+  const pausedOrigins: string[] = [];
+  for (const origin of value.pausedOrigins as unknown[]) {
+    if (typeof origin !== "string" || !isNormalizedPageOrigin(origin)) return null;
+    pausedOrigins.push(origin);
+  }
+  return { globalEnabled: value.globalEnabled, pausedOrigins };
+}
 
 export interface StorageAreaAdapter {
+  getSnapshot?(): Promise<Record<string, unknown>>;
   get(keys: string): Promise<Record<string, unknown>>;
   set(items: Record<string, unknown>): Promise<void>;
 }
@@ -27,6 +51,13 @@ export interface AppendEventsResult {
   readonly state: PersistedMonitoringState;
   readonly recordedCount: number;
   readonly deduplicatedCount: number;
+}
+
+export interface AppendNetworkEventsResult {
+  readonly state: PersistedMonitoringState;
+  readonly recordedCount: number;
+  readonly deduplicatedCount: number;
+  readonly droppedOversizedCount: number;
 }
 
 export interface ClearHistoryResult {
@@ -58,7 +89,13 @@ export interface MonitoringRepository {
   appendEvents(
     events: readonly FieldEvent[],
     now?: number,
+    enforceConsent?: boolean,
   ): Promise<AppendEventsResult>;
+  appendNetworkEvents?(
+    events: readonly NetworkEvent[],
+    now?: number,
+    enforceConsent?: boolean,
+  ): Promise<AppendNetworkEventsResult>;
   recordLimitation(
     input: RecordLimitationInput,
     now?: number,
@@ -94,6 +131,9 @@ export function createDefaultMonitoringState(): PersistedMonitoringState {
     events: [],
     droppedEventCount: 0,
     recordedLimitations: [],
+    maxNetworkEvents: MONITORING_MAX_NETWORK_EVENTS,
+    networkEvents: [],
+    droppedNetworkEventCount: 0,
   };
 }
 
@@ -106,22 +146,77 @@ export function pruneExpiredLimitations(
   const cutoff = now - ttlMs;
   const maxAllowedTimestamp = now + maxFutureSkewMs;
   return entries.filter(
-    (entry) => entry.timestamp >= cutoff && entry.timestamp <= maxAllowedTimestamp,
+    (entry) =>
+      entry.timestamp >= cutoff && entry.timestamp <= maxAllowedTimestamp,
   );
 }
 
-export function pruneExpiredEvents(
-  events: readonly FieldEvent[],
+export function pruneExpiredEvents<T extends { readonly timestamp: number }>(
+  events: readonly T[],
   retentionMs: number,
   now: number,
   maxFutureSkewMs: number = MONITORING_MAX_FUTURE_SKEW_MS,
-): FieldEvent[] {
+): T[] {
   const cutoff = now - retentionMs;
   const maxAllowedTimestamp = now + maxFutureSkewMs;
   return events.filter(
     (event) =>
       event.timestamp >= cutoff && event.timestamp <= maxAllowedTimestamp,
   );
+}
+
+function enforceCombinedStateByteLimit(
+  candidateState: PersistedMonitoringState,
+):
+  | { readonly ok: true; readonly state: PersistedMonitoringState }
+  | { readonly ok: false } {
+  let bytes = getSerializedUtf8Bytes(candidateState);
+  if (bytes <= MAX_PERSISTED_STATE_BYTES) {
+    return { ok: true, state: candidateState };
+  }
+
+  const networkEvents = candidateState.networkEvents;
+  let droppedNetworkEventCount = candidateState.droppedNetworkEventCount;
+
+  // Combined byte eviction may drop only M2 networkEvents (FIFO), never M1 events or settings.
+  // Account for each removed JSON element, its comma and counter growth.
+  // Avoid serializing the entire remaining history for every eviction.
+  let removed = 0;
+  for (const event of networkEvents) {
+    removed++;
+    bytes -= getSerializedUtf8Bytes(event) + (removed < networkEvents.length ? 1 : 0);
+    const previousDigits = String(droppedNetworkEventCount).length;
+    droppedNetworkEventCount += 1;
+    bytes += String(droppedNetworkEventCount).length - previousDigits;
+    if (bytes > MAX_PERSISTED_STATE_BYTES) continue;
+    const state = { ...candidateState, networkEvents: networkEvents.slice(removed), droppedNetworkEventCount };
+    if (getSerializedUtf8Bytes(state) <= MAX_PERSISTED_STATE_BYTES) return { ok: true, state };
+  }
+
+  return { ok: false };
+}
+
+/**
+ * Enforces the combined 1 MiB limit across M1 write paths by evicting only M2
+ * networkEvents first; if non-M2 state alone still exceeds the budget, clears
+ * networkEvents while preserving 100% of M1 events, settings, and grants.
+ */
+function boundStateForM1Mutation(
+  candidate: PersistedMonitoringState,
+): PersistedMonitoringState {
+  const bounded = enforceCombinedStateByteLimit(candidate);
+  if (bounded.ok) {
+    return bounded.state;
+  }
+  if (candidate.networkEvents.length === 0) {
+    return candidate;
+  }
+  return {
+    ...candidate,
+    networkEvents: [],
+    droppedNetworkEventCount:
+      candidate.droppedNetworkEventCount + candidate.networkEvents.length,
+  };
 }
 
 function deduplicateOrigins(origins: readonly string[]): string[] {
@@ -143,6 +238,7 @@ export function getChromeLocalStorageAdapter(): StorageAreaAdapter | undefined {
   }
   const local = storage.local;
   return {
+    getSnapshot: () => local.get([MONITORING_STORAGE_KEY, CONSENT_KEY]),
     get: (key: string) => local.get(key),
     set: (items: Record<string, unknown>) => local.set(items),
   };
@@ -150,6 +246,7 @@ export function getChromeLocalStorageAdapter(): StorageAreaAdapter | undefined {
 
 export class ChromeStorageMonitoringStore implements MonitoringRepository {
   private readonly storage: StorageAreaAdapter;
+  private recoveryPending = false;
   private writeQueue: Promise<unknown> = Promise.resolve();
 
   public constructor(storage: StorageAreaAdapter) {
@@ -168,26 +265,70 @@ export class ChromeStorageMonitoringStore implements MonitoringRepository {
   private async readNormalizedState(
     now: number,
   ): Promise<{ state: PersistedMonitoringState; changed: boolean }> {
-    const rawMap = await this.storage.get(MONITORING_STORAGE_KEY);
+    const rawMap = this.storage.getSnapshot
+      ? await this.storage.getSnapshot()
+      : { ...await this.storage.get(MONITORING_STORAGE_KEY), ...await this.storage.get(CONSENT_KEY) };
     const rawState = rawMap[MONITORING_STORAGE_KEY];
+    const saved = rawMap[CONSENT_KEY];
+    const consent = consentOf(saved);
 
     let baseState: PersistedMonitoringState;
     let migrated = false;
 
     if (isPersistedMonitoringState(rawState)) {
       baseState = rawState;
+    } else if (isM1PersistedMonitoringState(rawState)) {
+      baseState = {
+        ...rawState,
+        maxNetworkEvents: MONITORING_MAX_NETWORK_EVENTS,
+        networkEvents: [],
+        droppedNetworkEventCount: 0,
+      };
+      migrated = true;
     } else if (isLegacyPersistedMonitoringState(rawState)) {
       baseState = {
         ...rawState,
         droppedEventCount: 0,
         recordedLimitations: [],
+        maxNetworkEvents: MONITORING_MAX_NETWORK_EVENTS,
+        networkEvents: [],
+        droppedNetworkEventCount: 0,
       };
       migrated = true;
     } else {
-      return {
-        state: createDefaultMonitoringState(),
-        changed: rawState !== undefined,
+      const partiallyRecovered =
+        recoverPartialPersistedMonitoringState(rawState);
+      if (partiallyRecovered !== null) {
+        baseState = partiallyRecovered;
+        migrated = true;
+      } else {
+        const fresh = rawState === undefined && saved === undefined;
+        if (!fresh) this.recoveryPending = true;
+        const pauses = new Set([
+          ...(consent?.pausedOrigins ?? []),
+          ...(consentOf(rawState)?.pausedOrigins ?? []),
+        ]);
+        return {
+          state: { ...createDefaultMonitoringState(), globalEnabled: fresh, pausedOrigins: [...pauses] },
+          changed: !fresh,
+        };
+      }
+    }
+
+    // Legacy profiles migrate on first read. A disagreement must never restore
+    // permission to monitor. Only an explicit user action can resume it.
+    if (saved !== undefined && (!consent ||
+        consent.globalEnabled !== baseState.globalEnabled ||
+        JSON.stringify(consent.pausedOrigins) !== JSON.stringify(baseState.pausedOrigins))) {
+      this.recoveryPending = true;
+      baseState = {
+        ...baseState,
+        globalEnabled: false,
+        pausedOrigins: [...new Set([...baseState.pausedOrigins, ...(consent?.pausedOrigins ?? [])])],
       };
+      migrated = true;
+    } else if (saved === undefined) {
+      migrated = true;
     }
 
     const retainedEvents = pruneExpiredEvents(
@@ -200,6 +341,27 @@ export class ChromeStorageMonitoringStore implements MonitoringRepository {
         ? retainedEvents.slice(retainedEvents.length - baseState.maxEvents)
         : retainedEvents;
 
+    const validSizedNetwork = baseState.networkEvents.filter(isNetworkEvent);
+    const droppedCorruptOrOversizedNetwork =
+      baseState.networkEvents.length - validSizedNetwork.length;
+    const retainedNetworkEvents = pruneExpiredEvents(
+      validSizedNetwork,
+      baseState.retentionMs,
+      now,
+    );
+    const networkFifoEvicted = Math.max(
+      0,
+      retainedNetworkEvents.length - baseState.maxNetworkEvents,
+    );
+    const boundedNetworkEvents =
+      networkFifoEvicted > 0
+        ? retainedNetworkEvents.slice(networkFifoEvicted)
+        : retainedNetworkEvents;
+    const nextDroppedNetworkCount =
+      baseState.droppedNetworkEventCount +
+      droppedCorruptOrOversizedNetwork +
+      networkFifoEvicted;
+
     const retainedLimitations = pruneExpiredLimitations(
       baseState.recordedLimitations,
       now,
@@ -208,22 +370,59 @@ export class ChromeStorageMonitoringStore implements MonitoringRepository {
     const changed =
       migrated ||
       boundedEvents.length !== baseState.events.length ||
+      boundedNetworkEvents.length !== baseState.networkEvents.length ||
+      nextDroppedNetworkCount !== baseState.droppedNetworkEventCount ||
       retainedLimitations.length !== baseState.recordedLimitations.length;
 
+    const candidateState: PersistedMonitoringState = changed
+      ? {
+          ...baseState,
+          events: boundedEvents,
+          networkEvents: boundedNetworkEvents,
+          droppedNetworkEventCount: nextDroppedNetworkCount,
+          recordedLimitations: retainedLimitations,
+        }
+      : baseState;
+
+    const byteBounded = enforceCombinedStateByteLimit(candidateState);
+    if (!byteBounded.ok) {
+      // Preserve M1 events/settings untouched when non-M2 state alone exceeds budget.
+      if (candidateState.networkEvents.length === 0) {
+        return {
+          state: candidateState,
+          changed,
+        };
+      }
+      return {
+        state: {
+          ...candidateState,
+          networkEvents: [],
+          droppedNetworkEventCount:
+            candidateState.droppedNetworkEventCount +
+            candidateState.networkEvents.length,
+        },
+        changed: true,
+      };
+    }
+
     return {
-      state: changed
-        ? {
-            ...baseState,
-            events: boundedEvents,
-            recordedLimitations: retainedLimitations,
-          }
-        : baseState,
-      changed,
+      state: byteBounded.state,
+      changed:
+        changed ||
+        byteBounded.state.networkEvents.length !==
+          candidateState.networkEvents.length ||
+        byteBounded.state.droppedNetworkEventCount !==
+          candidateState.droppedNetworkEventCount,
     };
   }
 
-  private async writeState(state: PersistedMonitoringState): Promise<void> {
-    await this.storage.set({ [MONITORING_STORAGE_KEY]: state });
+  private async writeState(state: PersistedMonitoringState, resumed = false): Promise<void> {
+    await this.storage.set({
+      [MONITORING_STORAGE_KEY]: state,
+      [CONSENT_KEY]: { globalEnabled: state.globalEnabled, pausedOrigins: state.pausedOrigins },
+      ...(resumed || this.recoveryPending ? { [RECOVERY_KEY]: !resumed } : {}),
+    });
+    this.recoveryPending = false;
   }
 
   public getState(now: number = Date.now()): Promise<PersistedMonitoringState> {
@@ -239,6 +438,7 @@ export class ChromeStorageMonitoringStore implements MonitoringRepository {
   public appendEvents(
     incomingEvents: readonly FieldEvent[],
     now: number = Date.now(),
+    enforceConsent = false,
   ): Promise<AppendEventsResult> {
     return this.enqueue(async () => {
       if (!Number.isFinite(now)) {
@@ -258,6 +458,9 @@ export class ChromeStorageMonitoringStore implements MonitoringRepository {
       }
 
       const { state } = await this.readNormalizedState(now);
+      if (enforceConsent && (!state.globalEnabled ||
+          incomingEvents.some((event) => state.pausedOrigins.includes(event.pageOrigin))))
+        throw new Error("Monitoring paused before field recording.");
       const validIncoming = pruneExpiredEvents(
         incomingEvents,
         state.retentionMs,
@@ -283,16 +486,122 @@ export class ChromeStorageMonitoringStore implements MonitoringRepository {
           ? combined.slice(combined.length - state.maxEvents)
           : combined;
 
-      const nextState: PersistedMonitoringState = {
+      const nextState = boundStateForM1Mutation({
         ...state,
         events: fifoBounded,
-      };
+      });
       await this.writeState(nextState);
 
       return {
         state: nextState,
         recordedCount: newEvents.length,
         deduplicatedCount,
+      };
+    });
+  }
+
+  public observeExistingRequest(eventId: string, stillEnabled: () => boolean): Promise<void> {
+    return this.enqueue(async () => {
+      const { state } = await this.readNormalizedState(Date.now());
+      const event = state.networkEvents.find((item) => item.eventId === eventId);
+      if (!event || event.browserObservation || !state.globalEnabled ||
+          state.pausedOrigins.includes(event.pageOrigin)) return;
+      const enriched = { ...event, browserObservation: "onBeforeRequest" as const };
+      if (!isNetworkEvent(enriched)) return;
+      const next = { ...state, networkEvents: state.networkEvents.map(
+        (item) => item === event ? enriched : item,
+      ) };
+      if (getSerializedUtf8Bytes(next) <= MAX_PERSISTED_STATE_BYTES && stillEnabled())
+        await this.writeState(next);
+    });
+  }
+
+  public appendNetworkEvents(
+    incomingEvents: readonly NetworkEvent[],
+    now: number = Date.now(),
+    enforceConsent = false,
+  ): Promise<AppendNetworkEventsResult> {
+    return this.enqueue(async () => {
+      if (!Number.isFinite(now)) {
+        throw new Error("Invalid current timestamp.");
+      }
+      const maxAllowedTimestamp = now + MONITORING_MAX_FUTURE_SKEW_MS;
+
+      const sizeCheckedIncoming: NetworkEvent[] = [];
+      let droppedOversizedCount = 0;
+
+      for (const candidate of incomingEvents) {
+        if (!isNetworkEventStructure(candidate)) {
+          throw new Error("Attempted to persist an invalid NetworkEvent.");
+        }
+        if (candidate.timestamp > maxAllowedTimestamp) {
+          throw new Error(
+            "Attempted to persist a NetworkEvent with an invalid future timestamp.",
+          );
+        }
+        if (getSerializedUtf8Bytes(candidate) > MAX_NETWORK_EVENT_BYTES) {
+          droppedOversizedCount += 1;
+          continue;
+        }
+        sizeCheckedIncoming.push(candidate);
+      }
+
+      const { state } = await this.readNormalizedState(now);
+      if (enforceConsent && (!state.globalEnabled ||
+          incomingEvents.some((event) => state.pausedOrigins.includes(event.pageOrigin))))
+        throw new Error("Monitoring paused before attempt recording.");
+      const validIncoming = pruneExpiredEvents(
+        sizeCheckedIncoming,
+        state.retentionMs,
+        now,
+      );
+
+      const seenEventIds = new Set(
+        state.networkEvents.map((event) => event.eventId),
+      );
+      const newEvents: NetworkEvent[] = [];
+      let deduplicatedCount = 0;
+
+      for (const event of validIncoming) {
+        if (seenEventIds.has(event.eventId)) {
+          deduplicatedCount += 1;
+          continue;
+        }
+        seenEventIds.add(event.eventId);
+        newEvents.push(event);
+      }
+
+      const combined = [...state.networkEvents, ...newEvents];
+      const fifoEvictedCount = Math.max(
+        0,
+        combined.length - state.maxNetworkEvents,
+      );
+      const fifoBounded =
+        fifoEvictedCount > 0 ? combined.slice(fifoEvictedCount) : combined;
+
+      const candidateState: PersistedMonitoringState = {
+        ...state,
+        networkEvents: fifoBounded,
+        droppedNetworkEventCount:
+          state.droppedNetworkEventCount +
+          droppedOversizedCount +
+          fifoEvictedCount,
+      };
+
+      const byteBounded = enforceCombinedStateByteLimit(candidateState);
+      if (!byteBounded.ok) {
+        throw new Error(
+          "Persisted monitoring state exceeds combined storage size limit.",
+        );
+      }
+
+      await this.writeState(byteBounded.state);
+
+      return {
+        state: byteBounded.state,
+        recordedCount: newEvents.length,
+        deduplicatedCount,
+        droppedOversizedCount,
       };
     });
   }
@@ -380,14 +689,14 @@ export class ChromeStorageMonitoringStore implements MonitoringRepository {
       }
 
       // Step 7: Record using authoritative service-worker timestamp (now) and increment once.
-      const nextState: PersistedMonitoringState = {
+      const nextState = boundStateForM1Mutation({
         ...state,
         droppedEventCount: state.droppedEventCount + input.droppedCount,
         recordedLimitations: [
           ...state.recordedLimitations,
           { limitationId: input.limitationId, timestamp: now },
         ],
-      };
+      });
       await this.writeState(nextState);
 
       return {
@@ -399,17 +708,32 @@ export class ChromeStorageMonitoringStore implements MonitoringRepository {
     });
   }
 
+  public setRetention(retentionMs: number): Promise<void> {
+    return this.enqueue(async () => {
+      const now = Date.now();
+      const { state } = await this.readNormalizedState(now);
+      await this.writeState({
+        ...state,
+        retentionMs,
+        events: state.events.filter((e) => now - e.timestamp <= retentionMs),
+        networkEvents: state.networkEvents.filter(
+          (e) => now - e.timestamp <= retentionMs,
+        ),
+      });
+    });
+  }
+
   public setGlobalEnabled(
     enabled: boolean,
     now: number = Date.now(),
   ): Promise<PersistedMonitoringState> {
     return this.enqueue(async () => {
       const { state } = await this.readNormalizedState(now);
-      const nextState: PersistedMonitoringState = {
+      const nextState = boundStateForM1Mutation({
         ...state,
         globalEnabled: enabled,
-      };
-      await this.writeState(nextState);
+      });
+      await this.writeState(nextState, enabled);
       return nextState;
     });
   }
@@ -432,10 +756,10 @@ export class ChromeStorageMonitoringStore implements MonitoringRepository {
         pausedSet.delete(pageOrigin);
       }
 
-      const nextState: PersistedMonitoringState = {
+      const nextState = boundStateForM1Mutation({
         ...state,
         pausedOrigins: [...pausedSet],
-      };
+      });
       await this.writeState(nextState);
       return nextState;
     });
@@ -456,10 +780,10 @@ export class ChromeStorageMonitoringStore implements MonitoringRepository {
 
     return this.enqueue(async () => {
       const { state } = await this.readNormalizedState(now);
-      const nextState: PersistedMonitoringState = {
+      const nextState = boundStateForM1Mutation({
         ...state,
         authorizedOrigins: normalized,
-      };
+      });
       await this.writeState(nextState);
       return nextState;
     });
@@ -470,12 +794,14 @@ export class ChromeStorageMonitoringStore implements MonitoringRepository {
   ): Promise<ClearHistoryResult> {
     return this.enqueue(async () => {
       const { state } = await this.readNormalizedState(now);
-      const removedCount = state.events.length;
-      const nextState: PersistedMonitoringState = {
+      const removedCount = state.events.length + state.networkEvents.length;
+      const nextState = boundStateForM1Mutation({
         ...state,
         events: [],
         droppedEventCount: 0,
-      };
+        networkEvents: [],
+        droppedNetworkEventCount: 0,
+      });
       await this.writeState(nextState);
       return { state: nextState, removedCount };
     });
@@ -494,11 +820,18 @@ export class ChromeStorageMonitoringStore implements MonitoringRepository {
       const remaining = state.events.filter(
         (event) => event.pageOrigin !== pageOrigin,
       );
-      const removedCount = state.events.length - remaining.length;
-      const nextState: PersistedMonitoringState = {
+      const remainingNetwork = state.networkEvents.filter(
+        (event) => event.pageOrigin !== pageOrigin,
+      );
+      const removedCount =
+        state.events.length -
+        remaining.length +
+        (state.networkEvents.length - remainingNetwork.length);
+      const nextState = boundStateForM1Mutation({
         ...state,
         events: remaining,
-      };
+        networkEvents: remainingNetwork,
+      });
       await this.writeState(nextState);
       return { state: nextState, removedCount };
     });

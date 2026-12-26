@@ -1,0 +1,221 @@
+import { isMode, isRule, plausibleReport, policyKey, ruleKey } from "../shared/policy.js";
+import { sitePreferences } from "../shared/storage-reads.js";
+import { isContentNetworkAttempt } from "../shared/validation.js";
+import { ChromeStorageMonitoringStore } from "../storage/monitoring-store.js";
+import { reduceRequest, RequestCorrelation } from "./observation.js";
+import {
+  authorizeContentSender,
+  isExtensionUiSender,
+  type MonitoringServiceDeps,
+} from "./sender-auth.js";
+
+let observation: RequestCorrelation | undefined;
+let receivedMetadata = false;
+let resolveRuntimeDeps: (() => MonitoringServiceDeps | undefined) | undefined;
+
+export function clearObservation(): void {
+  observation?.clear();
+}
+
+export function resetObservationState(): void {
+  observation?.clear();
+  observation = undefined;
+  receivedMetadata = false;
+  resolveRuntimeDeps = undefined;
+}
+
+export function stopObservation(): void {
+  observation?.clear();
+  observation = undefined;
+  receivedMetadata = false;
+  try {
+    (chrome as Partial<typeof chrome>).webRequest?.onBeforeRequest.removeListener(
+      onBrowserRequest,
+    );
+  } catch {
+    // Chrome can invalidate the API binding during permission removal.
+  }
+}
+
+// Called synchronously at worker startup and retried on grants and UI checks.
+export function startObservation(
+  getDeps: () => MonitoringServiceDeps | undefined = resolveRuntimeDeps ?? (() => undefined),
+): boolean {
+  resolveRuntimeDeps = getDeps;
+  try {
+    const listener = (chrome as Partial<typeof chrome>).webRequest?.onBeforeRequest;
+    if (!listener) {
+      stopObservation();
+      return false;
+    }
+    if (observation && listener.hasListener(onBrowserRequest)) return true;
+    stopObservation();
+    registerObservation(listener, getDeps);
+    if (listener.hasListener(onBrowserRequest)) return true;
+  } catch {
+    // Optional observation must never prevent the rest of the worker from loading.
+  }
+  stopObservation();
+  return false;
+}
+
+function registerObservation(
+  listener: typeof chrome.webRequest.onBeforeRequest,
+  getDeps: () => MonitoringServiceDeps | undefined,
+): void {
+  const pending = new RequestCorrelation((id, scope) => {
+    const deps = getDeps();
+    if (!deps) return;
+    const { tabId, frameId, pageOrigin, documentId } = scope;
+    void (async () => {
+      if (
+        deps.monitoringStore instanceof ChromeStorageMonitoringStore &&
+        (await deps.sessionStore.hasReadyNetworkFrame?.(
+          tabId,
+          frameId,
+          pageOrigin,
+          documentId,
+        )) &&
+        (await chrome.permissions.contains({ permissions: ["webRequest"] }))
+      ) {
+        await deps.monitoringStore.observeExistingRequest(
+          id,
+          () => observation === pending,
+        );
+      }
+    })().catch(() => undefined);
+  });
+  listener.addListener(onBrowserRequest, {
+    urls: ["http://*/*", "https://*/*"],
+    types: ["xmlhttprequest", "ping"],
+  });
+  observation = pending;
+}
+
+function onBrowserRequest(details: chrome.webRequest.WebRequestBodyDetails): void {
+  const scope = reduceRequest(details);
+  const pending = observation;
+  if (!scope || !pending) return;
+  const { tabId, frameId, pageOrigin, documentId } = scope;
+  const store = resolveRuntimeDeps?.()?.sessionStore;
+  if (!store) return;
+  void pending
+    .browser(
+      scope,
+      () =>
+        store.hasReadyNetworkFrame?.(tabId, frameId, pageOrigin, documentId) ??
+        Promise.resolve(false),
+    )
+    .then((ready) => {
+      if (ready && pending === observation) receivedMetadata = true;
+    })
+    .catch(() => undefined);
+}
+
+export async function networkMessage(
+  message: Record<string, unknown>,
+  sender: chrome.runtime.MessageSender,
+  deps: MonitoringServiceDeps,
+): Promise<unknown> {
+  const store = deps.monitoringStore;
+  const received = Date.now();
+  const pending = observation;
+  if (isExtensionUiSender(sender, deps.runtimeId)) {
+    if (message.type === "PSS_OBSERVATION_STATUS") {
+      if (!(await chrome.permissions.contains({ permissions: ["webRequest"] }))) {
+        stopObservation();
+        return "off";
+      }
+      if (!startObservation()) return "unavailable";
+      return receivedMetadata ? "received" : "waiting";
+    }
+    if (message.type === "PSS_HISTORY") return store.getState();
+    if (
+      message.type === "PSS_RETENTION" &&
+      store instanceof ChromeStorageMonitoringStore &&
+      (message.hours === 1 ||
+        message.hours === 6 ||
+        message.hours === 24 ||
+        message.hours === 168)
+    ) {
+      await store.setRetention(message.hours * 3600000);
+      return true;
+    }
+    return false;
+  }
+  const auth = await authorizeContentSender(sender, deps, Date.now());
+  if (
+    !auth.ok ||
+    !sender.documentId ||
+    sender.frameId === undefined ||
+    (sender.documentLifecycle !== undefined &&
+      sender.documentLifecycle !== "active") ||
+    !(await deps.sessionStore.hasReadyNetworkFrame?.(
+      auth.tabId,
+      sender.frameId,
+      auth.pageOrigin,
+      sender.documentId,
+    ))
+  ) {
+    return false;
+  }
+  if (message.type === "PSS_PREFERENCES") {
+    return sitePreferences(chrome.storage.local, auth.pageOrigin);
+  }
+  if (message.type === "PSS_START") {
+    await chrome.scripting.executeScript({
+      world: "MAIN",
+      target: { tabId: auth.tabId, documentIds: [sender.documentId] },
+      files: ["page-monitor.js"],
+    });
+    return true;
+  }
+  const a = message.attempt;
+  if (
+    message.type !== "PSS_RECORD" ||
+    !isContentNetworkAttempt(a) ||
+    !store.appendNetworkEvents
+  ) {
+    return false;
+  }
+  const modeKey = policyKey(auth.pageOrigin);
+  const destinationKey = ruleKey(auth.pageOrigin, a.destinationOrigin ?? "");
+  const prefs = await chrome.storage.local.get([modeKey, destinationKey]);
+  const mode: unknown = prefs[modeKey];
+  const rule: unknown = prefs[destinationKey];
+  if (
+    !plausibleReport(
+      a,
+      isMode(mode) ? mode : "monitor",
+      isRule(rule) ? rule : undefined,
+    )
+  ) {
+    return false;
+  }
+  const eventId = crypto.randomUUID();
+  const result = await store.appendNetworkEvents(
+    [
+      {
+        ...a,
+        eventId,
+        timestamp: Date.now(),
+        schemaVersion: 1,
+        tabId: auth.tabId,
+        frameId: sender.frameId,
+        pageOrigin: auth.pageOrigin,
+        isThirdParty: a.destinationOrigin === auth.pageOrigin ? false : "unknown",
+        trustProvenance: "main_world_untrusted_page_telemetry",
+      },
+    ],
+    Date.now(),
+    true,
+  );
+  const saved = result.state.networkEvents.find(
+    (event) => event.eventId === eventId,
+  );
+  if (result.recordedCount !== 1 || !saved) return false;
+  if (pending && pending === observation) {
+    pending.page(saved, sender.documentId, received);
+  }
+  return true;
+}

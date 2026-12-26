@@ -1,21 +1,31 @@
 import { describe, expect, it } from "vitest";
 import { normalizeContentInteractionsFromSender } from "../extension/src/shared/field-event-normalizer.js";
 import {
+  MAX_NETWORK_EVENT_BYTES,
   MONITORING_BATCH_MAX_SIZE,
   MONITORING_MAX_EVENTS,
   MONITORING_MAX_FUTURE_SKEW_MS,
+  MONITORING_MAX_NETWORK_EVENTS,
 } from "../extension/src/shared/types.js";
 import {
+  getSerializedUtf8Bytes,
+  getUtf8ByteLength,
   isContentFieldBatchMessage,
   isContentFieldInteraction,
+  isContentNetworkAttempt,
   isExtensionToContentMessage,
   isFieldEvent,
   isLegacyPersistedMonitoringState,
   isLegacySessionMonitoringState,
+  isM1PersistedMonitoringState,
+  isM1SessionMonitoringState,
   isMonitoringRuntimeRequest,
   isMonitoringRuntimeResponse,
+  isNetworkEvent,
+  isNetworkFrameReadiness,
   isPersistedMonitoringState,
   isSessionMonitoringState,
+  recoverPartialPersistedMonitoringState,
 } from "../extension/src/shared/validation.js";
 
 function makeSenderTab(
@@ -556,12 +566,21 @@ describe("WS1 field contracts, validation, and sender normalization", () => {
         events: overMaxEvents,
         droppedEventCount: 0,
         recordedLimitations: [],
+        maxNetworkEvents: MONITORING_MAX_NETWORK_EVENTS,
+        networkEvents: [],
+        droppedNetworkEventCount: 0,
       }),
     ).toBe(false);
 
-    // Direct negative tests for isSessionMonitoringState & legacy migration guards
+    // Direct negative tests for isSessionMonitoringState & M1/legacy migration guards
     expect(isSessionMonitoringState({ activeTabIds: [1] })).toBe(false);
     expect(isSessionMonitoringState({ activeTabs: [] })).toBe(false);
+    expect(isSessionMonitoringState({ activeTabs: [], readyTabs: [] })).toBe(
+      false,
+    );
+    expect(
+      isM1SessionMonitoringState({ activeTabs: [], readyTabs: [] }),
+    ).toBe(true);
     expect(
       isLegacySessionMonitoringState({
         activeTabs: [{ tabId: 1, pageOrigin: "https://example.com" }],
@@ -573,18 +592,21 @@ describe("WS1 field contracts, validation, and sender normalization", () => {
           { tabId: 1, pageOrigin: "https://example.com", extra: true },
         ],
         readyTabs: [],
+        readyNetworkFrames: [],
       }),
     ).toBe(false);
     expect(
       isSessionMonitoringState({
         activeTabs: [{ tabId: 1, pageOrigin: "https://example.com/path" }],
         readyTabs: [],
+        readyNetworkFrames: [],
       }),
     ).toBe(false);
     expect(
       isSessionMonitoringState({
         activeTabs: [{ tabId: -1, pageOrigin: "https://example.com" }],
         readyTabs: [],
+        readyNetworkFrames: [],
       }),
     ).toBe(false);
     const overSessionLimit = Array.from({ length: 1_001 }, (_, idx) => ({
@@ -592,7 +614,34 @@ describe("WS1 field contracts, validation, and sender normalization", () => {
       pageOrigin: "https://example.com",
     }));
     expect(
-      isSessionMonitoringState({ activeTabs: overSessionLimit, readyTabs: [] }),
+      isSessionMonitoringState({
+        activeTabs: overSessionLimit,
+        readyTabs: [],
+        readyNetworkFrames: [],
+      }),
+    ).toBe(false);
+
+    expect(
+      isNetworkFrameReadiness({
+        tabId: 1,
+        frameId: 0,
+        pageOrigin: "https://example.com",
+      }),
+    ).toBe(true);
+    expect(
+      isNetworkFrameReadiness({
+        tabId: 1,
+        frameId: -1,
+        pageOrigin: "https://example.com",
+      }),
+    ).toBe(false);
+    expect(
+      isNetworkFrameReadiness({
+        tabId: 1,
+        frameId: 0,
+        pageOrigin: "https://example.com",
+        extra: true,
+      }),
     ).toBe(false);
 
     // WS3 contracts: form submit, event_queue_overflow, FIELD_MONITOR_READY, RECORD_MONITORING_LIMITATION, STOP_FIELD_MONITORING
@@ -699,5 +748,197 @@ describe("WS1 field contracts, validation, and sender normalization", () => {
         events: [],
       }),
     ).toBe(true);
+    expect(
+      isM1PersistedMonitoringState({
+        schemaVersion: 1,
+        globalEnabled: true,
+        pausedOrigins: [],
+        authorizedOrigins: [],
+        retentionMs: 86_400_000,
+        maxEvents: MONITORING_MAX_EVENTS,
+        events: [],
+        droppedEventCount: 0,
+        recordedLimitations: [],
+      }),
+    ).toBe(true);
   });
+
+  it("validates M2 NetworkEvent, ContentNetworkAttempt, UTF-8 byte calculation, and rejects unsafe fields", () => {
+    const validAttempt = {
+      eventId: "net_attempt_001",
+      requestApi: "fetch",
+      method: "POST",
+      destinationOrigin: "https://collector.example",
+      payloadType: "json_like",
+      bodyByteLength: 42,
+      inspectionStatus: "inspected_metadata",
+      coverageFlags: ["late_injection"],
+      timestamp: 1_700_000_000_000,
+      sequence: 1,
+    };
+    expect(isContentNetworkAttempt(validAttempt)).toBe(true);
+
+    const validNetworkEvent = {
+      eventId: "net_event_0001",
+      schemaVersion: 1,
+      requestApi: "fetch",
+      method: "POST",
+      destinationOrigin: "https://collector.example",
+      isThirdParty: true,
+      payloadType: "json_like",
+      bodyByteLength: 42,
+      inspectionStatus: "inspected_metadata",
+      trustProvenance: "main_world_untrusted_page_telemetry",
+      coverageFlags: ["late_injection"],
+      timestamp: 1_700_000_000_000,
+      sequence: 1,
+      tabId: 1,
+      frameId: 0,
+      pageOrigin: "https://example.com",
+    };
+    expect(isNetworkEvent(validNetworkEvent)).toBe(true);
+    for (const [check, fixture] of [[isContentNetworkAttempt, validAttempt], [isNetworkEvent, validNetworkEvent]] as const) {
+      const unreadable = { ...fixture, inspectionStatus: "uninspected_stream" };
+      const evidence = { category: "email", timing: "before", action: "observed" };
+      expect(check({ ...fixture, evidence })).toBe(true);
+      expect(check({ ...unreadable, evidence })).toBe(false);
+      expect(check({ ...unreadable, evidence: { ...evidence, action: "unverified" } })).toBe(false);
+      expect(check({ ...fixture, destinationOrigin: null, evidence })).toBe(false);
+      expect(check({ ...unreadable, evidence: { category: "none", timing: "unknown", action: "unverified" } })).toBe(true);
+    }
+
+    // Rejects raw bodies, payload values, JSON keys, FormData keys, URLSearchParams keys, headers
+    for (const forbiddenKey of [
+      "body",
+      "rawBody",
+      "payload",
+      "value",
+      "jsonKeys",
+      "keys",
+      "formKeys",
+      "fieldNames",
+      "urlSearchParamsKeys",
+      "searchParams",
+      "headers",
+      "rawUrl",
+      "path",
+      "query",
+      "fragment",
+      "credentials",
+    ]) {
+      expect(
+        isNetworkEvent({ ...validNetworkEvent, [forbiddenKey]: "sensitive" }),
+      ).toBe(false);
+      expect(
+        isContentNetworkAttempt({ ...validAttempt, [forbiddenKey]: "sensitive" }),
+      ).toBe(false);
+    }
+
+    // Rejects URL paths, query strings, fragments, and credentials in destinationOrigin
+    for (const badDest of [
+      "https://collector.example/api/leak",
+      "https://collector.example?secret=123",
+      "https://collector.example#token=abc",
+      "https://user:pass@collector.example",
+      "data:text/plain,leak",
+      "javascript:alert(1)",
+    ]) {
+      expect(
+        isNetworkEvent({ ...validNetworkEvent, destinationOrigin: badDest }),
+      ).toBe(false);
+      expect(
+        isContentNetworkAttempt({ ...validAttempt, destinationOrigin: badDest }),
+      ).toBe(false);
+    }
+
+    // Allows destinationOrigin: null with unknown third-party attribution when destination fails safely
+    expect(
+      isNetworkEvent({
+        ...validNetworkEvent,
+        destinationOrigin: null,
+        isThirdParty: "unknown",
+        inspectionStatus: "uninspected_error",
+        coverageFlags: ["destination_unverified"],
+      }),
+    ).toBe(true);
+
+    // Rejects duplicate coverageFlags and invalid trustProvenance
+    expect(
+      isNetworkEvent({
+        ...validNetworkEvent,
+        coverageFlags: ["late_injection", "late_injection"],
+      }),
+    ).toBe(false);
+    expect(
+      isNetworkEvent({
+        ...validNetworkEvent,
+        trustProvenance: "browser_verified",
+      }),
+    ).toBe(false);
+
+    // Multi-byte UTF-8 size calculation (> string .length) and MAX_NETWORK_EVENT_BYTES enforcement
+    const twoByteText = "é".repeat(10); // 10 UTF-16 code units, 20 UTF-8 bytes
+    expect(twoByteText).toHaveLength(10);
+    expect(getUtf8ByteLength(twoByteText)).toBe(20);
+    expect(getSerializedUtf8Bytes({ text: twoByteText })).toBeGreaterThan(25);
+
+    const oversizedOrigin = `https://${"a".repeat(500)}.example`;
+    const nearLimitEvent = {
+      ...validNetworkEvent,
+      destinationOrigin: oversizedOrigin,
+      coverageFlags: [
+        "late_injection",
+        "wrapper_tampered",
+        "early_buffer_overflow",
+        "bridge_handshake_timeout",
+        "destination_unverified",
+        "missing_frame_id",
+      ],
+      eventId: "e".repeat(64),
+    };
+    const bytes = getSerializedUtf8Bytes(nearLimitEvent);
+    if (bytes <= MAX_NETWORK_EVENT_BYTES) {
+      expect(isNetworkEvent(nearLimitEvent)).toBe(true);
+    } else {
+      expect(isNetworkEvent(nearLimitEvent)).toBe(false);
+    }
+
+    // Partial M1/M2 recovery preserves valid M1 state and strips unsafe network entries
+    const partial = recoverPartialPersistedMonitoringState({
+      schemaVersion: 1,
+      globalEnabled: true,
+      pausedOrigins: ["https://paused.example"],
+      authorizedOrigins: ["https://auth.example"],
+      retentionMs: 86_400_000,
+      maxEvents: MONITORING_MAX_EVENTS,
+      events: [],
+      droppedEventCount: 2,
+      networkEvents: [validNetworkEvent, { ...validNetworkEvent, body: "leak" }],
+    });
+    expect(partial).not.toBeNull();
+    expect(partial?.maxNetworkEvents).toBe(MONITORING_MAX_NETWORK_EVENTS);
+    expect(partial?.networkEvents).toHaveLength(1);
+    expect(partial?.droppedNetworkEventCount).toBe(1);
+    expect(partial?.pausedOrigins).toEqual(["https://paused.example"]);
+
+    expect(
+      recoverPartialPersistedMonitoringState({
+        schemaVersion: 1,
+        globalEnabled: true,
+        pausedOrigins: [],
+        authorizedOrigins: [],
+        retentionMs: 86_400_000,
+        maxEvents: MONITORING_MAX_EVENTS,
+        events: [],
+        unknownKey: true,
+      }),
+    ).toBeNull();
+  });
+});
+
+it("only accepts supported read metadata without values", () => {
+  const read = makeInteraction({ eventType: "script_read" });
+  expect(isContentFieldInteraction(read)).toBe(true);
+  expect(isContentFieldInteraction({ ...read, fieldType: "password" })).toBe(false);
+  expect(isContentFieldInteraction({ ...read, value: "synthetic" })).toBe(false);
 });

@@ -5,3 +5,9 @@ coverage/
 *.tsbuildinfo
 .DS_Store
 Thumbs.db
+Pre-Submit-Sniffer-*.zip
+GitHub-Upload*/
+.env
+.env.*
+*.pem
+*.crx

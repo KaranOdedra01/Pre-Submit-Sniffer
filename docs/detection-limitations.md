@@ -1,29 +1,62 @@
-# Detection Scope & Limitations (M1 — Field Monitoring)
+# Detection coverage
 
-Pre-Submit Sniffer **M1** is intentionally scoped to **local-only form field interaction metadata**. It never inspects network traffic, never reads entered field values, and never blocks website requests.
+### Interpreting the investigation timeline
 
-## Capability & Coverage Matrix (M1)
+An edit reference supports a category association. It cannot establish which script read a field or which exact value was sent. Multiple candidates stay ambiguous even if only one remains in history. Older reports, missing records, incompatible hints and delayed timestamps outside the 15-second window can leave an edit unavailable. The dashboard never substitutes a nearby event. Submit timing is page context and cannot establish consent or identify a particular form.
 
-| Surface / Feature | Status in M1 | Implementation & Scope Details |
+The request timestamp describes a recorded report. The optional Chrome marker indicates a metadata correlation within 750 ms. It cannot establish the request body, dispatch time, receipt or independent confirmation of a page-reported cancellation.
+
+The dashboard range counts retained activity matching the chosen filters. Page size affects only how many rows are displayed at once. Earlier events can move between pages as new reports arrive or retention removes old events. An empty filtered result does not establish that no requests occurred. Outcomes without evidence appear under the unverified filter.
+
+| Surface | Evidence | Protection |
 | --- | --- | --- |
-| `<input>` controls | **Supported** | Covers `text`, `password`, `email`, `tel`, `number`, `search`, `url`, `date`, `datetime-local`, `month`, `week`, `time`, `checkbox`, `radio`, `file`, and unrecognized input types mapped to `other`. Excludes `hidden`, `button`, `submit`, `reset`, and `image`. |
-| `<textarea>`, `<select>`, `[contenteditable]` | **Supported** | Detects interaction events (`focus`, `input`, `change`, `blur`) using capture-phase delegation (`useCapture: true`). `select` distinguishes `select-one` vs `select-multiple`; `contenteditable` walks up to the host (respecting `contenteditable="false"`). |
-| `<form>` submit events | **Supported** | Emits one form-level `submit` event (`controlKind: "form"`, `fieldType: "form"`) per DOM `Event` instance (`WeakSet<Event>` deduplication). Does not enumerate fields or values on submit. |
-| Dynamic DOM insertions | **Supported** | Covered by capture-phase listeners on `document` / discovered open `ShadowRoot`s plus `MutationObserver` (`childList`, `subtree`) for dynamic light-DOM controls and newly inserted open Shadow DOM hosts. |
-| Open Shadow DOM (`mode: "open"`) | **Supported (with pre-focus non-composed caveat)** | Recursively observes existing open `ShadowRoot`s on load and in `MutationObserver` `addedNodes`, marks `inShadowDom: true`, and discovers post-load `attachShadow({ mode: "open" })` hosts dynamically via `event.composedPath()` on composed events (`focusin`, `input`, `focusout`). Non-composed `change`/`submit` events dispatched *before* the first composed interaction on a post-load attached open shadow root cannot cross the shadow boundary without monkey-patching (`attachShadow` is intentionally not monkey-patched). |
-| Closed Shadow DOM (`mode: "closed"`) | **Unsupported (intentional)** | Chrome/DOM encapsulates closed shadow roots from extension isolated worlds without prototype tampering. Controls inside closed shadow roots are never observed. |
-| Same-origin & cross-origin `<iframe>` | **Conditional** | **Temporary `activeTab` mode** injects top frame only (`frameIds: [0]`). **Persistent per-origin mode** registers `allFrames: true`, covering frames whose origin matches an explicitly granted persistent permission (`sender.tab.url` fallback is blocked for subframes). Subframes on other ungranted origins remain unobserved (`sender.origin === "null"` sandboxed frames are rejected). |
-| `autocomplete` sensitivity hints | **Memory-only allowlist** | Inspects the `autocomplete` attribute transiently in memory via `AUTOCOMPLETE_HINT_MAP` (`password`, `email`, `tel`, `card_like`, `text_or_other`, `unknown`). Unknown or stripped section/shipping/billing tokens map to `"unknown"`; raw attribute strings are never emitted, logged, or stored. `input[type="password"]` always maps to `"password"`. |
-| Entered field values & page text | **Never read (by design)** | The extension never reads `.value`, `selectedOptions` labels, `textContent`, `innerText`, `innerHTML`, clipboard data, cookies, or web storage. |
-| Network APIs (`fetch`, XHR, `sendBeacon`, `WebSocket`) | **Not implemented in M1** | Planned for **M2**. M1 cannot observe whether a page script reads or transmits form data. |
-| PII value matching & correlation | **Not implemented in M1** | Planned for **M3**. |
-| Request blocking / warning / DNR | **Not implemented in M1** | Planned for **M4**. M1 is observation-only and never cancels requests or claims site safety. |
+| Accessible input, textarea, select, editable controls and forms | Interaction metadata, including dynamic controls and common open shadow roots | None |
+| Trusted input events | Email and telephone types, text inputs with email or tel autocomplete, and cc-number autocomplete on text, number, email or telephone inputs. Phone numbers require 10–15 digits and cards require 13–19 digits and Luhn validation. | Candidates only, no password values |
+| fetch | API attempt, origin, method, supported explicit body and query | Matching GET, HEAD, POST, PUT, PATCH or DELETE with known destination in Warn or Strict |
+| XMLHttpRequest | open and send metadata, supported bodies and query. GET and HEAD ignore a supplied body. | Matching GET, HEAD, POST, PUT, PATCH or DELETE with known destination in Warn or Strict |
+| sendBeacon | Attempt, destination, supported data and query | Matching POST with known destination in Warn or Strict (returns false on cancel) |
+| WebSocket | Outgoing send arguments and URL query | Observe only |
+| Form submit | A trusted submit expires candidates for its form, including in open shadow roots observed after a qualifying edit. Other forms and standalone inputs keep their own windows. | No native form interception |
+| Bounded strings | Whole values, nested JSON string values, form-encoded values including a JSON object or array per entry | Eligible on supported fetch, XHR and sendBeacon calls |
+| URLSearchParams and FormData | Up to 128 string entries and 65,536 combined value characters, no files. One JSON layer per value. Form-encoded strings also have a 128-entry limit. | Eligible on supported fetch, XHR and sendBeacon calls |
+| Request bodies, streams, binary, files, opaque accessors | Unverified, no stream consumption | None |
+| Base64, URL query | Standard/URL-safe Base64 strings and URL query parameters (within entry/size budgets) | Eligible on supported fetch, XHR and sendBeacon calls |
+| Custom encodings, headers | No dedicated decoding or matching | None |
+| Top frame under activeTab | Best effort after activation | Supported fetch only |
+| Other frames | A persistent grant for the frame origin and a document handshake are required. Temporary top-frame grants exclude child frames. | Chromium tested with two preauthorized synthetic hosts and an unauthorized sibling. |
+| Optional Chrome observation | HTTP(S) fetch and XHR share the xmlhttprequest class. Beacon uses ping. Both hosts need access. Only compatible metadata for inspected matches is annotated. | Passive only. No WebSocket frames, headers, bodies, preflight correlation or delivery verification. |
+| Closed shadow roots, workers, native channels, saved APIs | May be invisible | None |
 
-## Persistence, Queueing, and Delivery Limits
+JSON documents share a 256-node limit per request. Only string values are compared. Object keys and JSON numbers are excluded. JSON inside a parsed string is not decoded again. A form value beginning with a brace or opening square bracket is treated as JSON. Malformed JSON, file entries or exhausted budgets make the whole comparison unverified, even if another entry matched. The monitor passes these calls through.
 
-- **Queue & batching (`message-bridge.ts`):** Buffers up to `200` interactions (`CONTENT_QUEUE_MAX_SIZE`) in memory and transmits batches of up to `50` (`MONITORING_BATCH_MAX_SIZE`) with `150ms` micro-batching (flushing immediately on `blur`, `change`, and `submit`).
-- **Queue overflow accountability:** If the `200`-event buffer saturates while in-flight batches are pinned immutable, older unsent queued events are shed and reported via idempotent `RECORD_MONITORING_LIMITATION` (`event_queue_overflow`) updates (`droppedEventCount` + server-timestamped `recordedLimitations` deduplicated up to `500` active entries over `5` minutes).
-- **Retry exhaustion & self-teardown:** Transient batch/limitation failures retry up to `3` times (`200ms`, `600ms`, `1500ms` backoff). After 3 failures or `INVALID_REQUEST` / context invalidation, monitoring degrades/stops locally (`teardown()`) and sends a best-effort `FIELD_MONITOR_STOPPED` notification so `readyTabs` does not remain stale.
-- **Page unload (`pagehide`):** Performs best-effort sequential flushing within a `250ms` deadline (`25ms` minimum per remaining batch/limitation). Delivery during abrupt tab termination or navigation is **best-effort, not guaranteed**.
-- **Local storage bounds (`chrome.storage.local`):** Retains up to `500` `FieldEvent` entries FIFO (`MONITORING_MAX_EVENTS`) and prunes entries older than `24` hours (`MONITORING_DEFAULT_RETENTION_MS`) or exceeding `+60s` future clock skew (`MONITORING_MAX_FUTURE_SKEW_MS`).
-- **Incognito windows:** Disabled unconditionally in M1.
+Form-encoded strings must have an equals sign in every nonempty pair. Raw keys containing whitespace, slashes, question marks, hash signs or colons prevent form decoding. Percent-encoded keys remain supported. This can miss unusual hand-built forms. Negative numbers and a single decimal point between digit sequences are excluded to reduce amount lookalikes. This also excludes phone numbers written as two groups separated by one dot. A phone in three dotted groups is still eligible.
+
+The first ordinary input.value read within 15 seconds of a qualifying edit may be reported. Coverage excludes passwords, pre-activation access, custom own value properties, native serialization, direct prototype calls and inaccessible frames. Detached fields and reads after submission can be missed. No source file attribution is available. A read alone establishes no transmission. The matcher requires a whole normalized scalar and a recent candidate in the same document. It trims email whitespace and removes common telephone/card separators. String processing is limited to 65,536 characters per value and JSON traversal to 256 nodes. Coincidental equality, duplicate fields and unusual submit flows can cause attribution errors. A submit event can be programmatic or prevented. Timing refers to observed events, not user intent. A new edit starts another candidate window.
+
+An observed API call may throw or never leave the browser. An allowance or cancellation is page-reported. Unsupported bodies and reduced coverage remain unverified. Different origins can belong to the same organization. No tracker reputation, name/address inference, numerical safety score or independent browser request correlation.
+
+Alerts depend on the active document, page instrumentation and a successful worker response. An immediate navigation, a covered frame or a hostile page can prevent display. A matching attempt is distinct from confirmed receipt. No desktop notification is sent. Warn mode asks about eligible calls first and the alert describes the resulting report.
+
+See the [known tracker list](tracker-list.md) for hostname scope, sources and limitations. Service labels rely on page-reported destinations and are independent of delivery and matching evidence.
+
+Wrapper replacement checks run periodically and affect each API separately. A change to WebSocket alone leaves an intact fetch wrapper eligible for cancellation. The popup warning covers the document as a whole. Replacement before injection, suppressed events, controls moved between roots and closed shadow trees can still cause missed or misattributed activity. A submit seen elsewhere in the document does not establish that a standalone input was submitted.
+
+### Evidence validation
+
+Multiple categories in one request contribute one attempt and one match. The dashboard distinguishes a single plausible edit per category from several plausible edits and unavailable records. Even a unique recent edit cannot establish that the website read that specific field. The primary category prioritizes card-like data. JSON numbers are not converted to text for matching. The API breakdown counts retained reports, so it cannot estimate invisible traffic or show that a wrapper is currently intact.
+
+The popup represents the top page. A separately authorized frame may appear under its own origin in the dashboard. Embedded documents can require reloading after permission or pause changes. Document teardown and restoration from the back-forward cache are best effort.
+
+Chrome may require a full browser restart after granting webRequest. Missing, delayed, overlapping or redirected requests, inactive documents, worker suspension and storage limits can leave activity without an annotation. Even a unique pair can be coincidental. Paths and query strings are discarded, so two endpoints on one origin can appear identical.
+
+**Recheck status** verifies the listener and retries registration when possible. It cannot force Chrome to deliver an event. The displayed status is a snapshot across monitored sites since the current listener started. A new worker can show a waiting state alongside older saved annotations. An interrupted comparison is lost and is never reconstructed from history.
+
+The annotation count divides annotated reports by all saved field matches in the selected site scope, including reported stops and unsupported request classes. The uninspected count divides attempts whose inspection status differs from `inspected_metadata` by all saved attempts in that scope. Neither denominator includes requests that produced no report. These ratios cannot measure detection accuracy.
+
+The production field monitor ignores script-dispatched edits and submits. Script-read signals remain page reports and need a recent trusted edit. The isolated monitor checks match categories against recent trusted edits without reading values. This can omit reports when event ordering, shadow boundaries or unusually many simultaneous edits prevent corroboration. Reports that disagree with the current mode or destination rule can be dropped. A same-category edit cannot prove a particular value was transmitted.
+
+Each document allows 20 pending messages and 120 reports per ten-second window. Attempts without a field match are omitted once total usage reaches 16 pending or 108 forwarded. A burst of matches can still exhaust all slots. The bridge remembers the most recent 128 accepted sequence numbers. Failed or evicted records do not trigger a successful recording acknowledgement. The popup can show readiness again after a successful report at least ten seconds after the last omission. Earlier gaps remain.
+
+The browser comparison buffer also discards pending work if more than 128 requests await document checks or more than 128 comparison groups would be needed. New comparisons pause for 1.5 seconds. These limits affect reports and annotations. They do not make a request cancellation decision.
+
+Uninspected bodies cannot produce a valid field match. If evidence accompanies an uninspected body or a missing destination, its action must be unverified. A page can still supply misleading metadata that passes consistency checks. A match alone cannot establish delivery.

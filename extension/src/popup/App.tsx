@@ -1,3 +1,10 @@
+import { useLanguage } from "../use-language";
+import { t, language } from "../i18n";
+import { DisplayTools } from "../guide";
+import { Brand } from "../activity";
+import { fieldAction } from "../history";
+import { useHistory } from "../history";
+import { AlertSetting, SitePanel } from "../reports";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import type {
   ExtensionStatusSnapshot,
@@ -31,11 +38,11 @@ export type AppProps = PopupBrowserAdapters;
 function formatStatusLabel(status: MonitoringStatus): string {
   switch (status) {
     case "active":
-      return "Monitoring Active";
+      return t("Monitoring Active");
     case "paused":
-      return "Monitoring Paused";
+      return t("Monitoring Paused");
     case "unavailable":
-      return "Monitoring Unavailable";
+      return t("Monitoring Unavailable");
   }
 }
 
@@ -53,11 +60,11 @@ function formatStatusClasses(status: MonitoringStatus): string {
 function formatAccessMode(mode: SiteAccessMode): string {
   switch (mode) {
     case "active_tab_temporary":
-      return "Temporary tab access";
+      return t("Temporary tab access");
     case "persistent_origin":
-      return "Persistent origin access";
+      return t("Always allowed");
     case "none":
-      return "Not authorized";
+      return t("Not authorized");
   }
 }
 
@@ -66,30 +73,32 @@ function describeStatusDetail(
   summary: MonitoringStateSummary,
 ): string {
   if (activeTab.incognito) {
-    return "Field monitoring is disabled in Incognito windows.";
+    return t("Field monitoring is disabled in Incognito windows.");
   }
 
   if (summary.currentOrigin === null) {
-    return "Unavailable on restricted Chrome or non-HTTP(S) pages.";
+    return t("Open a regular website to start monitoring.");
   }
 
   if (!summary.globalEnabled) {
-    return "Global field monitoring is paused across all sites.";
+    return t("Monitoring is paused on all sites.");
   }
 
   if (summary.pausedOrigins.includes(summary.currentOrigin)) {
-    return "Monitoring is paused for this origin.";
+    return t("Monitoring is paused for this site.");
   }
 
   if (summary.siteAccessMode === "none") {
-    return "Grant temporary tab access or persistent origin permission to monitor supported form controls.";
+    return t("Turn on monitoring to see what this site tries to send.");
   }
 
   if (summary.status === "unavailable") {
-    return "Site access is authorized, but the page monitor is not ready yet. Activate or reload this tab.";
+    return t(
+      "Site access is authorized, but the page monitor is not ready yet. Activate or reload this tab.",
+    );
   }
 
-  return "Recording local field interaction metadata only. Values, passwords, and page text are never read or stored.";
+  return t("We can see form activity. Some requests may be missed.");
 }
 
 export function App({
@@ -99,6 +108,7 @@ export function App({
   removeOriginPermission,
   subscribeSessionChanges,
 }: AppProps) {
+  useLanguage();
   const client = useMemo(
     () =>
       createPopupClient({
@@ -125,7 +135,9 @@ export function App({
 
   const [loadState, setLoadState] = useState<LoadState>({ kind: "loading" });
   const [busyAction, setBusyAction] = useState<boolean>(false);
-  const [actionFeedback, setActionFeedback] = useState<string | null>(null);
+  const [actionFeedback, setActionFeedback] = useState<string | number | null>(
+    null,
+  );
   const [actionError, setActionError] = useState<string | null>(null);
   const [confirmClear, setConfirmClear] = useState<ClearConfirmScope>("none");
 
@@ -244,9 +256,7 @@ export function App({
       finished = true;
       clearReadinessWaiters();
       setActionFeedback(null);
-      setActionError(
-        "Temporary access was granted, but page monitor readiness was not confirmed. Reload the tab or try again.",
-      );
+      setActionError("Monitoring did not start. Reload the tab and try again.");
     };
 
     const scheduleNextPoll = () => {
@@ -278,7 +288,7 @@ export function App({
           finished = true;
           clearReadinessWaiters();
           setActionError(null);
-          setActionFeedback("Temporary tab monitoring activated.");
+          setActionFeedback("Monitoring is on for this tab.");
           return;
         }
         if (nextSummary.status !== "unavailable") {
@@ -320,7 +330,7 @@ export function App({
         return;
       }
       if (updated.status === "active") {
-        setActionFeedback("Temporary tab monitoring activated.");
+        setActionFeedback("Monitoring is on for this tab.");
         return;
       }
       if (updated.status === "unavailable") {
@@ -338,8 +348,7 @@ export function App({
     const support = client.checkPersistentSupport(pageOrigin);
     if (!support.supported || support.matchPattern === undefined) {
       setActionError(
-        support.reason ??
-          "Persistent monitoring is unavailable for this origin.",
+        support.reason ?? "Persistent monitoring is unavailable for this site.",
       );
       return;
     }
@@ -350,17 +359,18 @@ export function App({
       const granted = await client.requestOriginPermission(matchPattern);
       if (!granted) {
         if (mountedRef.current) {
-          setActionFeedback(
-            "Site permission request was denied. No persistent access was granted.",
-          );
+          setActionFeedback("Chrome did not give access to this site.");
         }
         return;
       }
 
       await client.syncOriginPermissions();
-      await refreshSummary(tabId);
+      const summary = await refreshSummary(tabId);
       if (mountedRef.current) {
-        setActionFeedback("Persistent monitoring enabled for this origin.");
+        setActionFeedback(summary.currentOrigin === pageOrigin &&
+          summary.siteAccessMode === "persistent_origin" && summary.status === "active"
+          ? "Monitoring is on for this site."
+          : "Access granted. Check the site status before relying on monitoring.");
       }
     });
   }
@@ -369,8 +379,7 @@ export function App({
     const support = client.checkPersistentSupport(pageOrigin);
     if (!support.supported || support.matchPattern === undefined) {
       setActionError(
-        support.reason ??
-          "Persistent monitoring is unavailable for this origin.",
+        support.reason ?? "Persistent monitoring is unavailable for this site.",
       );
       return;
     }
@@ -378,11 +387,12 @@ export function App({
     const matchPattern = support.matchPattern;
     void runAction(async () => {
       setConfirmClear("none");
-      await client.removeOriginPermission(matchPattern);
+      const removed = await client.removeOriginPermission(matchPattern);
       await client.syncOriginPermissions();
-      await refreshSummary(tabId);
+      const summary = await refreshSummary(tabId);
       if (mountedRef.current) {
-        setActionFeedback("Persistent permission revoked for this origin.");
+        setActionFeedback(removed && !summary.authorizedOrigins.includes(pageOrigin)
+          ? "Always-on access removed." : "Could not confirm removal of site access.");
       }
     });
   }
@@ -395,8 +405,8 @@ export function App({
       if (mountedRef.current) {
         setActionFeedback(
           nextEnabled
-            ? "Global monitoring resumed."
-            : "Global monitoring paused.",
+            ? "Monitoring is back on."
+            : "Monitoring is paused on all sites.",
         );
       }
     });
@@ -414,8 +424,8 @@ export function App({
       if (mountedRef.current) {
         setActionFeedback(
           nextPaused
-            ? "Monitoring paused for this origin."
-            : "Monitoring resumed for this origin.",
+            ? "Monitoring paused for this site."
+            : "Monitoring resumed for this site.",
         );
       }
     });
@@ -434,33 +444,23 @@ export function App({
       await refreshSummary(tabId);
       if (mountedRef.current) {
         setConfirmClear("none");
-        setActionFeedback(
-          `Cleared ${String(removed)} recorded metadata event${removed === 1 ? "" : "s"}.`,
-        );
+        setActionFeedback(removed);
       }
     });
   }
 
   return (
-    <main className="w-[360px] p-4 text-sm text-slate-800">
-      <header className="border-b border-slate-200 pb-3">
-        <div className="flex items-center justify-between gap-2">
-          <h1 className="text-base font-semibold text-slate-900">
-            Pre-Submit Sniffer
-          </h1>
-          <span className="rounded bg-slate-200 px-2 py-0.5 text-xs font-medium text-slate-700">
-            M1 Field Monitor
-          </span>
-        </div>
-        <p className="mt-1 text-xs text-slate-600">
-          Your data shouldn&apos;t leave before you say so.
-        </p>
+    <main className="popup">
+      <header>
+        <Brand />
+        <span>{t("Local only")}</span>
       </header>
 
-      <section className="mt-3 space-y-3" aria-live="polite">
+      <DisplayTools popup />
+      <section className="popup-body space-y-3" aria-live="polite">
         {loadState.kind === "loading" && (
           <p className="rounded-md border border-slate-200 bg-white p-3 text-xs text-slate-600">
-            Checking extension service worker status...
+            {t("Checking the extension...")}
           </p>
         )}
 
@@ -469,8 +469,8 @@ export function App({
             role="alert"
             className="rounded-md border border-amber-300 bg-amber-50 p-3 text-xs text-amber-900"
           >
-            <p className="font-medium">Service worker unavailable</p>
-            <p className="mt-1 text-amber-800">{loadState.message}</p>
+            <p className="font-medium">{t("Cannot reach the extension")}</p>
+            <p className="mt-1 text-amber-800">{t(loadState.message)}</p>
           </div>
         )}
 
@@ -509,7 +509,7 @@ interface ReadyPopupViewProps {
   readonly summary: MonitoringStateSummary;
   readonly busyAction: boolean;
   readonly actionError: string | null;
-  readonly actionFeedback: string | null;
+  readonly actionFeedback: string | number | null;
   readonly confirmClear: ClearConfirmScope;
   readonly checkPersistentSupport: (pageOrigin: string) => {
     readonly supported: boolean;
@@ -552,6 +552,22 @@ function ReadyPopupView({
   onConfirmClear,
 }: ReadyPopupViewProps) {
   const currentOrigin = summary.currentOrigin;
+  const data = useHistory();
+  const { history } = data;
+  const fields = history?.events.filter((e) => e.pageOrigin === currentOrigin);
+  const latest = fields ? (fields.at(-1) ?? null) : summary.latestOriginEvent;
+  const originCount =
+    history && fields
+      ? fields.length +
+        history.networkEvents.filter((e) => e.pageOrigin === currentOrigin)
+          .length
+      : summary.originEventCount;
+  const totalCount = history
+    ? history.events.length + history.networkEvents.length
+    : summary.totalEventCount;
+  const droppedCount = history
+    ? history.droppedEventCount + history.droppedNetworkEventCount
+    : summary.droppedEventCount;
   const tabId = activeTab.tabId;
   const isOriginEligible = currentOrigin !== null && !activeTab.incognito;
   const isOriginPaused =
@@ -568,7 +584,7 @@ function ReadyPopupView({
           role="alert"
           className="rounded-md border border-amber-300 bg-amber-50 p-2.5 text-xs text-amber-900"
         >
-          {actionError}
+          {t(actionError)}
         </div>
       )}
 
@@ -577,7 +593,11 @@ function ReadyPopupView({
           role="status"
           className="rounded-md border border-slate-200 bg-white p-2.5 text-xs text-slate-700"
         >
-          {actionFeedback}
+          {typeof actionFeedback === "string"
+            ? t(actionFeedback)
+            : language() === "en"
+              ? `Cleared ${String(actionFeedback)} event${actionFeedback === 1 ? "" : "s"}.`
+              : t("Cleared") + " · " + String(actionFeedback)}
         </div>
       )}
 
@@ -592,71 +612,25 @@ function ReadyPopupView({
             {formatAccessMode(summary.siteAccessMode)}
           </span>
         </div>
+        <dl className="mt-2">
+          <dt className="sr-only">{t("Website")}</dt>{" "}
+          <dd
+            data-testid="current-origin"
+            className="break-all text-base font-semibold text-slate-900"
+          >
+            {activeTab.incognito
+              ? t("Disabled (Incognito)")
+              : (currentOrigin ?? t("Unavailable on this page"))}
+          </dd>
+        </dl>
         <p className="mt-1.5 leading-relaxed">
           {describeStatusDetail(activeTab, summary)}
         </p>
       </div>
 
-      <dl className="divide-y divide-slate-200 rounded-md border border-slate-200 bg-white text-xs">
-        <div className="flex items-center justify-between gap-2 px-3 py-2">
-          <dt className="text-slate-600">Current origin</dt>
-          <dd
-            data-testid="current-origin"
-            className="truncate font-mono font-medium text-slate-900"
-          >
-            {activeTab.incognito
-              ? "Disabled (Incognito)"
-              : (currentOrigin ?? "Unavailable on this page")}
-          </dd>
-        </div>
-        <div className="flex items-center justify-between gap-2 px-3 py-2">
-          <dt className="text-slate-600">Origin events</dt>
-          <dd
-            data-testid="origin-event-count"
-            className="font-medium text-slate-900"
-          >
-            {summary.originEventCount}
-          </dd>
-        </div>
-        <div className="flex items-center justify-between gap-2 px-3 py-2">
-          <dt className="text-slate-600">Total local events</dt>
-          <dd
-            data-testid="total-event-count"
-            className="font-medium text-slate-900"
-          >
-            {summary.totalEventCount}
-          </dd>
-        </div>
-        <div className="flex items-center justify-between gap-2 px-3 py-2">
-          <dt className="text-slate-600">Dropped (queue overflow)</dt>
-          <dd
-            data-testid="dropped-event-count"
-            className="font-medium text-slate-900"
-          >
-            {summary.droppedEventCount}
-          </dd>
-        </div>
-        {summary.latestOriginEvent !== null && (
-          <div className="flex items-center justify-between gap-2 px-3 py-2">
-            <dt className="text-slate-600">Latest field category</dt>
-            <dd className="font-mono text-slate-800">
-              {summary.latestOriginEvent.fieldType} (
-              {summary.latestOriginEvent.eventType})
-            </dd>
-          </div>
-        )}
-        <div className="flex items-center justify-between gap-2 px-3 py-2">
-          <dt className="text-slate-600">Service worker</dt>
-          <dd className="font-medium text-slate-900">
-            Connected (v{extensionStatus.extensionVersion})
-          </dd>
-        </div>
-      </dl>
-
       {isOriginEligible && tabId !== null && (
-        <div className="space-y-2 rounded-md border border-slate-200 bg-white p-3 text-xs">
-          <p className="font-medium text-slate-800">Site monitoring controls</p>
-
+        <>
+          {" "}
           {(summary.siteAccessMode === "none" ||
             (summary.siteAccessMode === "active_tab_temporary" &&
               summary.status === "unavailable" &&
@@ -670,130 +644,187 @@ function ReadyPopupView({
               }}
               className="w-full rounded bg-slate-900 px-3 py-1.5 font-medium text-white hover:bg-slate-800 disabled:opacity-50"
             >
-              Activate on this tab
+              {t("Activate on this tab")}
             </button>
           )}
+        </>
+      )}
+      <SitePanel data={data} origin={currentOrigin} tabId={tabId} />
+      <details className="extra">
+        <summary>{t("Settings and history")}</summary>
+        <AlertSetting />
+        <dl className="divide-y divide-slate-200 rounded-md border border-slate-200 bg-white text-xs">
+          <div className="flex items-center justify-between gap-2 px-3 py-2">
+            <dt className="text-slate-600">{t("Actions on this site")}</dt>
+            <dd
+              data-testid="origin-event-count"
+              className="font-medium text-slate-900"
+            >
+              {originCount}
+            </dd>
+          </div>
+          <div className="flex items-center justify-between gap-2 px-3 py-2">
+            <dt className="text-slate-600">{t("Total local events")}</dt>
+            <dd
+              data-testid="total-event-count"
+              className="font-medium text-slate-900"
+            >
+              {totalCount}
+            </dd>
+          </div>
+          <div className="flex items-center justify-between gap-2 px-3 py-2">
+            <dt className="text-slate-600">{t("Missed actions")}</dt>
+            <dd
+              data-testid="dropped-event-count"
+              className="font-medium text-slate-900"
+            >
+              {droppedCount}
+            </dd>
+          </div>
+          {latest !== null && (
+            <div className="flex items-center justify-between gap-2 px-3 py-2">
+              <dt className="text-slate-600">{t("Last action")}</dt>
+              <dd className="font-mono text-slate-800">
+                {fieldAction(latest)}
+              </dd>
+            </div>
+          )}
+          <div className="flex items-center justify-between gap-2 px-3 py-2">
+            <dt className="text-slate-600">{t("Extension")}</dt>
+            <dd className="font-medium text-slate-900">
+              {t("Connected (v")}
+              {extensionStatus.extensionVersion})
+            </dd>
+          </div>
+        </dl>
 
-          {summary.siteAccessMode === "persistent_origin" ? (
+        {isOriginEligible && tabId !== null && (
+          <div className="space-y-2 rounded-md border border-slate-200 bg-white p-3 text-xs">
+            <p className="font-medium text-slate-800">{t("Site access")}</p>
+
+            {summary.siteAccessMode === "persistent_origin" ? (
+              <button
+                type="button"
+                disabled={busyAction}
+                onClick={() => {
+                  onRevokePersistent(currentOrigin, tabId);
+                }}
+                className="w-full rounded border border-slate-300 bg-white px-3 py-1.5 font-medium text-slate-800 hover:bg-slate-50 disabled:opacity-50"
+              >
+                {t("Remove always-on access")}
+              </button>
+            ) : persistentSupport.supported ? (
+              <button
+                type="button"
+                disabled={busyAction}
+                onClick={() => {
+                  onGrantPersistent(currentOrigin, tabId);
+                }}
+                className="w-full rounded border border-slate-300 bg-white px-3 py-1.5 font-medium text-slate-800 hover:bg-slate-50 disabled:opacity-50"
+              >
+                {t("Always monitor this site")}
+              </button>
+            ) : (
+              <p className="rounded bg-slate-100 px-2.5 py-2 text-slate-700">
+                {t(
+                  "For this site, you need to turn on monitoring in each tab.",
+                )}
+              </p>
+            )}
+
             <button
               type="button"
               disabled={busyAction}
               onClick={() => {
-                onRevokePersistent(currentOrigin, tabId);
+                onToggleOriginPause(currentOrigin, !isOriginPaused, tabId);
               }}
               className="w-full rounded border border-slate-300 bg-white px-3 py-1.5 font-medium text-slate-800 hover:bg-slate-50 disabled:opacity-50"
             >
-              Revoke persistent access
+              {isOriginPaused ? t("Resume this site") : t("Pause this site")}
             </button>
-          ) : persistentSupport.supported ? (
-            <button
-              type="button"
-              disabled={busyAction}
-              onClick={() => {
-                onGrantPersistent(currentOrigin, tabId);
-              }}
-              className="w-full rounded border border-slate-300 bg-white px-3 py-1.5 font-medium text-slate-800 hover:bg-slate-50 disabled:opacity-50"
-            >
-              Always monitor this origin
-            </button>
-          ) : (
-            <p className="rounded bg-slate-100 px-2.5 py-2 text-slate-700">
-              {persistentSupport.reason ??
-                "Persistent origin permission is unavailable for this origin."}
-            </p>
-          )}
+          </div>
+        )}
 
+        <div className="space-y-2 rounded-md border border-slate-200 bg-white p-3 text-xs">
           <button
             type="button"
             disabled={busyAction}
             onClick={() => {
-              onToggleOriginPause(currentOrigin, !isOriginPaused, tabId);
+              onToggleGlobal(!summary.globalEnabled, tabId);
             }}
             className="w-full rounded border border-slate-300 bg-white px-3 py-1.5 font-medium text-slate-800 hover:bg-slate-50 disabled:opacity-50"
           >
-            {isOriginPaused ? "Resume this origin" : "Pause this origin"}
+            {summary.globalEnabled
+              ? t("Pause all monitoring")
+              : t("Resume all monitoring")}
           </button>
-        </div>
-      )}
 
-      <div className="space-y-2 rounded-md border border-slate-200 bg-white p-3 text-xs">
-        <button
-          type="button"
-          disabled={busyAction}
-          onClick={() => {
-            onToggleGlobal(!summary.globalEnabled, tabId);
-          }}
-          className="w-full rounded border border-slate-300 bg-white px-3 py-1.5 font-medium text-slate-800 hover:bg-slate-50 disabled:opacity-50"
-        >
-          {summary.globalEnabled
-            ? "Pause all monitoring"
-            : "Resume global monitoring"}
-        </button>
-
-        {confirmClear === "none" ? (
-          <div className="flex gap-2">
-            {currentOrigin !== null && (
-              <button
-                type="button"
-                disabled={busyAction || summary.originEventCount === 0}
-                onClick={() => {
-                  onRequestClear("origin");
-                }}
-                className="flex-1 rounded border border-slate-300 bg-white px-2.5 py-1.5 font-medium text-slate-800 hover:bg-slate-50 disabled:opacity-50"
-              >
-                Clear origin history
-              </button>
-            )}
-            <button
-              type="button"
-              disabled={busyAction || summary.totalEventCount === 0}
-              onClick={() => {
-                onRequestClear("all");
-              }}
-              className="flex-1 rounded border border-slate-300 bg-white px-2.5 py-1.5 font-medium text-slate-800 hover:bg-slate-50 disabled:opacity-50"
-            >
-              Clear all history
-            </button>
-          </div>
-        ) : (
-          <div
-            role="group"
-            aria-label="Confirm history deletion"
-            className="space-y-2 rounded border border-amber-300 bg-amber-50 p-2.5"
-          >
-            <p className="font-medium text-amber-900">
-              {confirmClear === "origin"
-                ? "Delete locally stored events for this origin?"
-                : "Delete all locally stored monitoring events?"}
-            </p>
+          {confirmClear === "none" ? (
             <div className="flex gap-2">
+              {currentOrigin !== null && (
+                <button
+                  type="button"
+                  disabled={busyAction || originCount === 0}
+                  onClick={() => {
+                    onRequestClear("origin");
+                  }}
+                  className="flex-1 rounded border border-slate-300 bg-white px-2.5 py-1.5 font-medium text-slate-800 hover:bg-slate-50 disabled:opacity-50"
+                >
+                  {t("Clear site history")}
+                </button>
+              )}
               <button
                 type="button"
-                disabled={busyAction}
+                disabled={busyAction || totalCount === 0}
                 onClick={() => {
-                  onConfirmClear(confirmClear, currentOrigin, tabId);
+                  onRequestClear("all");
                 }}
-                className="flex-1 rounded bg-slate-900 px-2.5 py-1.5 font-medium text-white hover:bg-slate-800 disabled:opacity-50"
-              >
-                Confirm clear
-              </button>
-              <button
-                type="button"
-                disabled={busyAction}
-                onClick={onCancelClear}
                 className="flex-1 rounded border border-slate-300 bg-white px-2.5 py-1.5 font-medium text-slate-800 hover:bg-slate-50 disabled:opacity-50"
               >
-                Cancel
+                {t("Clear all history")}
               </button>
             </div>
-          </div>
-        )}
-      </div>
+          ) : (
+            <div
+              role="group"
+              aria-label={t("Confirm history deletion")}
+              className="space-y-2 rounded border border-amber-300 bg-amber-50 p-2.5"
+            >
+              <p className="font-medium text-amber-900">
+                {confirmClear === "origin"
+                  ? t("Delete history for this site?")
+                  : t("Delete history for all sites?")}
+              </p>
+              <div className="flex gap-2">
+                <button
+                  type="button"
+                  disabled={busyAction}
+                  onClick={() => {
+                    onConfirmClear(confirmClear, currentOrigin, tabId);
+                  }}
+                  className="flex-1 rounded bg-slate-900 px-2.5 py-1.5 font-medium text-white hover:bg-slate-800 disabled:opacity-50"
+                >
+                  {t("Confirm clear")}
+                </button>
+                <button
+                  type="button"
+                  disabled={busyAction}
+                  onClick={onCancelClear}
+                  className="flex-1 rounded border border-slate-300 bg-white px-2.5 py-1.5 font-medium text-slate-800 hover:bg-slate-50 disabled:opacity-50"
+                >
+                  {t("Cancel")}
+                </button>
+              </div>
+            </div>
+          )}
+        </div>
 
-      <p className="rounded-md border border-slate-200 bg-slate-100 p-2.5 text-xs leading-relaxed text-slate-700">
-        M1 observes supported form control metadata locally. Passwords, field
-        values, page contents, and network payloads are never collected or sent.
-      </p>
+        <p className="rounded-md border border-slate-200 bg-slate-100 p-2.5 text-xs leading-relaxed text-slate-700">
+          {t(
+            "We check recent email, phone and card entries for 15 seconds. We skip password fields and never save what you type.",
+          )}
+        </p>
+      </details>
     </>
   );
 }

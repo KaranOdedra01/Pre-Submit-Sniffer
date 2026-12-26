@@ -60,15 +60,18 @@ export class ScriptRegistry {
    */
   public async injectMonitor(
     tabId: number,
-    options: { readonly allFrames: boolean },
+    options: { readonly allFrames: boolean; readonly frameIds?: readonly number[] },
   ): Promise<boolean> {
     if (!Number.isInteger(tabId) || tabId < 0) {
       return false;
     }
 
-    const target: chrome.scripting.InjectionTarget = options.allFrames
-      ? { tabId, allFrames: true }
-      : { tabId, frameIds: [0] };
+    const target: chrome.scripting.InjectionTarget =
+      options.frameIds && options.frameIds.length > 0
+        ? { tabId, frameIds: [...options.frameIds] }
+        : options.allFrames
+          ? { tabId, allFrames: true }
+          : { tabId, frameIds: [0] };
 
     try {
       const results = await this.scripting.executeScript({

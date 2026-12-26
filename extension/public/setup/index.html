@@ -1,0 +1,502 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <title>Pre-Submit Sniffer · Setup</title>
+    <style>
+      * {
+        box-sizing: border-box;
+      }
+      body {
+        margin: 0;
+        background: #f5f6fc;
+        color: #20213b;
+        font:
+          17px/1.55 system-ui,
+          sans-serif;
+      }
+      main {
+        max-width: 920px;
+        margin: auto;
+        padding: 26px 16px 70px;
+      }
+      header,
+      nav,
+      article {
+        display: flex;
+        align-items: center;
+        gap: 12px;
+        flex-wrap: wrap;
+      }
+      header {
+        justify-content: space-between;
+      }
+      header b {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+      }
+      nav a {
+        padding: 5px 11px;
+        border-radius: 10px;
+        color: inherit;
+        text-decoration: none;
+      }
+      body:not(:has(:target)) a[href="#en"],
+      body:has(#en:target) a[href="#en"],
+      body:has(#hi:target) a[href="#hi"],
+      body:has(#gu:target) a[href="#gu"] {
+        color: white;
+        background: #5941cc;
+      }
+      span[lang] {
+        display: none;
+      }
+      body:not(:has(#gu:target, #hi:target)) span[lang="en"],
+      body:has(#hi:target) span[lang="hi"],
+      body:has(#gu:target) span[lang="gu"] {
+        display: inline;
+      }
+      h1 {
+        font-size: clamp(26px, 5vw, 38px);
+        letter-spacing: -0.02em;
+      }
+      h2 {
+        font-size: 21px;
+        margin: 34px 0 12px;
+        color: #5138bd;
+      }
+      article {
+        background: white;
+        box-shadow: 0 3px 12px #2d246408;
+        border: 1px solid #dfe1f0;
+        border-radius: 18px;
+        padding: 20px;
+        margin-bottom: 15px;
+        align-items: flex-start;
+        break-inside: avoid;
+      }
+      article b {
+        background: #ede9ff;
+        color: #4831b3;
+        border-radius: 50%;
+        width: 36px;
+        height: 36px;
+        text-align: center;
+        line-height: 36px;
+      }
+      p {
+        margin: 3px 0 5px;
+        flex: 1;
+        min-width: 0;
+        overflow-wrap: anywhere;
+      }
+      article a {
+        width: 100%;
+        text-align: center;
+      }
+      img {
+        max-width: 100%;
+        height: auto;
+        border-radius: 9px;
+        vertical-align: middle;
+      }
+      article img {
+        max-height: 560px;
+        object-fit: contain;
+        border: 1px solid #e7e7ef;
+      }
+      @media (prefers-color-scheme: dark) {
+        body {
+          background: #131527;
+          color: #eeeefa;
+        }
+        article {
+          background: #202338;
+          border-color: #444766;
+        }
+        h2 {
+          color: #c1afff;
+        }
+      }
+      @media print {
+        nav {
+          display: none;
+        }
+        h2 {
+          break-after: avoid;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <i id="en"></i><i id="hi"></i><i id="gu"></i>
+    <main>
+      <header>
+        <b
+          ><img width="40" src="../icons/icon-48.png" alt="" />Pre-Submit
+          Sniffer</b
+        >
+        <nav>
+          <a href="#en">English</a><a href="#hi" lang="hi">हिन्दी</a
+          ><a href="#gu" lang="gu">ગુજરાતી</a>
+        </nav>
+      </header>
+      <h1>
+        <span lang="en">Set up Pre-Submit Sniffer</span
+        ><span lang="hi">Pre-Submit Sniffer सेट करें</span
+        ><span lang="gu">Pre-Submit Sniffer સેટ કરો</span>
+      </h1>
+      <h2>
+        <span lang="en">Download and extract</span
+        ><span lang="hi">डाउनलोड करें और खोलें</span
+        ><span lang="gu">ડાઉનલોડ કરો અને ખોલો</span>
+      </h2>
+      <article>
+        <b>1</b>
+        <p>
+          <span lang="en"
+            >From the Pre-Submit Sniffer GitHub page, click Code → Download ZIP.
+            The screenshot shows the same menu on GitHub’s own docs
+            repository.</span
+          ><span lang="hi"
+            >Pre-Submit Sniffer के GitHub पेज पर Code → Download ZIP चुनें।
+            चित्र में GitHub के अपने प्रोजेक्ट का उदाहरण है।</span
+          ><span lang="gu"
+            >Pre-Submit Sniffer ના GitHub પેજ પર Code → Download ZIP પસંદ કરો.
+            ચિત્રમાં GitHub ના પોતાના પ્રોજેક્ટનું ઉદાહરણ છે.</span
+          >
+        </p>
+        <a href="download.png" target="_blank" rel="noopener"
+          ><img src="download.png" alt="download · 1"
+        /></a>
+      </article>
+      <article>
+        <b>2</b>
+        <p>
+          <span lang="en"
+            >Select the ZIP in Windows File Explorer. Click Extract all, choose
+            a permanent location and click Extract.</span
+          ><span lang="hi"
+            >Windows में ZIP चुनें। Extract all दबाएँ, फ़ोल्डर रखने की जगह चुनें
+            और Extract दबाएँ।</span
+          ><span lang="gu"
+            >Windows માં ZIP પસંદ કરો. Extract all દબાવો, કાયમી જગ્યા પસંદ કરો
+            અને Extract દબાવો.</span
+          >
+        </p>
+        <a href="extract.jpg" target="_blank" rel="noopener"
+          ><img src="extract.jpg" alt="extract · 2"
+        /></a>
+      </article>
+      <article>
+        <b>3</b>
+        <p>
+          <span lang="en"
+            >Open the extracted folder. Find the extension folder beside docs
+            and README. Keep it here while you use the extension.</span
+          ><span lang="hi"
+            >निकाले गए फ़ोल्डर में docs और README के पास extension फ़ोल्डर
+            ढूँढें। इसे यहीं रखें।</span
+          ><span lang="gu"
+            >ખોલેલા ફોલ્ડરમાં docs અને README ની બાજુમાં extension ફોલ્ડર શોધો.
+            તેને અહીં જ રાખો.</span
+          >
+        </p>
+        <a href="folder.jpg" target="_blank" rel="noopener"
+          ><img src="folder.jpg" alt="folder · 3"
+        /></a>
+      </article>
+      <h2>
+        <span lang="en">Set up Chrome</span
+        ><span lang="hi">Chrome सेट करें</span
+        ><span lang="gu">Chrome સેટ કરો</span>
+      </h2>
+      <article>
+        <b>4</b>
+        <p>
+          <span lang="en"
+            >Type chrome://extensions in Chrome’s address bar and press Enter.
+            Turn on Developer mode at the top right.</span
+          ><span lang="hi"
+            >Chrome के एड्रेस बार में chrome://extensions लिखें और Enter दबाएँ।
+            ऊपर दाईं ओर Developer mode चालू करें।</span
+          ><span lang="gu"
+            >Chrome ના એડ્રેસ બારમાં chrome://extensions લખો અને Enter દબાવો.
+            ઉપર જમણી બાજુ Developer mode ચાલુ કરો.</span
+          >
+        </p>
+        <a href="developer.png" target="_blank" rel="noopener"
+          ><img src="developer.png" alt="developer · 4"
+        /></a>
+      </article>
+      <article>
+        <b>5</b>
+        <p>
+          <span lang="en">Click Load unpacked at the top left.</span
+          ><span lang="hi">ऊपर बाईं ओर Load unpacked चुनें।</span
+          ><span lang="gu">ઉપર ડાબી બાજુ Load unpacked પસંદ કરો.</span>
+        </p>
+        <a href="unpacked.png" target="_blank" rel="noopener"
+          ><img src="unpacked.png" alt="unpacked · 5"
+        /></a>
+      </article>
+      <article>
+        <b>6</b>
+        <p>
+          <span lang="en"
+            >Choose the extension folder and click Select Folder. It must
+            contain manifest.json directly. Chrome’s folder picker may hide
+            files. Check in File Explorer if needed.</span
+          ><span lang="hi"
+            >extension फ़ोल्डर चुनें और Select Folder दबाएँ। उसमें manifest.json
+            होना चाहिए। फ़ाइल न दिखे तो File Explorer में देखें।</span
+          ><span lang="gu"
+            >extension ફોલ્ડર પસંદ કરીને Select Folder દબાવો. તેમાં
+            manifest.json હોવું જોઈએ. ફાઇલ ન દેખાય તો File Explorer માં
+            જુઓ.</span
+          >
+        </p>
+        <a href="manifest.jpg" target="_blank" rel="noopener"
+          ><img src="manifest.jpg" alt="manifest · 6"
+        /></a>
+      </article>
+      <article>
+        <b>7</b>
+        <p>
+          <span lang="en"
+            >Look for Pre-Submit Sniffer with its switch on. Click Details. Your
+            version and ID may differ.</span
+          ><span lang="hi"
+            >Pre-Submit Sniffer का स्विच चालू होना चाहिए। Details दबाएँ। आपका
+            संस्करण और ID अलग हो सकते हैं।</span
+          ><span lang="gu"
+            >Pre-Submit Sniffer ની સ્વિચ ચાલુ હોવી જોઈએ. Details દબાવો. તમારું
+            વર્ઝન અને ID અલગ હોઈ શકે છે.</span
+          >
+        </p>
+        <a href="installed.png" target="_blank" rel="noopener"
+          ><img src="installed.png" alt="installed · 7"
+        /></a>
+      </article>
+      <article>
+        <b>8</b>
+        <p>
+          <span lang="en"
+            >Turn on Pin to toolbar so the purple shield stays visible. If it is
+            already on, leave it on.</span
+          ><span lang="hi"
+            >बैंगनी ढाल दिखाने के लिए Pin to toolbar चालू करें। पहले से चालू हो
+            तो ऐसा ही रहने दें।</span
+          ><span lang="gu"
+            >જાંબલી ઢાલ દેખાય તે માટે Pin to toolbar ચાલુ કરો. પહેલેથી ચાલુ હોય
+            તો તેમ જ રાખો.</span
+          >
+        </p>
+        <a href="pin.png" target="_blank" rel="noopener"
+          ><img src="pin.png" alt="pin · 8"
+        /></a>
+      </article>
+      <h2>
+        <span lang="en">Practice offline</span
+        ><span lang="hi">ऑफ़लाइन अभ्यास</span
+        ><span lang="gu">ઑફલાઇન અભ્યાસ</span>
+      </h2>
+      <article>
+        <b>9</b>
+        <p>
+          <span lang="en"
+            >Click the purple shield, then Try a sample. If the welcome panel is
+            closed, choose Playground.</span
+          ><span lang="hi"
+            >बैंगनी ढाल पर क्लिक करके अभ्यास करें चुनें। अगर गाइड बंद है तो
+            अभ्यास खोलें।</span
+          ><span lang="gu"
+            >જાંબલી ઢાલ પર ક્લિક કરી અજમાવો પસંદ કરો. ગાઇડ બંધ હોય તો અભ્યાસ
+            ખોલો.</span
+          >
+        </p>
+        <a href="welcome.png" target="_blank" rel="noopener"
+          ><img src="welcome.png" alt="welcome · 9"
+        /></a>
+      </article>
+      <article>
+        <b>10</b>
+        <p>
+          <span lang="en"
+            >Keep Email before submit and Monitor selected. Click Add sample
+            email. You do not need to enter your own data.</span
+          ><span lang="hi"
+            >पहला उदाहरण और Monitor चुने रखें। नमूना ईमेल जोड़ें। अपनी जानकारी न
+            भरें।</span
+          ><span lang="gu"
+            >પહેલું ઉદાહરણ અને Monitor પસંદ રાખો. નમૂનાનો ઈમેલ ઉમેરો. પોતાની
+            વિગતો ન ભરો.</span
+          >
+        </p>
+        <a href="practice.png" target="_blank" rel="noopener"
+          ><img src="practice.png" alt="practice · 10"
+        /></a>
+      </article>
+      <article>
+        <b>11</b>
+        <p>
+          <span lang="en"
+            >Click Simulate an early request to see what a site might do before
+            you press Submit.</span
+          ><span lang="hi"
+            >सबमिट करने से पहले क्या हो सकता है यह देखने के लिए अनुरोध का अभ्यास
+            करें।</span
+          ><span lang="gu"
+            >સબમિટ કરતાં પહેલાં શું થઈ શકે તે જોવા વિનંતીનો અભ્યાસ કરો.</span
+          >
+        </p>
+        <a href="sample.png" target="_blank" rel="noopener"
+          ><img src="sample.png" alt="sample · 11"
+        /></a>
+      </article>
+      <article>
+        <b>12</b>
+        <p>
+          <span lang="en"
+            >Follow the arrow from shop.example to stats.example. This is a
+            simulation. Nothing was sent. Click Close.</span
+          ><span lang="hi"
+            >तीर shop.example से stats.example की ओर है। यह अभ्यास है। कुछ नहीं
+            भेजा गया। बंद करें।</span
+          ><span lang="gu"
+            >તીર shop.example થી stats.example તરફ છે. આ અભ્યાસ છે. કશું
+            મોકલાયું નથી. બંધ કરો.</span
+          >
+        </p>
+        <a href="result.png" target="_blank" rel="noopener"
+          ><img src="result.png" alt="result · 12"
+        /></a>
+      </article>
+      <h2>
+        <span lang="en">Monitor a website</span
+        ><span lang="hi">वेबसाइट पर नज़र रखें</span
+        ><span lang="gu">વેબસાઇટની દેખરેખ</span>
+      </h2>
+      <article>
+        <b>13</b>
+        <p>
+          <span lang="en"
+            >Open a regular website with a form. Click the shield, skip the
+            guide if open and click Activate on this tab. The example uses a
+            local test page.</span
+          ><span lang="hi"
+            >फ़ॉर्म वाली वेबसाइट खोलें। ढाल पर क्लिक करें। गाइड खुली हो तो
+            छोड़ें और इस टैब पर चालू करें चुनें। उदाहरण एक स्थानीय पेज का
+            है।</span
+          ><span lang="gu"
+            >ફોર્મવાળી વેબસાઇટ ખોલો. ઢાલ પર ક્લિક કરો. ગાઇડ ખુલ્લી હોય તો છોડો
+            અને આ ટૅબ પર ચાલુ કરો પસંદ કરો. ઉદાહરણ સ્થાનિક પેજનું છે.</span
+          >
+        </p>
+        <a href="activate.png" target="_blank" rel="noopener"
+          ><img src="activate.png" alt="activate · 13"
+        /></a>
+      </article>
+      <article>
+        <b>14</b>
+        <p>
+          <span lang="en"
+            >Leave Site mode on Monitor. Check for Monitoring Active and
+            Checking requests. Monitor observes supported activity and lets
+            requests continue.</span
+          ><span lang="hi"
+            >Monitor चुने रखें। देखें कि निगरानी और अनुरोध की जाँच चालू हैं। इस
+            मोड में अनुरोध नहीं रुकते।</span
+          ><span lang="gu"
+            >Monitor પસંદ રાખો. દેખરેખ અને વિનંતીઓની તપાસ ચાલુ છે તે જુઓ. આ મોડ
+            વિનંતીઓ રોકતો નથી.</span
+          >
+        </p>
+        <a href="monitor.png" target="_blank" rel="noopener"
+          ><img src="monitor.png" alt="monitor · 14"
+        /></a>
+      </article>
+      <article>
+        <b>15</b>
+        <p>
+          <span lang="en"
+            >Choose Open dashboard. This example uses test data. Your site may
+            show zero matches.</span
+          ><span lang="hi"
+            >डैशबोर्ड खोलें चुनें। यह उदाहरण जाँच के डेटा से बना है। आपकी साइट
+            पर शून्य मिलान भी हो सकते हैं।</span
+          ><span lang="gu"
+            >ડેશબોર્ડ ખોલો પસંદ કરો. આ ઉદાહરણ પરીક્ષણ માટેના ડેટાનું છે. તમારી
+            સાઇટ પર શૂન્ય મેળ પણ હોઈ શકે.</span
+          >
+        </p>
+        <a href="open.png" target="_blank" rel="noopener"
+          ><img src="open.png" alt="open · 15"
+        /></a>
+      </article>
+      <article>
+        <b>16</b>
+        <p>
+          <span lang="en"
+            >Check the website menu. From is the page you used. Tried to send to
+            is the destination of the attempted request.</span
+          ><span lang="hi"
+            >वेबसाइट का नाम जाँचें। तीर की शुरुआत आपकी वेबसाइट है। दूसरी ओर वह
+            पता है जहाँ भेजने की कोशिश हुई।</span
+          ><span lang="gu"
+            >વેબસાઇટનું નામ તપાસો. તીરની શરૂઆત તમારી સાઇટ છે. બીજી બાજુ જ્યાં
+            મોકલવાનો પ્રયાસ થયો તે સરનામું છે.</span
+          >
+        </p>
+        <a href="dashboard.png" target="_blank" rel="noopener"
+          ><img src="dashboard.png" alt="dashboard · 16"
+        /></a>
+      </article>
+      <article>
+        <b>17</b>
+        <p>
+          <span lang="en"
+            >Under Live activity, select Matches and expand a row. A match
+            cannot confirm that anything arrived.</span
+          ><span lang="hi"
+            >गतिविधि में मिलान चुनकर एक पंक्ति खोलें। मिलान से डेटा पहुँचने की
+            पुष्टि नहीं होती।</span
+          ><span lang="gu"
+            >પ્રવૃત્તિમાં મેળ પસંદ કરીને એક પંક્તિ ખોલો. મેળથી ડેટા પહોંચ્યાની
+            ખાતરી થતી નથી.</span
+          >
+        </p>
+        <a href="match.png" target="_blank" rel="noopener"
+          ><img src="match.png" alt="match · 17"
+        /></a>
+      </article>
+      <h2>
+        <span lang="en">Update later</span
+        ><span lang="hi">बाद में अपडेट करें</span
+        ><span lang="gu">પછી અપડેટ કરો</span>
+      </h2>
+      <article>
+        <b>18</b>
+        <p>
+          <span lang="en"
+            >For future updates, replace the files in the same extension folder.
+            Open chrome://extensions and click the circular Reload arrow.
+            Refresh the site and activate again.</span
+          ><span lang="hi"
+            >अपडेट के लिए उसी extension फ़ोल्डर की फ़ाइलें बदलें।
+            chrome://extensions पर गोल Reload तीर दबाएँ। साइट फिर खोलकर निगरानी
+            चालू करें।</span
+          ><span lang="gu"
+            >અપડેટ માટે એ જ extension ફોલ્ડરની ફાઇલો બદલો. chrome://extensions
+            પર ગોળ Reload તીર દબાવો. સાઇટ રિફ્રેશ કરી ફરી દેખરેખ ચાલુ કરો.</span
+          >
+        </p>
+        <a href="reload.png" target="_blank" rel="noopener"
+          ><img src="reload.png" alt="reload · 18"
+        /></a>
+      </article>
+    </main>
+  </body>
+</html>

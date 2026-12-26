@@ -121,6 +121,19 @@ export class ContentMessageBridge {
     this.createId = transport.createId ?? defaultCreateSafeId;
   }
 
+  // Chrome can throw synchronously when an open tab outlives the extension.
+  // Preserve immediate dispatch, including during pagehide, and let the
+  // existing delivery handlers process both kinds of failure.
+  private send(message: unknown): Promise<unknown> {
+    try {
+      return this.transport.sendMessage(message);
+    } catch (error: unknown) {
+      return Promise.reject(
+        error instanceof Error ? error : new Error("Transport call failed."),
+      );
+    }
+  }
+
   private isHalted(): boolean {
     return this.stopped || this.pageHiding;
   }
@@ -228,13 +241,7 @@ export class ContentMessageBridge {
   }
 
   private notifyStoppedToWorker(): void {
-    try {
-      void Promise.resolve(
-        this.transport.sendMessage({ type: "FIELD_MONITOR_STOPPED" }),
-      ).catch(() => undefined);
-    } catch {
-      // Ignore synchronous transport failures while tearing down locally.
-    }
+    void this.send({ type: "FIELD_MONITOR_STOPPED" }).catch(() => undefined);
   }
 
   private abortForUnauthorizedOrInvalidated(): void {
@@ -276,7 +283,7 @@ export class ContentMessageBridge {
           type: "RECORD_FIELD_INTERACTIONS" as const,
           interactions: batch,
         };
-        const sendPromise = this.transport.sendMessage(payload);
+        const sendPromise = this.send(payload);
         this.inFlightPromise = sendPromise;
 
         try {
@@ -358,7 +365,7 @@ export class ContentMessageBridge {
           return;
         }
 
-        const sendPromise = this.transport.sendMessage(report);
+        const sendPromise = this.send(report);
         this.inFlightLimitationPromise = sendPromise;
 
         try {
@@ -448,7 +455,7 @@ export class ContentMessageBridge {
       if (canSendNow) {
         const existingPromise =
           this.inFlightPromise ??
-          this.transport.sendMessage({
+          this.send({
             type: "RECORD_FIELD_INTERACTIONS",
             interactions: existingBatch,
           });
@@ -503,7 +510,7 @@ export class ContentMessageBridge {
       );
       this.inFlightBatch = batch;
 
-      const sendPromise = this.transport.sendMessage({
+      const sendPromise = this.send({
         type: "RECORD_FIELD_INTERACTIONS",
         interactions: batch,
       });
@@ -557,7 +564,7 @@ export class ContentMessageBridge {
       if (canFinishExisting) {
         const sendPromise =
           this.inFlightLimitationPromise ??
-          this.transport.sendMessage(existingReport);
+          this.send(existingReport);
         this.inFlightLimitationPromise = sendPromise;
 
         try {
@@ -600,7 +607,7 @@ export class ContentMessageBridge {
         this.unsentDroppedDelta = 0;
         this.inFlightLimitation = nextReport;
 
-        const sendPromise = this.transport.sendMessage(nextReport);
+        const sendPromise = this.send(nextReport);
         this.inFlightLimitationPromise = sendPromise;
 
         try {

@@ -13,18 +13,25 @@ export interface DomObserverController {
  */
 export function createDomObserver(
   onRootDiscovered: ShadowRootDiscoveredCallback,
+  onRootReleased?: ShadowRootDiscoveredCallback,
 ): DomObserverController {
-  const observedRoots = new WeakSet<Node>();
-  const observers: MutationObserver[] = [];
+  const observers = new Map<Document | ShadowRoot, MutationObserver | undefined>();
 
-  function scanSubtreeForOpenShadows(rootNode: Node): void {
+  function release(root: Document | ShadowRoot) {
+    observers.get(root)?.disconnect();
+    observers.delete(root);
+    onRootReleased?.(root);
+  }
+
+  function scanSubtreeForOpenShadows(rootNode: Node, visited?: Set<Node>): void {
     const stack: Node[] = [rootNode];
 
     while (stack.length > 0) {
       const current = stack.pop();
-      if (!current) {
+      if (!current || visited?.has(current)) {
         continue;
       }
+      visited?.add(current);
 
       if (current instanceof Element && current.shadowRoot !== null) {
         observeRoot(current.shadowRoot);
@@ -40,45 +47,40 @@ export function createDomObserver(
     }
   }
 
-  function getObserveTarget(
-    root: Document | ShadowRoot,
-  ): Element | ShadowRoot | null {
-    if (root instanceof Document) {
-      return root.querySelector(":root");
-    }
-    return root;
-  }
-
   function observeRoot(root: Document | ShadowRoot): void {
-    if (observedRoots.has(root)) {
+    if (observers.has(root)) {
       return;
     }
-    observedRoots.add(root);
+    observers.set(root, undefined);
     onRootDiscovered(root);
 
-    const observeTarget = getObserveTarget(root);
-    if (observeTarget === null) {
-      return;
-    }
-
     if (typeof MutationObserver === "function") {
+      const doc = root instanceof Document ? root : root.ownerDocument;
       const observer = new MutationObserver((mutations) => {
+        // Inspect the final tree once per delivery, including after a DOM move.
+        const visited = new Set<Node>();
+        let removed = false;
         for (const mutation of mutations) {
-          if (mutation.type !== "childList") {
-            continue;
-          }
+          if (!removed && observers.size > 1)
+            removed = Array.from(mutation.removedNodes).some(node => node.nodeType === 1);
           for (const added of mutation.addedNodes) {
-            if (added.nodeType === 1) {
-              scanSubtreeForOpenShadows(added);
+            if (added.nodeType === 1 && added.isConnected && added.getRootNode() === root) {
+              scanSubtreeForOpenShadows(added, visited);
             }
           }
         }
+        if (removed) {
+          for (const tracked of observers.keys()) {
+            if (tracked instanceof ShadowRoot &&
+                (!tracked.host.isConnected || tracked.ownerDocument !== doc)) release(tracked);
+          }
+        }
       });
-      observer.observe(observeTarget, { childList: true, subtree: true });
-      observers.push(observer);
+      observer.observe(root, { childList: true, subtree: true });
+      observers.set(root, observer);
     }
 
-    scanSubtreeForOpenShadows(observeTarget);
+    scanSubtreeForOpenShadows(root);
   }
 
   return {
@@ -86,15 +88,12 @@ export function createDomObserver(
       observeRoot(doc);
     },
     observeOpenShadowRoot(host: Element): void {
-      if (host.shadowRoot !== null) {
+      if (host.isConnected && host.shadowRoot !== null) {
         observeRoot(host.shadowRoot);
       }
     },
     disconnectAll(): void {
-      for (const observer of observers) {
-        observer.disconnect();
-      }
-      observers.length = 0;
+      for (const root of observers.keys()) release(root);
     },
   };
 }

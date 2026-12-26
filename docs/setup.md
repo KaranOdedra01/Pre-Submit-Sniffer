@@ -1,0 +1,85 @@
+# Pre-Submit Sniffer setup in pictures
+
+Use Chrome on a computer. The images show Windows and Chrome for Testing. In the extension, open **Guide → Setup in pictures** for the instructions in English, हिन्दी or ગુજરાતી. Click any screenshot to see it at full size.
+
+## Download and extract
+
+**1.** From the Pre-Submit Sniffer GitHub page, click Code → Download ZIP. The screenshot shows the same menu on GitHub’s own docs repository.
+
+![Download and extract — download](setup/download.png)
+
+**2.** Select the ZIP in Windows File Explorer. Click Extract all, choose a permanent location and click Extract.
+
+![Download and extract — extract](setup/extract.jpg)
+
+**3.** Open the extracted folder. Find the extension folder beside docs and README. Keep it here while you use the extension.
+
+![Download and extract — folder](setup/folder.jpg)
+
+## Set up Chrome
+
+**4.** Type chrome://extensions in Chrome’s address bar and press Enter. Turn on Developer mode at the top right.
+
+![Set up Chrome — developer](setup/developer.png)
+
+**5.** Click Load unpacked at the top left.
+
+![Set up Chrome — unpacked](setup/unpacked.png)
+
+**6.** Choose the extension folder and click Select Folder. It must contain manifest.json directly. Chrome’s folder picker may hide files. Check in File Explorer if needed.
+
+![Set up Chrome — manifest](setup/manifest.jpg)
+
+**7.** Look for Pre-Submit Sniffer with its switch on. Click Details. Your version and ID may differ.
+
+![Set up Chrome — installed](setup/installed.png)
+
+**8.** Turn on Pin to toolbar so the purple shield stays visible. If it is already on, leave it on.
+
+![Set up Chrome — pin](setup/pin.png)
+
+## Practice offline
+
+**9.** Click the purple shield, then Try a sample. If the welcome panel is closed, choose Playground.
+
+![Practice offline — welcome](setup/welcome.png)
+
+**10.** Keep Email before submit and Monitor selected. Click Add sample email. You do not need to enter your own data.
+
+![Practice offline — practice](setup/practice.png)
+
+**11.** Click Simulate an early request to see what a site might do before you press Submit.
+
+![Practice offline — sample](setup/sample.png)
+
+**12.** Follow the arrow from shop.example to stats.example. This is a simulation. Nothing was sent. Click Close.
+
+![Practice offline — result](setup/result.png)
+
+## Monitor a website
+
+**13.** Open a regular website with a form. Click the shield, skip the guide if open and click Activate on this tab. The example uses a local test page.
+
+![Monitor a website — activate](setup/activate.png)
+
+**14.** Leave Site mode on Monitor. Check for Monitoring Active and Checking requests. Monitor observes supported activity and lets requests continue.
+
+![Monitor a website — monitor](setup/monitor.png)
+
+**15.** Choose Open dashboard. This example uses test data. Your site may show zero matches.
+
+![Monitor a website — open](setup/open.png)
+
+**16.** Check the website menu. From is the page you used. Tried to send to is the destination of the attempted request.
+
+![Monitor a website — dashboard](setup/dashboard.png)
+
+**17.** Under Live activity, select Matches and expand a row. A match cannot confirm that anything arrived.
+
+![Monitor a website — match](setup/match.png)
+
+## Update later
+
+**18.** For future updates, replace the files in the same extension folder. Open chrome://extensions and click the circular Reload arrow. Refresh the site and activate again.
+
+![Update later — reload](setup/reload.png)

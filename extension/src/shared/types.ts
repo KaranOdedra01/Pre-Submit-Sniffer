@@ -6,8 +6,6 @@ export interface ExtensionStatusSnapshot {
   readonly ok: true;
   readonly extensionName: string;
   readonly extensionVersion: string;
-  readonly milestone: "M0";
-  readonly monitoringActive: false;
   readonly serviceWorkerStartedAt: number;
   readonly permissionsDeclared: readonly string[];
 }
@@ -25,6 +23,7 @@ export type ExtensionRuntimeResponse =
 // --- M1 Field Monitoring Shared Contracts (WS1) ---
 
 export const MONITORING_MAX_EVENTS = 500;
+export const MONITORING_MAX_NETWORK_EVENTS = 500;
 export const MONITORING_DEFAULT_RETENTION_MS = 24 * 60 * 60 * 1000;
 export const MONITORING_MAX_FUTURE_SKEW_MS = 60 * 1000;
 export const MONITORING_BATCH_MAX_SIZE = 50;
@@ -33,6 +32,9 @@ export const LIMITATION_RETRY_TTL_MS = 5 * 60 * 1000;
 export const MAX_RECORDED_LIMITATIONS = 500;
 export const PAGEHIDE_FLUSH_BUDGET_MS = 250;
 export const MIN_BATCH_ATTEMPT_BUDGET_MS = 25;
+export const MAX_NETWORK_EVENT_BYTES = 1024;
+export const MAX_PERSISTED_STATE_BYTES = 1_048_576;
+export const MAX_DESTINATION_ORIGIN_LENGTH = 512;
 
 export type FieldControlKind =
   | "input"
@@ -42,6 +44,7 @@ export type FieldControlKind =
   | "form";
 
 export type FieldInteractionType =
+  | "script_read"
   | "focus"
   | "input"
   | "change"
@@ -150,6 +153,9 @@ export interface PersistedMonitoringState {
   readonly events: readonly FieldEvent[];
   readonly droppedEventCount: number;
   readonly recordedLimitations: readonly RecordedLimitationEntry[];
+  readonly maxNetworkEvents: number;
+  readonly networkEvents: readonly NetworkEvent[];
+  readonly droppedNetworkEventCount: number;
 }
 
 export interface TemporaryTabAuthorization {
@@ -157,9 +163,119 @@ export interface TemporaryTabAuthorization {
   readonly pageOrigin: string;
 }
 
+export interface NetworkFrameReadiness {
+  readonly tabId: number;
+  readonly frameId: number;
+  readonly pageOrigin: string;
+  readonly documentId?: string;
+}
+
 export interface SessionMonitoringState {
   readonly activeTabs: readonly TemporaryTabAuthorization[];
   readonly readyTabs: readonly TemporaryTabAuthorization[];
+  readonly readyNetworkFrames: readonly NetworkFrameReadiness[];
+}
+
+// --- M2 Network Instrumentation Contracts (WS1) ---
+
+export type NetworkApiType = "fetch" | "xhr" | "sendBeacon" | "websocket";
+
+export type NetworkHttpMethod =
+  | "GET"
+  | "POST"
+  | "PUT"
+  | "PATCH"
+  | "DELETE"
+  | "HEAD"
+  | "OPTIONS"
+  | "SEND"
+  | "OTHER";
+
+export type NetworkPayloadType =
+  | "none"
+  | "text"
+  | "json_like"
+  | "url_search_params"
+  | "form_data"
+  | "array_buffer"
+  | "blob"
+  | "readable_stream"
+  | "unsupported";
+
+export type NetworkInspectionStatus =
+  | "inspected_metadata"
+  | "uninspected_stream"
+  | "uninspected_binary"
+  | "uninspected_locked"
+  | "uninspected_opaque"
+  | "uninspected_error";
+
+export type NetworkCoverageFlag =
+  | "late_injection"
+  | "wrapper_tampered"
+  | "early_buffer_overflow"
+  | "bridge_handshake_timeout"
+  | "destination_unverified"
+  | "missing_frame_id";
+
+export type NetworkThirdPartyStatus = boolean | "unknown";
+
+export type NetworkTrustProvenance = "main_world_untrusted_page_telemetry";
+
+/**
+ * Metadata-only outgoing network attempt emitted across page instrumentation boundaries.
+ * Intentionally omits raw bodies, headers, JSON/FormData/URLSearchParams keys, paths,
+ * queries, credentials, and browser attribution fields.
+ */
+export type MatchCategory = "email" | "phone" | "card";
+export interface MatchEvidence {
+  readonly category: MatchCategory | "none";
+  readonly categories?: readonly MatchCategory[];
+  // Assigned only in the isolated world. Null means multiple plausible edits.
+  readonly editIds?: readonly (string | null)[];
+  readonly timing: "before" | "submit_seen" | "unknown";
+  readonly action: "observed" | "cancelled" | "allowed" | "unverified";
+}
+
+export interface ContentNetworkAttempt {
+  readonly evidence?: MatchEvidence;
+  readonly eventId: string;
+  readonly requestApi: NetworkApiType;
+  readonly method: NetworkHttpMethod;
+  readonly destinationOrigin: string | null;
+  readonly payloadType: NetworkPayloadType;
+  readonly bodyByteLength: number | null;
+  readonly inspectionStatus: NetworkInspectionStatus;
+  readonly coverageFlags?: readonly NetworkCoverageFlag[];
+  readonly timestamp: number;
+  readonly sequence: number;
+}
+
+/**
+ * Authoritative persisted network metadata event.
+ * tabId, frameId, pageOrigin, and isThirdParty are derived exclusively from Chrome
+ * sender metadata; trustProvenance records that request interception came from
+ * untrusted MAIN-world page telemetry.
+ */
+export interface NetworkEvent {
+  readonly browserObservation?: "onBeforeRequest";
+  readonly evidence?: MatchEvidence;
+  readonly eventId: string;
+  readonly schemaVersion: 1;
+  readonly requestApi: NetworkApiType;
+  readonly method: NetworkHttpMethod;
+  readonly destinationOrigin: string | null;
+  readonly isThirdParty: NetworkThirdPartyStatus;
+  readonly payloadType: NetworkPayloadType;
+  readonly bodyByteLength: number | null;
+  readonly inspectionStatus: NetworkInspectionStatus;
+  readonly trustProvenance: NetworkTrustProvenance;
+  readonly coverageFlags?: readonly NetworkCoverageFlag[];
+  readonly timestamp: number;
+  readonly sequence: number;
+  readonly tabId: number;
+  readonly frameId: number;
+  readonly pageOrigin: string;
 }
 
 export interface MonitoringStateSummary {

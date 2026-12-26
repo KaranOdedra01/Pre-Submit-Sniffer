@@ -1,4 +1,12 @@
+import { MAX_DESTINATION_ORIGIN_LENGTH } from "../shared/types.js";
+
 const SYNTHETIC_FIELD_ID_PATTERN = /^f_[1-9]\d{0,7}$/;
+const ALLOWED_NETWORK_DESTINATION_PROTOCOLS: ReadonlySet<string> = new Set([
+  "http:",
+  "https:",
+  "ws:",
+  "wss:",
+]);
 
 /**
  * Extracts a normalized HTTP/HTTPS origin (`scheme://host[:port]`) from a URL.
@@ -46,6 +54,74 @@ export function isNormalizedPageOrigin(value: string): boolean {
 
   return (
     (parsed.protocol === "http:" || parsed.protocol === "https:") &&
+    parsed.origin !== "null" &&
+    parsed.username === "" &&
+    parsed.password === "" &&
+    parsed.pathname === "/" &&
+    parsed.search === "" &&
+    parsed.hash === "" &&
+    parsed.origin === value
+  );
+}
+
+/**
+ * Extracts a canonical HTTP(S)/WS(S) destination origin (`scheme://host[:port]`)
+ * from a URL, stripping paths, queries, fragments, and embedded credentials.
+ * Returns null for invalid URLs, excessive lengths, opaque origins, or
+ * non-network schemes (e.g. data:, blob:, file:, javascript:, chrome:).
+ */
+export function toNetworkDestinationOrigin(rawUrl: string): string | null {
+  if (rawUrl.length === 0 || rawUrl.trim() !== rawUrl) {
+    return null;
+  }
+
+  let parsed: URL;
+  try {
+    parsed = new URL(rawUrl);
+  } catch {
+    return null;
+  }
+
+  if (!ALLOWED_NETWORK_DESTINATION_PROTOCOLS.has(parsed.protocol)) {
+    return null;
+  }
+
+  if (parsed.origin === "null" || parsed.host.length === 0) {
+    return null;
+  }
+
+  if (parsed.origin.length > MAX_DESTINATION_ORIGIN_LENGTH) {
+    return null;
+  }
+
+  return parsed.origin;
+}
+
+/**
+ * Validates that a string is already a canonical HTTP(S)/WS(S) origin with no
+ * paths, trailing slash, query string, fragment, credentials, or excess length.
+ */
+export function isNormalizedNetworkDestinationOrigin(
+  value: unknown,
+): value is string {
+  if (
+    typeof value !== "string" ||
+    value.length === 0 ||
+    value.length > MAX_DESTINATION_ORIGIN_LENGTH ||
+    value.trim() !== value
+  ) {
+    return false;
+  }
+
+  let parsed: URL;
+  try {
+    parsed = new URL(value);
+  } catch {
+    return false;
+  }
+
+  return (
+    ALLOWED_NETWORK_DESTINATION_PROTOCOLS.has(parsed.protocol) &&
     parsed.origin !== "null" &&
     parsed.username === "" &&
     parsed.password === "" &&

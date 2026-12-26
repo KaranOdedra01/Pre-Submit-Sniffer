@@ -1,0 +1,158 @@
+{
+  "Page reported matches in several field categories": {
+    "hi": "पेज ने कई तरह की फ़ील्ड में मिलान की सूचना दी",
+    "gu": "પેજે અનેક પ્રકારની ફીલ્ડ સાથે મેળની જાણ કરી"
+  },
+  "Page reported an email field match": {
+    "hi": "पेज ने ईमेल फ़ील्ड से मिलान की सूचना दी",
+    "gu": "પેજે ઈમેલ ફીલ્ડ સાથે મેળની જાણ કરી"
+  },
+  "Page reported a phone number field match": {
+    "hi": "पेज ने फ़ोन नंबर फ़ील्ड से मिलान की सूचना दी",
+    "gu": "પેજે ફોન નંબર ફીલ્ડ સાથે મેળની જાણ કરી"
+  },
+  "Page reported a possible card number match": {
+    "hi": "पेज ने संभावित कार्ड नंबर से मिलान की सूचना दी",
+    "gu": "પેજે સંભવિત કાર્ડ નંબર સાથે મેળની જાણ કરી"
+  },
+  "Reported allowed": {
+    "hi": "पेज के अनुसार अनुमति मिली",
+    "gu": "પેજ મુજબ મંજૂરી મળી"
+  },
+  "The page reports that a choice or rule let this request continue. Delivery is unverified.": {
+    "hi": "पेज के अनुसार किसी विकल्प या नियम से अनुरोध जारी रहा। प्राप्ति की पुष्टि नहीं हुई।",
+    "gu": "પેજ મુજબ પસંદગી કે નિયમથી વિનંતી ચાલુ રહી. ડેટા પહોંચ્યો તેની પુષ્ટિ નથી."
+  },
+  "From": {
+    "hi": "कहाँ से",
+    "gu": "ક્યાંથી"
+  },
+  "Tried to send to": {
+    "hi": "यहाँ भेजने की कोशिश",
+    "gu": "અહીં મોકલવાનો પ્રયાસ"
+  },
+  "Allowed": {
+    "hi": "अनुमति दी",
+    "gu": "મંજૂરી આપી"
+  },
+  "Reported stopped": {
+    "hi": "रुकने की सूचना",
+    "gu": "રોકાયાની નોંધ"
+  },
+  "The site tried to send your email": {
+    "hi": "साइट ने आपका ईमेल भेजने की कोशिश की",
+    "gu": "સાઇટે તમારો ઈમેલ મોકલવાનો પ્રયાસ કર્યો"
+  },
+  "The site tried to send your phone number": {
+    "hi": "साइट ने आपका फ़ोन नंबर भेजने की कोशिश की",
+    "gu": "સાઇટે તમારો ફોન નંબર મોકલવાનો પ્રયાસ કર્યો"
+  },
+  "The site tried to send a possible card number": {
+    "hi": "साइट ने संभावित कार्ड नंबर भेजने की कोशिश की",
+    "gu": "સાઇટે સંભવિત કાર્ડ નંબર મોકલવાનો પ્રયાસ કર્યો"
+  },
+  "Attempt seen": {
+    "hi": "प्रयास दिखा",
+    "gu": "પ્રયાસ દેખાયો"
+  },
+  "Not verified": {
+    "hi": "पुष्टि नहीं हुई",
+    "gu": "પુષ્ટિ થઈ નથી"
+  },
+  "The page says this request was stopped. The site could try again.": {
+    "hi": "पेज के अनुसार यह अनुरोध रुक गया। साइट फिर कोशिश कर सकती है।",
+    "gu": "પેજ મુજબ આ વિનંતી રોકાઈ. સાઇટ ફરી પ્રયાસ કરી શકે છે."
+  },
+  "Your choice or a site rule let this request continue. We cannot tell if it arrived.": {
+    "hi": "आपने या साइट के नियम ने अनुमति दी। डेटा पहुँचा या नहीं, पता नहीं।",
+    "gu": "તમારી પસંદગી કે સાઇટના નિયમથી મંજૂરી મળી. ડેટા પહોંચ્યો કે નહીં તે ખબર નથી."
+  },
+  "We saw the request. We cannot tell if it arrived.": {
+    "hi": "हमने प्रयास देखा। डेटा पहुँचा या नहीं, पता नहीं।",
+    "gu": "અમે પ્રયાસ જોયો. ડેટા પહોંચ્યો કે નહીં તે ખબર નથી."
+  },
+  "We could not fully check this request. We do not know if it arrived.": {
+    "hi": "पूरी जाँच नहीं हो सकी। डेटा पहुँचा या नहीं, पता नहीं।",
+    "gu": "સંપૂર્ણ તપાસ થઈ શકી નથી. ડેટા પહોંચ્યો કે નહીં તે ખબર નથી."
+  },
+  "Chrome extension runtime API is unavailable.": {
+    "hi": "Chrome एक्सटेंशन सेवा उपलब्ध नहीं।",
+    "gu": "Chrome એક્સ્ટેન્શન સેવા ઉપલબ્ધ નથી."
+  },
+  "Chrome permissions API is unavailable.": {
+    "hi": "Chrome की अनुमति सेवा उपलब्ध नहीं।",
+    "gu": "Chrome ની મંજૂરી સેવા ઉપલબ્ધ નથી."
+  },
+  "Received an unexpected response from the service worker.": {
+    "hi": "एक्सटेंशन से अनपेक्षित जवाब मिला।",
+    "gu": "એક્સ્ટેન્શનથી અણધાર્યો જવાબ મળ્યો."
+  },
+  "Pre-Submit Sniffer privacy alert": {
+    "hi": "Pre-Submit Sniffer गोपनीयता सूचना",
+    "gu": "Pre-Submit Sniffer ગોપનીયતા સૂચના"
+  },
+  "View details": {
+    "hi": "विवरण देखें",
+    "gu": "વિગતો જુઓ"
+  },
+  "Dismiss": {
+    "hi": "हटाएँ",
+    "gu": "દૂર કરો"
+  },
+  "Hide details": {
+    "hi": "विवरण छिपाएँ",
+    "gu": "વિગતો છુપાવો"
+  },
+  "Before submit": {
+    "hi": "जमा करने से पहले",
+    "gu": "મોકલતાં પહેલાં"
+  },
+  "Latest of": {
+    "hi": "कुल मिलान",
+    "gu": "કુલ મેળ"
+  },
+  "an unknown address": {
+    "hi": "अज्ञात पता",
+    "gu": "અજાણ્યું સરનામું"
+  },
+  "Seen at": {
+    "hi": "समय",
+    "gu": "સમય"
+  },
+  "Request method:": {
+    "hi": "अनुरोध का तरीका",
+    "gu": "વિનંતીની રીત"
+  },
+  "The page reported a match with a field edited in the last 15 seconds, before we saw a form submission. Page reports can be wrong.": {
+    "hi": "पेज के अनुसार जमा करने से पहले पिछले 15 सेकंड में बदली फ़ील्ड से मिलान हुआ। पेज की सूचना गलत हो सकती है।",
+    "gu": "પેજ મુજબ ફોર્મ મોકલતાં પહેલાં છેલ્લી 15 સેકન્ડમાં બદલેલા ખાના સાથે મેળ મળ્યો. પેજની માહિતી ખોટી હોઈ શકે છે."
+  },
+  "email": {
+    "hi": "ईमेल",
+    "gu": "ઈમેલ"
+  },
+  "phone": {
+    "hi": "फ़ोन",
+    "gu": "ફોન"
+  },
+  "card": {
+    "hi": "कार्ड",
+    "gu": "કાર્ડ"
+  },
+  "Allow request": {
+    "hi": "जमा करने से पहले इस फ़ील्ड का मिलान हुआ। क्या इस पते पर अनुरोध भेजने दें?",
+    "gu": "મોકલતાં પહેલાં આ ખાનાનો મેળ મળ્યો. આ સરનામે વિનંતી મોકલવા દેવી છે?"
+  },
+  "Analytics": {
+    "hi": "विश्लेषण",
+    "gu": "વિશ્લેષણ"
+  },
+  "Advertising": {
+    "hi": "विज्ञापन",
+    "gu": "જાહેરાત"
+  },
+  "Behavior analytics": {
+    "hi": "उपयोग का विश्लेषण",
+    "gu": "વપરાશનું વિશ્લેષણ"
+  }
+}

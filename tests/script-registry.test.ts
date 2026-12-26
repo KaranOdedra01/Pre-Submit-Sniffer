@@ -1048,4 +1048,137 @@ describe("WS3 ScriptRegistry, per-tab readiness, and authoritative revocation", 
       expect(summaryRes.summary.status).toBe("unavailable");
     }
   });
+
+  it("reinjects a paused cross-origin persistent subframe when its origin is unpaused", async () => {
+    const localStorage = createMemoryStorage();
+    const sessionStorage = createMemoryStorage();
+    const monitoringStore = new ChromeStorageMonitoringStore(localStorage);
+    const sessionStore = new ChromeSessionMonitoringStore(sessionStorage);
+
+    const permissionsAdapter: ChromePermissionsAdapter = {
+      getAll: () =>
+        Promise.resolve({
+          origins: ["https://parent.example/*", "https://child.example/*"],
+        }),
+      contains: (query) =>
+        Promise.resolve(
+          (query.origins ?? []).every((o) =>
+            ["https://parent.example/*", "https://child.example/*"].includes(o),
+          ),
+        ),
+      remove: () => Promise.resolve(true),
+    };
+
+    const executeScript = vi.fn<
+      (
+        injection: chrome.scripting.ScriptInjection<unknown[], unknown>,
+      ) => Promise<chrome.scripting.InjectionResult<unknown>[]>
+    >(() =>
+      Promise.resolve([
+        { frameId: 0, result: undefined },
+      ] as chrome.scripting.InjectionResult<unknown>[]),
+    );
+    const scriptRegistry = new ScriptRegistry({
+      executeScript,
+      registerContentScripts: vi.fn(() => Promise.resolve()),
+      updateContentScripts: vi.fn(() => Promise.resolve()),
+      unregisterContentScripts: vi.fn(() => Promise.resolve()),
+      getRegisteredContentScripts: vi.fn(() => Promise.resolve([])),
+    });
+
+    const parentTab = makeFakeTab({
+      id: 60,
+      url: "https://parent.example/checkout",
+      active: true,
+    });
+    const sendMessageMock = vi.fn(() => Promise.resolve({ ok: true }));
+
+    const deps = {
+      runtimeId: "ext-id-subframe",
+      monitoringStore,
+      sessionStore,
+      permissionsManager: new PermissionsManager(
+        permissionsAdapter,
+        monitoringStore,
+        scriptRegistry,
+      ),
+      scriptRegistry,
+      tabs: {
+        get: (tabId: number) =>
+          tabId === 60
+            ? Promise.resolve(parentTab)
+            : Promise.reject(new Error("Missing tab")),
+        query: () => Promise.resolve([parentTab]),
+        sendMessage: sendMessageMock,
+      },
+      hasMonitoringCapability: true,
+      now: () => 1_700_000_000_000,
+    };
+
+    const uiSender: chrome.runtime.MessageSender = {
+      id: "ext-id-subframe",
+      url: "chrome-extension://ext-id-subframe/dashboard.html",
+      origin: "chrome-extension://ext-id-subframe",
+    };
+
+    await handleMonitoringMessage({ type: "SYNC_ORIGIN_PERMISSIONS" }, uiSender, deps);
+
+    await handleMonitoringMessage(
+      { type: "FIELD_MONITOR_READY" },
+      {
+        id: "ext-id-subframe",
+        tab: parentTab,
+        origin: "https://parent.example",
+        frameId: 0,
+        documentId: "doc_parent_0",
+      },
+      deps,
+    );
+    await handleMonitoringMessage(
+      { type: "FIELD_MONITOR_READY" },
+      {
+        id: "ext-id-subframe",
+        tab: parentTab,
+        origin: "https://child.example",
+        frameId: 7,
+        documentId: "doc_child_7",
+      },
+      deps,
+    );
+
+    await handleMonitoringMessage(
+      { type: "SET_ORIGIN_PAUSED", pageOrigin: "https://child.example", paused: true },
+      uiSender,
+      deps,
+    );
+    expect(sendMessageMock).toHaveBeenCalledWith(
+      60,
+      { type: "STOP_FIELD_MONITORING" },
+      "doc_child_7",
+    );
+    expect(
+      await sessionStore.hasReadyNetworkFrame(60, 7, "https://child.example", "doc_child_7"),
+    ).toBe(false);
+
+    executeScript.mockClear();
+    await handleMonitoringMessage(
+      { type: "SET_ORIGIN_PAUSED", pageOrigin: "https://child.example", paused: false },
+      uiSender,
+      deps,
+    );
+
+    expect(executeScript).toHaveBeenCalledWith(
+      expect.objectContaining({
+        files: [CONTENT_FIELD_MONITOR_FILE],
+        target: expect.objectContaining({ tabId: 60 }),
+      }),
+    );
+    const callArg = executeScript.mock.calls[0]?.[0];
+    const target = callArg?.target as
+      | { tabId: number; allFrames?: boolean; frameIds?: number[] }
+      | undefined;
+    expect(
+      target?.allFrames === true || target?.frameIds?.includes(7) === true,
+    ).toBe(true);
+  });
 });

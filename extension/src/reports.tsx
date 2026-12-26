@@ -1,0 +1,375 @@
+import { watchSetting } from "./shared/storage-reads";
+import { toNetworkDestinationOrigin } from "./security/redaction";
+import { RECOVERY_KEY } from "./storage/monitoring-store";
+import { TrackerLabel } from "./tracker";
+import { t } from "./i18n";
+import { RiskIndicator } from "./risk";
+import { useOption } from "./preferences";
+import { Icon } from "./activity";
+import { useEffect, useState } from "react";
+import { useHistory, outcome, headline, hasMatch, address } from "./history";
+import {
+  modes,
+  policyKey,
+  isRule,
+  ruleKey,
+  isMode,
+  type Mode,
+  type Rule,
+} from "./shared/policy";
+
+export function Policy({ origin }: { origin: string }) {
+  const [mode, setMode] = useState<Mode>("monitor");
+  const [error, setError] = useState(false);
+  const key = policyKey(origin);
+  useEffect(() => {
+    return watchSetting(
+      key,
+      (v) => {
+        setMode(isMode(v) ? v : "monitor");
+      },
+      () => {
+        setError(true);
+      },
+    );
+  }, [key]);
+  return (
+    <div className="space-y-2">
+      <label className="flex items-center justify-between gap-4 font-semibold">
+        {t("Site mode")}
+        <select
+          className="rounded border border-slate-300 bg-white p-1 text-slate-800"
+          value={mode}
+          onChange={(e) => {
+            const next = e.target.value;
+            if (isMode(next))
+              void (
+                next === "monitor"
+                  ? chrome.storage.local.remove(key)
+                  : chrome.storage.local.set({ [key]: next })
+              ).catch(() => {
+                setError(true);
+              });
+          }}
+        >
+          {modes.map((m, i) => (
+            <option key={m} value={m}>
+              {[t("Monitor"), t("Warn"), t("Strict")][i]}
+            </option>
+          ))}
+        </select>
+      </label>
+      {error && <p>{t("Could not sync this setting.")}</p>}
+      <p>
+        {mode === "monitor"
+          ? t("Watch requests without stopping them.")
+          : mode === "warn"
+            ? t("Ask first. Closing the question stops the request.")
+            : t(
+                "Try to stop matching requests. Some site features may stop working.",
+              )}{" "}
+        {t("Warn and Strict only work on some early requests made with fetch.")}
+      </p>
+    </div>
+  );
+}
+export function DestinationRule({
+  origin,
+  destination,
+}: {
+  origin: string;
+  destination: string;
+}) {
+  const key = ruleKey(origin, destination);
+  const [rule, setRule] = useState("default");
+  const [error, setError] = useState(false);
+  useEffect(() => {
+    return watchSetting(
+      key,
+      (v) => {
+        setRule(isRule(v) ? v : "default");
+      },
+      () => {
+        setError(true);
+      },
+    );
+  }, [key]);
+  return (
+    <label className="flex flex-wrap justify-between gap-2 break-all py-1">
+      {destination}
+      <select
+        aria-label={t("Rule for ") + destination}
+        className="rounded border bg-white p-1"
+        value={rule}
+        onChange={(e) => {
+          const next = e.target.value;
+          void (
+            isRule(next)
+              ? chrome.storage.local.set({ [key]: next })
+              : chrome.storage.local.remove(key)
+          ).catch(() => {
+            setError(true);
+          });
+        }}
+      >
+        <option value="default">{t("Follow site mode")}</option>
+        <option value="allow">{t("Always allow a match")}</option>
+        <option value="cancel">{t("Stop a match")}</option>
+      </select>
+      {error && t("Rule unavailable")}
+    </label>
+  );
+}
+export function SiteRulesTools({
+  origin,
+  savedRuleKeys,
+}: {
+  origin: string;
+  savedRuleKeys: readonly string[];
+}) {
+  const [address, setAddress] = useState("");
+  const [action, setAction] = useState<Rule>("cancel");
+  const [error, setError] = useState<string | null>(null);
+  function addRule(event: React.SyntheticEvent) {
+    event.preventDefault();
+    const normalized = toNetworkDestinationOrigin(address.trim());
+    if (!normalized) {
+      setError("Enter a valid http(s) or ws(s) address.");
+      return;
+    }
+    setError(null);
+    void chrome.storage.local
+      .set({ [ruleKey(origin, normalized)]: action })
+      .then(
+        () => {
+          setAddress("");
+        },
+        () => {
+          setError("Rule unavailable");
+        },
+      );
+  }
+  function resetAll() {
+    if (savedRuleKeys.length === 0) return;
+    setError(null);
+    void chrome.storage.local.remove([...savedRuleKeys]).catch(() => {
+      setError("Rule unavailable");
+    });
+  }
+  return (
+    <div className="space-y-2 pt-2">
+      <form className="flex flex-wrap items-center gap-2" onSubmit={addRule}>
+        <input
+          type="text"
+          className="min-w-48 flex-1 rounded border border-slate-300 bg-white px-2.5 py-1 text-sm"
+          placeholder="https://api.example"
+          aria-label={t("Destination address")}
+          value={address}
+          onChange={(e) => {
+            setAddress(e.target.value);
+          }}
+        />
+        <select
+          aria-label={t("New rule action")}
+          className="rounded border border-slate-300 bg-white p-1 text-sm"
+          value={action}
+          onChange={(e) => {
+            if (isRule(e.target.value)) setAction(e.target.value);
+          }}
+        >
+          <option value="cancel">{t("Stop a match")}</option>
+          <option value="allow">{t("Always allow a match")}</option>
+        </select>
+        <button
+          type="submit"
+          className="rounded border border-slate-300 bg-white px-3 py-1 text-sm font-medium hover:border-teal-600"
+        >
+          {t("Add rule")}
+        </button>
+        {savedRuleKeys.length > 0 && (
+          <button
+            type="button"
+            onClick={resetAll}
+            className="rounded border border-slate-300 bg-white px-3 py-1 text-sm font-medium text-red-800 hover:border-red-400"
+          >
+            {t("Reset site rules")}
+          </button>
+        )}
+      </form>
+      {error && <p role="alert">{t(error)}</p>}
+    </div>
+  );
+}
+export function AlertSetting() {
+  const muted = useOption("muteAlerts");
+  return (
+    <div className="alert-setting">
+      <label>
+        <input
+          type="checkbox"
+          disabled={!muted.ready}
+          checked={!muted.enabled}
+          onChange={(event) => {
+            muted.save(!event.target.checked);
+          }}
+        />{" "}
+        {t("Show privacy alerts")}
+      </label>
+      <p>
+        {muted.enabled
+          ? t("Alerts are off. Monitoring settings stay the same.")
+          : t(
+              "Show a message on monitored pages when form data matches a request.",
+            )}
+      </p>
+      {muted.failed && (
+        <p role="alert">{t("Could not save alert settings.")}</p>
+      )}
+    </div>
+  );
+}
+export function SitePanel({
+  data,
+  origin,
+  tabId,
+}: {
+  data: ReturnType<typeof useHistory>;
+  origin: string | null;
+  tabId: number | null;
+}) {
+  const { history, error } = data;
+  const [recovered, setRecovered] = useState(false);
+  useEffect(() => {
+    if (typeof chrome === "undefined" || !("storage" in chrome)) return;
+    return watchSetting(RECOVERY_KEY, (v) => { setRecovered(v === true); }, () => undefined);
+  }, []);
+  const [health, setHealth] = useState("Unavailable");
+  useEffect(() => {
+    if (
+      tabId === null ||
+      origin === null ||
+      typeof chrome === "undefined" ||
+      !("tabs" in chrome) ||
+      typeof chrome.tabs.sendMessage !== "function"
+    ) {
+      setHealth("Unavailable");
+      return;
+    }
+    function check(id: number) {
+      void chrome.tabs
+        .sendMessage<string, unknown>(id, "PSS_HEALTH", { frameId: 0 })
+        .then(
+          (v) => {
+            if (typeof v === "string") setHealth(v);
+          },
+          () => {
+            setHealth("Unavailable");
+          },
+        );
+    }
+    check(tabId);
+    const timer = setInterval(() => {
+      check(tabId);
+    }, 1500);
+    return () => {
+      clearInterval(timer);
+    };
+  }, [tabId, origin]);
+  const attempts =
+    history?.networkEvents.filter((e) => e.pageOrigin === origin) ?? [];
+  const reads =
+    history?.events.filter(
+      (e) => e.pageOrigin === origin && e.eventType === "script_read",
+    ).length ?? 0;
+  const match = attempts
+    .filter(hasMatch)
+    .sort((a, b) => b.timestamp - a.timestamp)[0];
+  const ready = health === "Page hooks reported ready";
+  return (
+    <section className="site-panel">
+      {recovered && history && !history.globalEnabled && (
+        <p role="alert">{t("Monitoring paused during storage recovery. Review site settings before resuming. Some history may be missing.")}</p>
+      )}
+      {history && origin && <Policy key={origin} origin={origin} />}
+      <p className="network-health">
+        <i className={ready ? "ok" : ""} />
+        {ready
+          ? t("Checking requests on supported APIs")
+          : health === "Coverage reduced"
+            ? t("Some request checks stopped")
+            : health === "Starting"
+              ? t("Starting checks...")
+              : t("Cannot check all requests")}
+      </p>
+      {error ? (
+        <p>{t("History unavailable")}</p>
+      ) : (
+        history &&
+        origin && (
+          <div className="mini">
+            {reads > 0 && (
+              <p className="mb-2">
+                {t("Reported script reads ·")} {reads}
+                {t(". A read alone does not mean data was sent.")}
+              </p>
+            )}
+            <b>
+              {match
+                ? headline(match)
+                : attempts.length
+                  ? t("No match in the data we could check")
+                  : t("No requests seen here yet")}
+            </b>
+            {match && <TrackerLabel origin={match.destinationOrigin} explain />}
+            {match && <RiskIndicator event={match} />}
+            {match && (
+              <p>
+                {t("Before submit →")} <b>{address(match.destinationOrigin)}</b>{" "}
+                &middot; {outcome(match)}
+              </p>
+            )}
+            <p>
+              {attempts.length} {t("requests ·")}{" "}
+              {attempts.filter(hasMatch).length} {t("matches ·")}{" "}
+              {
+                attempts.filter((e) => e.evidence?.action === "cancelled")
+                  .length
+              }{" "}
+              {t("reported stopped")}
+            </p>
+          </div>
+        )
+      )}
+      {history && history.networkEvents.some(hasMatch) && (
+        <p className="badge-help">
+          {t(
+            "The toolbar counts saved matches on all sites, including reported stops.",
+          )}
+        </p>
+      )}
+      <a
+        className="primary"
+        href={
+          "dashboard.html" +
+          (origin && tabId !== null ? "#tab=" + String(tabId) : "")
+        }
+        target="_blank"
+        rel="noreferrer"
+      >
+        {t("Open dashboard")} <Icon name="arrow" />
+      </a>
+      <a
+        className="report-link flex items-center justify-center gap-2 py-2"
+        href={
+          "dashboard.html#report" +
+          (origin && tabId !== null ? "=" + String(tabId) : "")
+        }
+        target="_blank"
+        rel="noreferrer"
+      >
+        <Icon name="shield" />
+        {t("Website privacy report")}
+      </a>
+    </section>
+  );
+}

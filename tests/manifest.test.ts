@@ -44,7 +44,7 @@ describe("WS2 Manifest V3 configuration", () => {
       "https://*/*",
     ]);
     expect(manifest.optional_host_permissions).not.toContain("<all_urls>");
-    expect(manifest.optional_permissions).toBeUndefined();
+    expect(manifest.optional_permissions).toEqual(["webRequest"]);
     expect(manifest.host_permissions).toBeUndefined();
     expect(manifest.content_scripts).toBeUndefined();
     expect(manifest.externally_connectable).toBeUndefined();

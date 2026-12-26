@@ -1,4 +1,4 @@
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import {
   PermissionsManager,
   checkPersistentOriginSupport,
@@ -10,6 +10,8 @@ import {
 import {
   handleExtensionInstalled,
   handleMonitoringMessage,
+  networkMessage,
+  resetServiceWorkerListenersForTesting,
   handleTabRemovedCleanup,
   handleTabUpdatedCleanup,
   isExtensionUiSender,
@@ -21,6 +23,7 @@ import {
 } from "../extension/src/storage/monitoring-store.js";
 import {
   ChromeSessionMonitoringStore,
+  MAX_CLEANUP_EPOCH_ENTRIES,
   SESSION_STORAGE_KEY,
 } from "../extension/src/storage/session-store.js";
 
@@ -140,6 +143,80 @@ function makeTestEnv(options: {
   };
 }
 
+it("restricts observation diagnostics and repairs a lost listener without duplicates", async () => {
+  const { deps } = makeTestEnv();
+  const message = { type: "PSS_OBSERVATION_STATUS" };
+  const check = () => networkMessage(message, UI_SENDER, deps);
+  let registered = false;
+  const contains = vi.fn().mockResolvedValue(false);
+  const addListener = vi.fn(() => { registered = true; });
+  const listener = { addListener, hasListener: () => registered,
+    removeListener: () => { registered = false; } };
+  vi.stubGlobal("chrome", { permissions: { contains }, webRequest: { onBeforeRequest: listener } });
+  try {
+    expect(await networkMessage(message, { id: UI_SENDER.id, tab: makeTab(),
+      origin: "https://example.com" }, deps)).toBe(false);
+    expect(contains).not.toHaveBeenCalled();
+    expect(await check()).toBe("off");
+    expect(addListener).not.toHaveBeenCalled();
+    contains.mockResolvedValue(true);
+    vi.stubGlobal("chrome", { permissions: { contains } });
+    expect(await check()).toBe("unavailable");
+    vi.stubGlobal("chrome", { permissions: { contains }, webRequest: { onBeforeRequest: listener } });
+    addListener.mockImplementationOnce(() => { throw new Error("API unavailable"); });
+    expect(await check()).toBe("unavailable");
+    expect(await check()).toBe("waiting");
+    expect(await check()).toBe("waiting");
+    expect(addListener).toHaveBeenCalledTimes(2);
+    registered = false;
+    expect(await check()).toBe("waiting");
+    expect(addListener).toHaveBeenCalledTimes(3);
+    contains.mockResolvedValue(false);
+    expect(await check()).toBe("off");
+    expect(registered).toBe(false);
+  } finally {
+    resetServiceWorkerListenersForTesting();
+    vi.unstubAllGlobals();
+  }
+});
+
+it("acknowledges only retained attempts and rejects contradictory policy reports", async () => {
+  const origin = "https://example.com";
+  const env = makeTestEnv({ grantedOrigins: [origin + "/*"] });
+  const sender = {
+    id: "ext-id-1", tab: makeTab(), frameId: 0, documentId: "document", origin,
+  };
+  await handleMonitoringMessage({ type: "FIELD_MONITOR_READY" }, sender, env.deps);
+  const get = vi.fn().mockResolvedValue({});
+  vi.stubGlobal("chrome", { storage: { local: { get } } });
+  try {
+    const attempt = {
+      eventId: "page_attempt", timestamp: Date.now(), sequence: 1,
+      requestApi: "fetch", method: "POST", destinationOrigin: origin,
+      payloadType: "text", bodyByteLength: 10, inspectionStatus: "inspected_metadata",
+      evidence: { category: "email", timing: "before", action: "observed" },
+    };
+    const record = (action: string) => networkMessage({
+      type: "PSS_RECORD", attempt: { ...attempt, evidence: { ...attempt.evidence, action } },
+    }, sender, env.deps);
+    expect(await record("cancelled")).toBe(false);
+    expect(await record("observed")).toBe(true);
+    get.mockResolvedValue({ ["protection:" + origin]: "strict" });
+    expect(await record("allowed")).toBe(false);
+    expect(await record("cancelled")).toBe(true);
+    const state = await env.monitoringStore.getState();
+    expect(state.networkEvents).toHaveLength(2);
+    expect(state.networkEvents[0]?.trustProvenance).toBe("main_world_untrusted_page_telemetry");
+    const append = vi.spyOn(env.monitoringStore, "appendNetworkEvents");
+    append.mockResolvedValueOnce({state, recordedCount: 0, deduplicatedCount: 0, droppedOversizedCount: 1});
+    expect(await record("cancelled")).toBe(false);
+    append.mockResolvedValueOnce({state, recordedCount: 1, deduplicatedCount: 0, droppedOversizedCount: 0});
+    expect(await record("cancelled")).toBe(false);
+  } finally {
+    vi.unstubAllGlobals();
+  }
+});
+
 function makeFieldBatch(eventId = "evt_00000001", timestamp = 1_700_000_000_000) {
   return {
     type: "RECORD_FIELD_INTERACTIONS",
@@ -158,6 +235,85 @@ function makeFieldBatch(eventId = "evt_00000001", timestamp = 1_700_000_000_000)
     ],
   };
 }
+
+describe("Document-scoped monitoring", () => {
+  const parent = "https://example.com";
+  const child = "https://embedded.example";
+  const sender = (frameId: number, documentId: string, origin = parent) => ({
+    id: "ext-id-1", tab: makeTab(), origin, frameId, documentId,
+  });
+  const ready = { type: "FIELD_MONITOR_READY" };
+  const stop = { type: "FIELD_MONITOR_STOPPED" };
+
+  it("never extends a temporary tab grant into a child even on the same origin", async () => {
+    const { deps, sessionStore } = makeTestEnv();
+    await sessionStore.addActiveTab(10, parent);
+    expect((await handleMonitoringMessage(ready, sender(0, "document0"), deps)).ok).toBe(true);
+    for (const origin of [parent, child]) {
+      const frame = sender(1, "document1", origin);
+      expect((await handleMonitoringMessage(ready, frame, deps)).ok).toBe(false);
+      expect((await handleMonitoringMessage(makeFieldBatch(), frame, deps)).ok).toBe(false);
+    }
+    expect((await sessionStore.getState()).readyNetworkFrames).toHaveLength(1);
+  });
+
+  it("keeps sibling and top readiness across child replacement, stale reports and late stops", async () => {
+    const { deps, sessionStore, sessionStorage, monitoringStore, now } = makeTestEnv({
+      grantedOrigins: [parent + "/*", child + "/*"],
+    });
+    const top = sender(0, "document0");
+    const old = sender(2, "child_old", child);
+    const replacement = sender(2, "child_new", child);
+    const sibling = sender(3, "document3");
+    for (const frame of [top, old, sibling, replacement])
+      expect((await handleMonitoringMessage(ready, frame, deps)).ok).toBe(true);
+    const restarted = new ChromeSessionMonitoringStore(sessionStorage);
+    expect(await restarted.hasReadyNetworkFrame(10, 2, child, "child_new")).toBe(true);
+    expect((await handleMonitoringMessage(makeFieldBatch(), old, deps)).ok).toBe(false);
+    expect(await networkMessage({ type: "PSS_PREFERENCES" }, old, deps)).toBe(false);
+    expect((await handleMonitoringMessage(ready, { ...old, documentLifecycle: "cached" }, deps)).ok).toBe(false);
+    await handleMonitoringMessage(stop, old, deps);
+    await handleMonitoringMessage(stop, sibling, deps);
+    expect(await sessionStore.hasReadyTab(10, parent)).toBe(true);
+    expect(await sessionStore.hasReadyNetworkFrame(10, 3, parent)).toBe(false);
+    expect((await handleMonitoringMessage(makeFieldBatch(), replacement, deps)).ok).toBe(true);
+    expect((await monitoringStore.getState(now)).events[0]).toMatchObject({
+      tabId: 10, frameId: 2, pageOrigin: child,
+    });
+    const sendMessage = vi.fn().mockResolvedValue(true);
+    await handleMonitoringMessage({ type: "SET_ORIGIN_PAUSED", pageOrigin: child, paused: true },
+      UI_SENDER, { ...deps, tabs: { ...deps.tabs, sendMessage } });
+    expect(sendMessage).toHaveBeenCalledExactlyOnceWith(10, { type: "STOP_FIELD_MONITORING" }, "child_new");
+    expect(await sessionStore.hasReadyNetworkFrame(10, 2, child)).toBe(false);
+    expect(await sessionStore.hasReadyNetworkFrame(10, 0, parent, "document0")).toBe(true);
+  });
+
+  it("records the child origin and frame without persisting the document ID, then honors revocation", async () => {
+    const { deps, permissions, sessionStore, monitoringStore } = makeTestEnv({grantedOrigins: [child + "/*"]});
+    const frame = sender(4, "child_unique", child);
+    expect((await handleMonitoringMessage(ready, frame, deps)).ok).toBe(true);
+    expect(await sessionStore.hasReadyTab(10, parent)).toBe(false);
+    vi.stubGlobal("chrome", { storage: { local: { get: vi.fn().mockResolvedValue({}) } } });
+    try {
+      const report = { type: "PSS_RECORD", attempt: {
+        eventId: "page_attempt", timestamp: Date.now(), sequence: 1,
+        requestApi: "fetch", method: "POST", destinationOrigin: parent,
+        payloadType: "text", bodyByteLength: 10, inspectionStatus: "inspected_metadata",
+        evidence: {category: "email", timing: "before", action: "observed"},
+      }};
+      expect(await networkMessage(report, frame, deps)).toBe(true);
+      const saved = await monitoringStore.getState();
+      expect(saved.networkEvents[0]).toMatchObject({frameId: 4, pageOrigin: child, destinationOrigin: parent});
+      expect(JSON.stringify(saved)).not.toContain("child_unique");
+      permissions.granted.clear();
+      await handleMonitoringMessage({ type: "SYNC_ORIGIN_PERMISSIONS" }, UI_SENDER, deps);
+      expect(await sessionStore.hasReadyNetworkFrame(10, 4, child)).toBe(false);
+      expect(await networkMessage(report, frame, deps)).toBe(false);
+    } finally {
+      vi.unstubAllGlobals();
+    }
+  });
+});
 
 describe("WS2 PermissionsManager, SessionMonitoringStore, and Service Worker Lifecycle", () => {
   it("extracts strictly single HTTP/HTTPS origins and rejects wildcards and Chrome Web Store", () => {
@@ -1028,13 +1184,18 @@ describe("WS2 PermissionsManager, SessionMonitoringStore, and Service Worker Lif
       extra: true,
     });
     const cleanSession = await env2Session.getState();
-    expect(cleanSession).toEqual({ activeTabs: [], readyTabs: [] });
+    expect(cleanSession).toEqual({
+      activeTabs: [],
+      readyTabs: [],
+      readyNetworkFrames: [],
+    });
     expect(env1.sessionStorage.rawData.get(SESSION_STORAGE_KEY)).toEqual({
       activeTabs: [],
       readyTabs: [],
+      readyNetworkFrames: [],
     });
 
-    // Legacy WS2 session storage migration adds empty readyTabs cleanly
+    // Legacy WS2 and M1 session storage migration add empty readyNetworkFrames cleanly
     env1.sessionStorage.rawData.set(SESSION_STORAGE_KEY, {
       activeTabs: [{ tabId: 22, pageOrigin: "https://legacy.example" }],
     });
@@ -1042,6 +1203,404 @@ describe("WS2 PermissionsManager, SessionMonitoringStore, and Service Worker Lif
     expect(migratedSession).toEqual({
       activeTabs: [{ tabId: 22, pageOrigin: "https://legacy.example" }],
       readyTabs: [],
+      readyNetworkFrames: [],
     });
+
+    env1.sessionStorage.rawData.set(SESSION_STORAGE_KEY, {
+      activeTabs: [],
+      readyTabs: [{ tabId: 23, pageOrigin: "https://m1.example" }],
+    });
+    const migratedM1Session = await env2Session.getState();
+    expect(migratedM1Session).toEqual({
+      activeTabs: [],
+      readyTabs: [{ tabId: 23, pageOrigin: "https://m1.example" }],
+      readyNetworkFrames: [],
+    });
+  });
+
+  it("enforces strict per-frame readyNetworkFrames isolation across activeTab, persistent subframes, and cleanup", async () => {
+    const sessionStore = new ChromeSessionMonitoringStore(createMemoryStorage());
+
+    // Frame 0 ready on activeTab does NOT establish readiness for frame 1,
+    // and activeTab temporary auth cannot authorize subframe frameId > 0.
+    await sessionStore.addActiveTab(30, "https://parent.example");
+    const frame0Ready = await sessionStore.addReadyNetworkFrameIfAuthorized({
+      tabId: 30,
+      frameId: 0,
+      pageOrigin: "https://parent.example",
+      hasPersistentAuth: false,
+    });
+    expect(frame0Ready.added).toBe(true);
+    expect(
+      await sessionStore.hasReadyNetworkFrame(30, 0, "https://parent.example"),
+    ).toBe(true);
+    expect(
+      await sessionStore.hasReadyNetworkFrame(30, 1, "https://parent.example"),
+    ).toBe(false);
+
+    const subframeTempDenied =
+      await sessionStore.addReadyNetworkFrameIfAuthorized({
+        tabId: 30,
+        frameId: 1,
+        pageOrigin: "https://parent.example",
+        hasPersistentAuth: false,
+      });
+    expect(subframeTempDenied.added).toBe(false);
+    expect(
+      await sessionStore.hasReadyNetworkFrame(30, 1, "https://parent.example"),
+    ).toBe(false);
+
+    // Persistent authorization on subframe's own origin authorizes only that exact (tabId, frameId, origin)
+    const subframePersistentOk =
+      await sessionStore.addReadyNetworkFrameIfAuthorized({
+        tabId: 30,
+        frameId: 1,
+        pageOrigin: "https://embed.example",
+        hasPersistentAuth: true,
+      });
+    expect(subframePersistentOk.added).toBe(true);
+    expect(
+      await sessionStore.hasReadyNetworkFrame(30, 1, "https://embed.example"),
+    ).toBe(true);
+    expect(
+      await sessionStore.hasReadyNetworkFrame(30, 2, "https://embed.example"),
+    ).toBe(false);
+
+    // Removing one frame does not clear other frames
+    await sessionStore.removeReadyNetworkFrame(30, 1, "https://embed.example");
+    expect(
+      await sessionStore.hasReadyNetworkFrame(30, 1, "https://embed.example"),
+    ).toBe(false);
+    expect(
+      await sessionStore.hasReadyNetworkFrame(30, 0, "https://parent.example"),
+    ).toBe(true);
+
+    // Origin-scoped cleanup preserves unrelated origins and bumps epoch against stale race
+    await sessionStore.addReadyNetworkFrameIfAuthorized({
+      tabId: 30,
+      frameId: 2,
+      pageOrigin: "https://embed.example",
+      hasPersistentAuth: true,
+    });
+    const epochBeforeCleanup = sessionStore.getTabCleanupEpoch(30);
+    await sessionStore.removeReadyNetworkFramesForOrigin("https://embed.example");
+    expect(
+      await sessionStore.hasReadyNetworkFrame(30, 2, "https://embed.example"),
+    ).toBe(false);
+    expect(
+      await sessionStore.hasReadyNetworkFrame(30, 0, "https://parent.example"),
+    ).toBe(true);
+
+    const staleRace = await sessionStore.addReadyNetworkFrameIfAuthorized({
+      tabId: 30,
+      frameId: 2,
+      pageOrigin: "https://embed.example",
+      hasPersistentAuth: true,
+      expectedCleanupEpoch: epochBeforeCleanup,
+    });
+    expect(staleRace.added).toBe(false);
+
+    // Same-origin SPA URL update preserves readyNetworkFrames; cross-origin top navigation clears them
+    await sessionStore.reconcileUrlOrigin(30, "https://parent.example");
+    expect(
+      await sessionStore.hasReadyNetworkFrame(30, 0, "https://parent.example"),
+    ).toBe(true);
+
+    await sessionStore.reconcileUrlOrigin(30, "https://new-top.example");
+    expect(
+      await sessionStore.hasReadyNetworkFrame(30, 0, "https://parent.example"),
+    ).toBe(false);
+  });
+
+  it("blocks stale in-flight subframe readiness on origin revocation, bounds epoch maps, and cleans orphan subframes on reconcileUrlOrigin", async () => {
+    const sessionStore = new ChromeSessionMonitoringStore(createMemoryStorage());
+
+    // 1. Deterministic race: begin persistent subframe readiness, pause async permissions.contains,
+    // revoke via removeReadyNetworkFramesForOrigin BEFORE readyNetworkFrames has any entry,
+    // resolve permissions.contains with true, and verify stale readiness is NOT added.
+    let resolveContains: ((granted: boolean) => void) | undefined;
+    const delayedContains = (): Promise<boolean> =>
+      new Promise<boolean>((resolve) => {
+        resolveContains = resolve;
+      });
+
+    const tabEpochBefore = sessionStore.getTabCleanupEpoch(40);
+    const originEpochBefore =
+      sessionStore.getOriginCleanupEpoch("https://embed.example");
+
+    const inFlightHandshake = (async () => {
+      const hasPersistentAuth = await delayedContains();
+      const tabEpochAfterAwait = sessionStore.getTabCleanupEpoch(40);
+      const originEpochAfterAwait =
+        sessionStore.getOriginCleanupEpoch("https://embed.example");
+      if (
+        tabEpochAfterAwait !== tabEpochBefore ||
+        originEpochAfterAwait !== originEpochBefore
+      ) {
+        return { added: false };
+      }
+      return sessionStore.addReadyNetworkFrameIfAuthorized({
+        tabId: 40,
+        frameId: 1,
+        pageOrigin: "https://embed.example",
+        hasPersistentAuth,
+        expectedCleanupEpoch: tabEpochBefore,
+        expectedOriginCleanupEpoch: originEpochBefore,
+      });
+    })();
+
+    await vi.waitFor(() => {
+      expect(resolveContains).toBeDefined();
+    });
+
+    // Revocation fires while readyNetworkFrames is still empty
+    await sessionStore.removeReadyNetworkFramesForOrigin("https://embed.example");
+    expect(sessionStore.getOriginCleanupEpoch("https://embed.example")).toBeGreaterThan(
+      originEpochBefore,
+    );
+
+    // Pre-revocation permission check resolves true, yet readiness MUST NOT be written
+    resolveContains?.(true);
+    const handshakeOutcome = await inFlightHandshake;
+    expect(handshakeOutcome.added).toBe(false);
+    expect(
+      await sessionStore.hasReadyNetworkFrame(40, 1, "https://embed.example"),
+    ).toBe(false);
+
+    // Direct store-level check even when caller bypasses pre-enqueue epoch comparison
+    const directStoreRace = await sessionStore.addReadyNetworkFrameIfAuthorized({
+      tabId: 40,
+      frameId: 1,
+      pageOrigin: "https://embed.example",
+      hasPersistentAuth: true,
+      expectedCleanupEpoch: tabEpochBefore,
+      expectedOriginCleanupEpoch: originEpochBefore,
+    });
+    expect(directStoreRace.added).toBe(false);
+
+    // 2. clear() also invalidates prior captured origin epochs
+    const validOriginEpoch = sessionStore.getOriginCleanupEpoch("https://fresh.example");
+    await sessionStore.clear();
+    const afterClearAttempt = await sessionStore.addReadyNetworkFrameIfAuthorized({
+      tabId: 41,
+      frameId: 1,
+      pageOrigin: "https://fresh.example",
+      hasPersistentAuth: true,
+      expectedOriginCleanupEpoch: validOriginEpoch,
+    });
+    expect(afterClearAttempt.added).toBe(false);
+
+    // 3. Bounded epoch map growth: revoking > MAX_CLEANUP_EPOCH_ENTRIES keeps map <= cap
+    // while baseline floor still rejects stale pre-eviction origin epochs.
+    const evictedOrigin = "https://evicted-first.example";
+    const evictedPreEpoch = sessionStore.getOriginCleanupEpoch(evictedOrigin);
+    await sessionStore.removeReadyNetworkFramesForOrigin(evictedOrigin);
+
+    for (let i = 0; i < MAX_CLEANUP_EPOCH_ENTRIES + 50; i += 1) {
+      await sessionStore.removeReadyNetworkFramesForOrigin(
+        `https://churn-${String(i)}.example`,
+      );
+      await sessionStore.removeTab(100 + i);
+    }
+
+    const sizes = sessionStore.getEpochMapSizesForTesting();
+    expect(sizes.originMapSize).toBeLessThanOrEqual(MAX_CLEANUP_EPOCH_ENTRIES);
+    expect(sizes.tabMapSize).toBeLessThanOrEqual(MAX_CLEANUP_EPOCH_ENTRIES);
+
+    const afterEvictionStaleAttempt =
+      await sessionStore.addReadyNetworkFrameIfAuthorized({
+        tabId: 999,
+        frameId: 1,
+        pageOrigin: evictedOrigin,
+        hasPersistentAuth: true,
+        expectedOriginCleanupEpoch: evictedPreEpoch,
+      });
+    expect(afterEvictionStaleAttempt.added).toBe(false);
+
+    // 4. reconcileUrlOrigin clears stale subframe readiness even when no top-frame activeTabs/readyTabs exists,
+    // while preserving unrelated tabs and origins.
+    await sessionStore.addReadyNetworkFrameIfAuthorized({
+      tabId: 50,
+      frameId: 1,
+      pageOrigin: "https://orphan-sub.example",
+      hasPersistentAuth: true,
+    });
+    await sessionStore.addReadyNetworkFrameIfAuthorized({
+      tabId: 51,
+      frameId: 1,
+      pageOrigin: "https://other-tab-sub.example",
+      hasPersistentAuth: true,
+    });
+
+    await sessionStore.reconcileUrlOrigin(50, "https://new-top-site.example");
+    expect(
+      await sessionStore.hasReadyNetworkFrame(50, 1, "https://orphan-sub.example"),
+    ).toBe(false);
+    expect(
+      await sessionStore.hasReadyNetworkFrame(
+        51,
+        1,
+        "https://other-tab-sub.example",
+      ),
+    ).toBe(true);
+  });
+
+  it("advances global epoch strictly past all prior tab/origin epochs on clear() to block pre-clear races", async () => {
+    const sessionStore = new ChromeSessionMonitoringStore(createMemoryStorage());
+
+    // 1. Single bump -> capture -> clear() -> verify no 1===1 collision for addReadyNetworkFrameIfAuthorized
+    await sessionStore.removeReadyNetworkFramesForOrigin("https://race-clear.example");
+    const preClearTabEpoch = sessionStore.getTabCleanupEpoch(60);
+    const preClearOriginEpoch = sessionStore.getOriginCleanupEpoch(
+      "https://race-clear.example",
+    );
+    expect(preClearOriginEpoch).toBe(1);
+
+    let resolveFrameCheck: ((granted: boolean) => void) | undefined;
+    const pendingFrameHandshake = (async () => {
+      const granted = await new Promise<boolean>((resolve) => {
+        resolveFrameCheck = resolve;
+      });
+      return sessionStore.addReadyNetworkFrameIfAuthorized({
+        tabId: 60,
+        frameId: 1,
+        pageOrigin: "https://race-clear.example",
+        hasPersistentAuth: granted,
+        expectedCleanupEpoch: preClearTabEpoch,
+        expectedOriginCleanupEpoch: preClearOriginEpoch,
+      });
+    })();
+
+    await vi.waitFor(() => {
+      expect(resolveFrameCheck).toBeDefined();
+    });
+
+    await sessionStore.clear();
+    expect(
+      sessionStore.getOriginCleanupEpoch("https://race-clear.example"),
+    ).toBeGreaterThan(preClearOriginEpoch);
+
+    resolveFrameCheck?.(true);
+    const frameResult = await pendingFrameHandshake;
+    expect(frameResult.added).toBe(false);
+    expect(
+      await sessionStore.hasReadyNetworkFrame(60, 1, "https://race-clear.example"),
+    ).toBe(false);
+
+    // 2. Equivalent single & multiple prior bumps -> clear() race for addReadyTabIfAuthorized
+    await sessionStore.removeReadyTab(61);
+    await sessionStore.removeReadyTab(61);
+    await sessionStore.removeReadyTab(61);
+    const preClearTabReadyEpoch = sessionStore.getTabCleanupEpoch(61);
+
+    let resolveTabCheck: ((granted: boolean) => void) | undefined;
+    const pendingTabHandshake = (async () => {
+      const granted = await new Promise<boolean>((resolve) => {
+        resolveTabCheck = resolve;
+      });
+      return sessionStore.addReadyTabIfAuthorized({
+        tabId: 61,
+        pageOrigin: "https://tab-clear.example",
+        hasPersistentAuth: granted,
+        expectedCleanupEpoch: preClearTabReadyEpoch,
+      });
+    })();
+
+    await vi.waitFor(() => {
+      expect(resolveTabCheck).toBeDefined();
+    });
+
+    await sessionStore.clear();
+    expect(sessionStore.getTabCleanupEpoch(61)).toBeGreaterThan(
+      preClearTabReadyEpoch,
+    );
+
+    resolveTabCheck?.(true);
+    const tabResult = await pendingTabHandshake;
+    expect(tabResult.added).toBe(false);
+    expect(
+      await sessionStore.hasReadyTab(61, "https://tab-clear.example"),
+    ).toBe(false);
+
+    // 3. Both tabEpochBaseline and originEpochBaseline advanced via > MAX_CLEANUP_EPOCH_ENTRIES churn,
+    // followed by multiple consecutive clear() calls
+    for (let i = 0; i < MAX_CLEANUP_EPOCH_ENTRIES + 20; i += 1) {
+      await sessionStore.removeTab(200 + i);
+      await sessionStore.removeReadyNetworkFramesForOrigin(
+        `https://base-${String(i)}.example`,
+      );
+    }
+    await sessionStore.removeTab(70);
+    await sessionStore.removeTab(70);
+    await sessionStore.removeReadyNetworkFramesForOrigin("https://advanced.example");
+    await sessionStore.removeReadyNetworkFramesForOrigin("https://advanced.example");
+
+    const advancedTabEpoch = sessionStore.getTabCleanupEpoch(70);
+    const advancedOriginEpoch = sessionStore.getOriginCleanupEpoch(
+      "https://advanced.example",
+    );
+
+    await sessionStore.clear();
+    await sessionStore.clear();
+
+    expect(sessionStore.getTabCleanupEpoch(70)).toBeGreaterThan(advancedTabEpoch);
+    expect(
+      sessionStore.getOriginCleanupEpoch("https://advanced.example"),
+    ).toBeGreaterThan(advancedOriginEpoch);
+
+    const staleAdvancedTab = await sessionStore.addReadyTabIfAuthorized({
+      tabId: 70,
+      pageOrigin: "https://advanced.example",
+      hasPersistentAuth: true,
+      expectedCleanupEpoch: advancedTabEpoch,
+    });
+    expect(staleAdvancedTab.added).toBe(false);
+
+    const staleAdvancedFrame =
+      await sessionStore.addReadyNetworkFrameIfAuthorized({
+        tabId: 70,
+        frameId: 1,
+        pageOrigin: "https://advanced.example",
+        hasPersistentAuth: true,
+        expectedCleanupEpoch: advancedTabEpoch,
+        expectedOriginCleanupEpoch: advancedOriginEpoch,
+      });
+    expect(staleAdvancedFrame.added).toBe(false);
+
+    // 4. Normal post-clear authorization and readiness registration still work cleanly
+    const freshTabEpoch = sessionStore.getTabCleanupEpoch(70);
+    const freshOriginEpoch = sessionStore.getOriginCleanupEpoch(
+      "https://post-clear.example",
+    );
+    await sessionStore.addActiveTab(70, "https://post-clear.example");
+
+    const freshTabReady = await sessionStore.addReadyTabIfAuthorized({
+      tabId: 70,
+      pageOrigin: "https://post-clear.example",
+      hasPersistentAuth: false,
+      expectedCleanupEpoch: freshTabEpoch,
+    });
+    expect(freshTabReady.added).toBe(true);
+    expect(
+      await sessionStore.hasReadyTab(70, "https://post-clear.example"),
+    ).toBe(true);
+
+    const freshFrameReady =
+      await sessionStore.addReadyNetworkFrameIfAuthorized({
+        tabId: 70,
+        frameId: 1,
+        pageOrigin: "https://post-clear.example",
+        hasPersistentAuth: true,
+        expectedCleanupEpoch: freshTabEpoch,
+        expectedOriginCleanupEpoch: freshOriginEpoch,
+      });
+    expect(freshFrameReady.added).toBe(true);
+    expect(
+      await sessionStore.hasReadyNetworkFrame(
+        70,
+        1,
+        "https://post-clear.example",
+      ),
+    ).toBe(true);
   });
 });

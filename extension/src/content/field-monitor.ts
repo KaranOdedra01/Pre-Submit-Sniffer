@@ -1,3 +1,5 @@
+import { connectNetwork } from "./network";
+import { matchingType, parseAutocompleteToken } from "../shared/field-context";
 import { createSyntheticFieldId } from "../security/redaction.js";
 import { getChromeRuntime } from "../shared/chrome-runtime.js";
 import type {
@@ -20,6 +22,7 @@ import {
 } from "./message-bridge.js";
 
 const ACTIVE_MONITOR_SYMBOL = Symbol.for("pss.fieldMonitorActive.v1");
+const PAGESHOW_LISTENER_SYMBOL = Symbol.for("pss.fieldMonitorPageShow.v1");
 
 const IGNORED_INPUT_TYPES: ReadonlySet<string> = new Set([
   "hidden",
@@ -74,11 +77,6 @@ const AUTOCOMPLETE_HINT_MAP: ReadonlyMap<string, FieldSensitivityHint> =
     ["country", "text_or_other"],
   ]);
 
-const AUTOCOMPLETE_IGNORED_PREFIXES: ReadonlySet<string> = new Set([
-  "shipping",
-  "billing",
-]);
-
 interface ClassifiedControl {
   readonly element: Element;
   readonly controlKind: FieldControlKind;
@@ -119,25 +117,11 @@ function createEventId(): string {
 function classifyAutocompleteHint(
   element: Element,
 ): FieldSensitivityHint | null {
-  const rawAutocomplete = element.getAttribute("autocomplete");
-  if (rawAutocomplete === null) {
+  if (!element.hasAttribute("autocomplete")) {
     return null;
   }
 
-  const tokens = rawAutocomplete.trim().toLowerCase().split(/\s+/);
-  let candidateToken: string | undefined;
-
-  for (const token of tokens) {
-    if (
-      token.length === 0 ||
-      AUTOCOMPLETE_IGNORED_PREFIXES.has(token) ||
-      token.startsWith("section-")
-    ) {
-      continue;
-    }
-    candidateToken = token;
-  }
-
+  const candidateToken = parseAutocompleteToken(element);
   if (candidateToken === undefined) {
     return "unknown";
   }
@@ -244,6 +228,8 @@ function mapDomEventToInteractionType(
   domEventType: string,
 ): FieldInteractionType | null {
   switch (domEventType) {
+    case "pss:read":
+      return "script_read";
     case "focusin":
       return "focus";
     case "focusout":
@@ -283,9 +269,7 @@ export function initFieldMonitor(
   const transport: MessageBridgeTransport = options.transport ?? {
     sendMessage: (message: unknown) => {
       if (!runtime) {
-        return Promise.reject(
-          new Error("Extension context invalidated."),
-        );
+        return Promise.reject(new Error("Extension context invalidated."));
       }
       return runtime.sendMessage(message);
     },
@@ -297,8 +281,16 @@ export function initFieldMonitor(
   let nextFieldIndex = 1;
   let nextSequence = 1;
   const fieldIds = new WeakMap<Element, string>();
+  const recentEdits = new WeakMap<Element, number>();
+  const matchingEdits = new Map<WeakRef<HTMLInputElement>, { category: string; until: number; eventId: string }>();
+  function forgetEdits(target?: Element) {
+    for (const [ref, edit] of matchingEdits) {
+      const input = ref.deref();
+      if (!input?.isConnected || input.type === "password" || edit.until <= now() ||
+          input === target || input.form === target) matchingEdits.delete(ref);
+    }
+  }
   const handledEvents = new WeakSet<Event>();
-  const attachedRoots: Array<Document | ShadowRoot> = [];
 
   const getOrAssignFieldId = (element: Element): string => {
     const existingId = fieldIds.get(element);
@@ -314,24 +306,20 @@ export function initFieldMonitor(
   let removeRuntimeListener: (() => void) | null = null;
   let domObserver: ReturnType<typeof createDomObserver> | null = null;
 
+  let disconnectNetwork: (() => void) | undefined;
   const teardown = (): void => {
     if (tornDown) {
       return;
     }
     tornDown = true;
 
-    for (const root of attachedRoots) {
-      root.removeEventListener("focusin", handleCaptureEvent, true);
-      root.removeEventListener("focusout", handleCaptureEvent, true);
-      root.removeEventListener("input", handleCaptureEvent, true);
-      root.removeEventListener("change", handleCaptureEvent, true);
-      root.removeEventListener("submit", handleCaptureEvent, true);
-    }
-    attachedRoots.length = 0;
 
+    win.removeEventListener("pss:read", handleCaptureEvent, true);
     win.removeEventListener("pagehide", onPageHide);
     domObserver?.disconnectAll();
     removeRuntimeListener?.();
+    disconnectNetwork?.();
+    matchingEdits.clear();
     bridge.stop();
 
     if (globalScope[ACTIVE_MONITOR_SYMBOL] === handle) {
@@ -351,6 +339,9 @@ export function initFieldMonitor(
     if (interactionType === null) {
       return;
     }
+    // The production listener accepts only browser-generated interactions.
+    // The injected transport also supports synthetic fixture events in jsdom.
+    if (!options.transport && !event.isTrusted && interactionType !== "script_read") return;
 
     const path =
       typeof event.composedPath === "function"
@@ -387,7 +378,10 @@ export function initFieldMonitor(
         formElement = targetElement;
       } else {
         for (const entry of path) {
-          if (entry instanceof Element && entry.tagName.toUpperCase() === "FORM") {
+          if (
+            entry instanceof Element &&
+            entry.tagName.toUpperCase() === "FORM"
+          ) {
             formElement = entry;
             break;
           }
@@ -397,6 +391,7 @@ export function initFieldMonitor(
       if (formElement === null) {
         return;
       }
+      forgetEdits(formElement);
 
       const interaction: ContentFieldInteraction = {
         eventId: createId(),
@@ -419,8 +414,36 @@ export function initFieldMonitor(
       return;
     }
 
+    const eventId = createId();
+    const supported =
+      classified.controlKind === "input" &&
+      classified.fieldType !== "password" &&
+      ["email", "tel", "card_like"].includes(classified.sensitivityHint);
+    if (interactionType === "input" && event.isTrusted) {
+      forgetEdits(targetElement);
+      if (targetElement instanceof HTMLInputElement && targetElement.type !== "password") {
+        const type = matchingType(targetElement);
+        const category = type === "cc-number" ? "card" : type === "tel" ? "phone" : type;
+        if (category) {
+          if (matchingEdits.size >= 32) {
+            const oldest = matchingEdits.keys().next().value;
+            if (oldest) matchingEdits.delete(oldest);
+          }
+          matchingEdits.set(new WeakRef(targetElement), { category, until: now() + 15000, eventId });
+        }
+      }
+      recentEdits.delete(targetElement);
+      if (supported) recentEdits.set(targetElement, now() + 15000);
+    }
+    if (interactionType === "script_read") {
+      if (!supported || !disconnectNetwork || (recentEdits.get(targetElement) ?? 0) <= now()) {
+        return;
+      }
+      recentEdits.delete(targetElement);
+    }
+
     const interaction: ContentFieldInteraction = {
-      eventId: createId(),
+      eventId,
       fieldId: getOrAssignFieldId(classified.element),
       controlKind: classified.controlKind,
       fieldType: classified.fieldType,
@@ -435,7 +458,6 @@ export function initFieldMonitor(
   };
 
   const attachRootListeners = (root: Document | ShadowRoot): void => {
-    attachedRoots.push(root);
     root.addEventListener("focusin", handleCaptureEvent, true);
     root.addEventListener("focusout", handleCaptureEvent, true);
     root.addEventListener("input", handleCaptureEvent, true);
@@ -443,7 +465,13 @@ export function initFieldMonitor(
     root.addEventListener("submit", handleCaptureEvent, true);
   };
 
-  const activeDomObserver = createDomObserver(attachRootListeners);
+  const activeDomObserver = createDomObserver(attachRootListeners, (root) => {
+    root.removeEventListener("focusin", handleCaptureEvent, true);
+    root.removeEventListener("focusout", handleCaptureEvent, true);
+    root.removeEventListener("input", handleCaptureEvent, true);
+    root.removeEventListener("change", handleCaptureEvent, true);
+    root.removeEventListener("submit", handleCaptureEvent, true);
+  });
   domObserver = activeDomObserver;
   activeDomObserver.observeDocument(doc);
 
@@ -451,31 +479,19 @@ export function initFieldMonitor(
     if (tornDown) {
       return;
     }
-    for (const root of attachedRoots) {
-      root.removeEventListener("focusin", handleCaptureEvent, true);
-      root.removeEventListener("focusout", handleCaptureEvent, true);
-      root.removeEventListener("input", handleCaptureEvent, true);
-      root.removeEventListener("change", handleCaptureEvent, true);
-      root.removeEventListener("submit", handleCaptureEvent, true);
-    }
     activeDomObserver.disconnectAll();
     void bridge.flushOnPageHide().finally(() => {
+      if (runtime?.id) void transport.sendMessage({ type: "FIELD_MONITOR_STOPPED" }).catch(() => undefined);
       teardown();
     });
   };
 
+  win.addEventListener("pss:read", handleCaptureEvent, true);
   win.addEventListener("pagehide", onPageHide);
 
   const handle: FieldMonitorHandle = {
     teardown,
     flushOnPageHide: async () => {
-      for (const root of attachedRoots) {
-        root.removeEventListener("focusin", handleCaptureEvent, true);
-        root.removeEventListener("focusout", handleCaptureEvent, true);
-        root.removeEventListener("input", handleCaptureEvent, true);
-        root.removeEventListener("change", handleCaptureEvent, true);
-        root.removeEventListener("submit", handleCaptureEvent, true);
-      }
       activeDomObserver.disconnectAll();
       const result = await bridge.flushOnPageHide();
       teardown();
@@ -505,7 +521,7 @@ export function initFieldMonitor(
 
     runtime.onMessage.addListener(onRuntimeMessage);
     removeRuntimeListener = () => {
-      runtime.onMessage.removeListener(onRuntimeMessage);
+      if (runtime.id) runtime.onMessage.removeListener(onRuntimeMessage);
     };
 
     const isMonitorTornDown = (): boolean => tornDown;
@@ -524,6 +540,15 @@ export function initFieldMonitor(
           response.kind !== "MONITOR_READY_RECORDED"
         ) {
           teardown();
+        } else if (
+          typeof chrome !== "undefined" &&
+          typeof chrome.runtime.id === "string"
+        ) {
+          disconnectNetwork = connectNetwork((category) => {
+            forgetEdits();
+            const edits = [...matchingEdits.values()].filter((edit) => edit.category === category);
+            return edits.length > 1 ? null : edits[0]?.eventId;
+          });
         }
       } catch {
         if (!isMonitorTornDown()) {
@@ -536,6 +561,31 @@ export function initFieldMonitor(
   return handle;
 }
 
+export function registerBfcacheRecovery(
+  win: Window = window,
+  start: () => unknown = initFieldMonitor,
+): () => void {
+  const globalScope = globalThis as Record<symbol, unknown>;
+  if (globalScope[PAGESHOW_LISTENER_SYMBOL] !== undefined) {
+    return globalScope[PAGESHOW_LISTENER_SYMBOL] as () => void;
+  }
+  const onPageShow = (event: PageTransitionEvent): void => {
+    if (event.persisted && getChromeRuntime() !== undefined) {
+      start();
+    }
+  };
+  win.addEventListener("pageshow", onPageShow);
+  const cleanup = () => {
+    win.removeEventListener("pageshow", onPageShow);
+    if (globalScope[PAGESHOW_LISTENER_SYMBOL] === cleanup) {
+      Reflect.deleteProperty(globalScope, PAGESHOW_LISTENER_SYMBOL);
+    }
+  };
+  globalScope[PAGESHOW_LISTENER_SYMBOL] = cleanup;
+  return cleanup;
+}
+
 if (typeof document !== "undefined" && getChromeRuntime() !== undefined) {
   initFieldMonitor();
+  registerBfcacheRecovery();
 }

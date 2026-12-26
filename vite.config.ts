@@ -36,27 +36,32 @@ function buildContentScriptIifePlugin(): Plugin {
   return {
     name: "build-content-script-iife",
     async closeBundle() {
-      await viteBuild({
-        configFile: false,
-        root: extensionDir,
-        logLevel: "silent",
-        build: {
-          outDir: distDir,
-          emptyOutDir: false,
-          sourcemap: false,
-          lib: {
-            entry: resolve(extensionDir, "src/content/field-monitor.ts"),
-            name: "PreSubmitSnifferFieldMonitor",
-            formats: ["iife"],
-            fileName: () => "content-field-monitor.js",
-          },
-          rollupOptions: {
-            output: {
-              inlineDynamicImports: true,
+      for (const [entry, name] of [
+        ["content/field-monitor", "content-field-monitor"],
+        ["instrumentation/main", "page-monitor"],
+      ] as const) {
+        await viteBuild({
+          configFile: false,
+          root: extensionDir,
+          logLevel: "silent",
+          build: {
+            outDir: distDir,
+            emptyOutDir: false,
+            sourcemap: false,
+            lib: {
+              entry: resolve(extensionDir, "src/" + entry + ".ts"),
+              name: "PreSubmitSnifferFieldMonitor",
+              formats: ["iife"],
+              fileName: () => name + ".js",
+            },
+            rollupOptions: {
+              output: {
+                inlineDynamicImports: true,
+              },
             },
           },
-        },
-      });
+        });
+      }
     },
   };
 }
@@ -76,6 +81,7 @@ export default defineConfig({
     sourcemap: false,
     rollupOptions: {
       input: {
+        dashboard: resolve(extensionDir, "dashboard.html"),
         popup: resolve(extensionDir, "popup.html"),
         "service-worker": resolve(
           extensionDir,

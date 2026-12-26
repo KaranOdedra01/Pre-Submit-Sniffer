@@ -7,7 +7,11 @@ import {
   type ChromePermissionsAdapter,
 } from "../extension/src/background/permissions.js";
 import { handleMonitoringMessage } from "../extension/src/background/service-worker.js";
-import { initFieldMonitor } from "../extension/src/content/field-monitor.js";
+import {
+  initFieldMonitor,
+  registerBfcacheRecovery,
+} from "../extension/src/content/field-monitor.js";
+import { createDomObserver } from "../extension/src/content/dom-observer.js";
 import { ContentMessageBridge } from "../extension/src/content/message-bridge.js";
 import { ChromeStorageMonitoringStore } from "../extension/src/storage/monitoring-store.js";
 import { ChromeSessionMonitoringStore } from "../extension/src/storage/session-store.js";
@@ -37,6 +41,37 @@ describe("WS3 Content Field Monitor, DOM Observer, and Message Bridge", () => {
     document.body.innerHTML = "";
     vi.useRealTimers();
     vi.restoreAllMocks();
+  });
+
+  it("releases nested shadow observers through repeated detach, move and reattach cycles", async () => {
+    const attached = vi.fn();
+    const released = vi.fn();
+    const observer = createDomObserver(attached, released);
+    observer.observeDocument(document);
+    const host = document.createElement("div");
+    const outer = host.attachShadow({ mode: "open" });
+    const innerHost = document.createElement("div");
+    outer.append(innerHost);
+    const inner = innerHost.attachShadow({ mode: "open" });
+    const container = document.createElement("div");
+    document.body.append(container);
+    for (let i = 0; i < 100; i++) {
+      document.body.append(host);
+      await Promise.resolve();
+      container.append(host);
+      await Promise.resolve();
+      expect(attached).toHaveBeenCalledTimes(1 + 2 * (i + 1));
+      expect(released).toHaveBeenCalledTimes(2 * i);
+      host.remove();
+      await Promise.resolve();
+      expect(released).toHaveBeenCalledTimes(2 * (i + 1));
+    }
+    expect(released).toHaveBeenCalledWith(inner);
+    observer.disconnectAll();
+    document.body.append(host);
+    await Promise.resolve();
+    expect(attached).toHaveBeenCalledTimes(201);
+    expect(released).toHaveBeenCalledTimes(201);
   });
 
   it("monitors safe-form interactions and form-level submit without ever triggering value/text/cookie/storage getters", async () => {
@@ -999,6 +1034,30 @@ describe("WS3 Content Field Monitor, DOM Observer, and Message Bridge", () => {
     });
   });
 
+  it.each(["timer", "pagehide"])(
+    "handles synchronous invalidation during %s delivery",
+    async (delivery) => {
+      vi.useFakeTimers();
+      const sendMessage = vi.fn(() => {
+        throw new Error("Extension context invalidated.");
+      });
+      const handle = initFieldMonitor({ transport: { sendMessage } });
+      activeHandles.push(handle);
+      const input = document.createElement("input");
+      document.body.append(input);
+      input.dispatchEvent(new Event("input", { bubbles: true }));
+      if (delivery === "pagehide") {
+        const result = await handle.flushOnPageHide();
+        expect(result.undeliveredCount).toBe(1);
+      }
+      await vi.advanceTimersByTimeAsync(2000);
+      expect(handle.getDiagnostics().stopped).toBe(true);
+      input.dispatchEvent(new Event("change", { bubbles: true }));
+      await vi.advanceTimersByTimeAsync(2000);
+      expect(sendMessage).toHaveBeenCalledTimes(1);
+    },
+  );
+
   it("aborts immediately without retries on Extension context invalidated or INVALID_REQUEST", async () => {
     vi.useFakeTimers();
 
@@ -1233,6 +1292,7 @@ describe("WS3 Content Field Monitor, DOM Observer, and Message Bridge", () => {
 
     // Initialize monitor BEFORE any dynamic fields exist inside #dynamic-container.
     const handle = initFieldMonitor({
+      transport: { sendMessage: transportSend },
       documentRef: document,
       windowRef: window,
       now: () => nowMs,
@@ -1319,5 +1379,31 @@ describe("WS3 Content Field Monitor, DOM Observer, and Message Bridge", () => {
     expect(serialized).not.toContain("DYNAMIC_SECRET_1");
     expect(serialized).not.toContain("DYNAMIC_SECRET_2");
     expect(serialized).not.toContain("dynamic-form");
+  });
+
+  it("reinitializes monitoring on persisted pageshow (bfcache restore) only when extension runtime exists", () => {
+    const start = vi.fn();
+    const cleanup = registerBfcacheRecovery(window, start);
+    activeHandles.push({ teardown: cleanup });
+
+    // Non-persisted or missing runtime: does not restart.
+    window.dispatchEvent(new Event("pageshow"));
+    expect(start).not.toHaveBeenCalled();
+
+    const persistedEvent = new Event("pageshow");
+    Object.defineProperty(persistedEvent, "persisted", { value: true });
+    window.dispatchEvent(persistedEvent);
+    expect(start).not.toHaveBeenCalled();
+
+    // Persisted pageshow with active extension runtime restarts monitoring.
+    (globalThis as { chrome?: unknown }).chrome = {
+      runtime: {
+        id: "ext-bfcache-id",
+        sendMessage: vi.fn(),
+        onMessage: { addListener: vi.fn(), removeListener: vi.fn() },
+      },
+    };
+    window.dispatchEvent(persistedEvent);
+    expect(start).toHaveBeenCalledTimes(1);
   });
 });

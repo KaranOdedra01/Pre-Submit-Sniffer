@@ -3,99 +3,63 @@ import {
   isSyntheticFieldId,
 } from "../security/redaction.js";
 import {
+  MAX_NETWORK_EVENT_BYTES,
   MAX_RECORDED_LIMITATIONS,
   MONITORING_BATCH_MAX_SIZE,
   MONITORING_MAX_EVENTS,
+  MONITORING_MAX_NETWORK_EVENTS,
   type ContentFieldBatchMessage,
   type ContentFieldInteraction,
+  type ContentNetworkAttempt,
   type ExtensionRuntimeRequest,
   type ExtensionRuntimeResponse,
   type ExtensionToContentMessage,
-  type FieldControlKind,
   type FieldEvent,
-  type FieldInteractionType,
-  type FieldLimitationCode,
-  type FieldSensitivityHint,
   type MonitoringRuntimeRequest,
   type MonitoringRuntimeResponse,
   type MonitoringStateSummary,
-  type MonitoringStatus,
+  type NetworkEvent,
+  type NetworkFrameReadiness,
   type PersistedMonitoringState,
   type RecordedLimitationEntry,
   type SessionMonitoringState,
-  type SiteAccessMode,
-  type SupportedFieldType,
 } from "./types.js";
+import {
+  MONITORING_STATUSES,
+  NETWORK_API_TYPES,
+  NETWORK_HTTP_METHODS,
+  NETWORK_INSPECTION_STATUSES,
+  NETWORK_PAYLOAD_TYPES,
+  SITE_ACCESS_MODES,
+  getSerializedUtf8Bytes,
+  getUtf8ByteLength,
+  hasOnlyAllowedKeys,
+  isFieldControlKind,
+  isFieldInteractionType,
+  isFieldSensitivityHint,
+  isLimitationsArray,
+  isNetworkCoverageFlagsArray,
+  isNonNegativeFiniteNumber,
+  isOriginArray,
+  isPositiveInteger,
+  isRecord,
+  isSafeEventId,
+  isStringArray,
+  isSupportedFieldType,
+  isValidBodyByteLength,
+  isValidDestinationOrigin,
+  validRead,
+} from "./validation-primitives.js";
 
-const SAFE_EVENT_ID_PATTERN = /^[A-Za-z0-9_-]{8,64}$/;
-
-const CONTROL_KINDS: ReadonlySet<string> = new Set<FieldControlKind>([
-  "input",
-  "textarea",
-  "select",
-  "contenteditable",
-  "form",
-]);
-
-const INTERACTION_TYPES: ReadonlySet<string> = new Set<FieldInteractionType>([
-  "focus",
-  "input",
-  "change",
-  "blur",
-  "submit",
-]);
-
-const SENSITIVITY_HINTS: ReadonlySet<string> = new Set<FieldSensitivityHint>([
-  "password",
-  "email",
-  "tel",
-  "card_like",
-  "text_or_other",
-  "unknown",
-]);
-
-const SUPPORTED_FIELD_TYPES: ReadonlySet<string> = new Set<SupportedFieldType>([
-  "text",
-  "password",
-  "email",
-  "tel",
-  "number",
-  "search",
-  "url",
-  "date",
-  "datetime-local",
-  "month",
-  "week",
-  "time",
-  "checkbox",
-  "radio",
-  "file",
-  "hidden",
-  "textarea",
-  "select-one",
-  "select-multiple",
-  "contenteditable",
-  "form",
-  "other",
-]);
-
-const LIMITATION_CODES: ReadonlySet<string> = new Set<FieldLimitationCode>([
-  "closed_shadow_dom_unobserved",
-  "missing_frame_id",
-  "event_queue_overflow",
-]);
-
-const SITE_ACCESS_MODES: ReadonlySet<string> = new Set<SiteAccessMode>([
-  "none",
-  "active_tab_temporary",
-  "persistent_origin",
-]);
-
-const MONITORING_STATUSES: ReadonlySet<string> = new Set<MonitoringStatus>([
-  "active",
-  "paused",
-  "unavailable",
-]);
+export {
+  getSerializedUtf8Bytes,
+  getUtf8ByteLength,
+  isFieldControlKind,
+  isFieldInteractionType,
+  isFieldSensitivityHint,
+  isSafeEventId,
+  isSupportedFieldType,
+};
 
 const CONTENT_INTERACTION_KEYS: ReadonlySet<string> = new Set([
   "eventId",
@@ -137,6 +101,18 @@ const LEGACY_PERSISTED_STATE_KEYS: ReadonlySet<string> = new Set([
   "events",
 ]);
 
+const M1_PERSISTED_STATE_KEYS: ReadonlySet<string> = new Set([
+  "schemaVersion",
+  "globalEnabled",
+  "pausedOrigins",
+  "authorizedOrigins",
+  "retentionMs",
+  "maxEvents",
+  "events",
+  "droppedEventCount",
+  "recordedLimitations",
+]);
+
 const PERSISTED_STATE_KEYS: ReadonlySet<string> = new Set([
   "schemaVersion",
   "globalEnabled",
@@ -147,6 +123,51 @@ const PERSISTED_STATE_KEYS: ReadonlySet<string> = new Set([
   "events",
   "droppedEventCount",
   "recordedLimitations",
+  "maxNetworkEvents",
+  "networkEvents",
+  "droppedNetworkEventCount",
+]);
+
+const CONTENT_NETWORK_ATTEMPT_KEYS: ReadonlySet<string> = new Set([
+  "evidence",
+  "eventId",
+  "requestApi",
+  "method",
+  "destinationOrigin",
+  "payloadType",
+  "bodyByteLength",
+  "inspectionStatus",
+  "coverageFlags",
+  "timestamp",
+  "sequence",
+]);
+
+const NETWORK_EVENT_KEYS: ReadonlySet<string> = new Set([
+  "evidence",
+  "eventId",
+  "schemaVersion",
+  "requestApi",
+  "method",
+  "destinationOrigin",
+  "isThirdParty",
+  "payloadType",
+  "bodyByteLength",
+  "inspectionStatus",
+  "trustProvenance",
+  "browserObservation",
+  "coverageFlags",
+  "timestamp",
+  "sequence",
+  "tabId",
+  "frameId",
+  "pageOrigin",
+]);
+
+const NETWORK_FRAME_READINESS_KEYS: ReadonlySet<string> = new Set([
+  "tabId",
+  "frameId",
+  "pageOrigin",
+  "documentId",
 ]);
 
 const RECORDED_LIMITATION_ENTRY_KEYS: ReadonlySet<string> = new Set([
@@ -225,9 +246,15 @@ const PERMISSIONS_SYNCED_RESPONSE_KEYS: ReadonlySet<string> = new Set([
 
 const LEGACY_SESSION_STATE_KEYS: ReadonlySet<string> = new Set(["activeTabs"]);
 
+const M1_SESSION_STATE_KEYS: ReadonlySet<string> = new Set([
+  "activeTabs",
+  "readyTabs",
+]);
+
 const SESSION_STATE_KEYS: ReadonlySet<string> = new Set([
   "activeTabs",
   "readyTabs",
+  "readyNetworkFrames",
 ]);
 
 const RECORD_MONITORING_LIMITATION_KEYS: ReadonlySet<string> = new Set([
@@ -242,85 +269,6 @@ const TEMPORARY_TAB_AUTH_KEYS: ReadonlySet<string> = new Set([
   "tabId",
   "pageOrigin",
 ]);
-
-function isRecord(value: unknown): value is Record<string, unknown> {
-  return typeof value === "object" && value !== null && !Array.isArray(value);
-}
-
-function hasOnlyAllowedKeys(
-  record: Record<string, unknown>,
-  allowedKeys: ReadonlySet<string>,
-): boolean {
-  return Object.keys(record).every((key) => allowedKeys.has(key));
-}
-
-function isStringArray(value: unknown): value is string[] {
-  return Array.isArray(value) && value.every((item) => typeof item === "string");
-}
-
-function isOriginArray(value: unknown): value is string[] {
-  return (
-    Array.isArray(value) &&
-    value.every(
-      (item) => typeof item === "string" && isNormalizedPageOrigin(item),
-    )
-  );
-}
-
-function isNonNegativeFiniteNumber(value: unknown): value is number {
-  return typeof value === "number" && Number.isFinite(value) && value >= 0;
-}
-
-function isPositiveInteger(value: unknown): value is number {
-  return typeof value === "number" && Number.isInteger(value) && value >= 1;
-}
-
-function isLimitationsArray(
-  value: unknown,
-): value is readonly FieldLimitationCode[] {
-  if (!Array.isArray(value) || value.length > LIMITATION_CODES.size) {
-    return false;
-  }
-
-  const seen = new Set<string>();
-  for (const item of value) {
-    if (
-      typeof item !== "string" ||
-      !LIMITATION_CODES.has(item) ||
-      seen.has(item)
-    ) {
-      return false;
-    }
-    seen.add(item);
-  }
-  return true;
-}
-
-export function isSafeEventId(value: unknown): value is string {
-  return typeof value === "string" && SAFE_EVENT_ID_PATTERN.test(value);
-}
-
-export function isFieldControlKind(value: unknown): value is FieldControlKind {
-  return typeof value === "string" && CONTROL_KINDS.has(value);
-}
-
-export function isFieldInteractionType(
-  value: unknown,
-): value is FieldInteractionType {
-  return typeof value === "string" && INTERACTION_TYPES.has(value);
-}
-
-export function isFieldSensitivityHint(
-  value: unknown,
-): value is FieldSensitivityHint {
-  return typeof value === "string" && SENSITIVITY_HINTS.has(value);
-}
-
-export function isSupportedFieldType(
-  value: unknown,
-): value is SupportedFieldType {
-  return typeof value === "string" && SUPPORTED_FIELD_TYPES.has(value);
-}
 
 export function isExtensionRuntimeRequest(
   value: unknown,
@@ -342,8 +290,6 @@ export function isExtensionRuntimeResponse(
     return (
       typeof value["extensionName"] === "string" &&
       typeof value["extensionVersion"] === "string" &&
-      value["milestone"] === "M0" &&
-      value["monitoringActive"] === false &&
       typeof value["serviceWorkerStartedAt"] === "number" &&
       Number.isFinite(value["serviceWorkerStartedAt"]) &&
       isStringArray(value["permissionsDeclared"])
@@ -364,7 +310,10 @@ export function isExtensionRuntimeResponse(
 export function isContentFieldInteraction(
   value: unknown,
 ): value is ContentFieldInteraction {
-  if (!isRecord(value) || !hasOnlyAllowedKeys(value, CONTENT_INTERACTION_KEYS)) {
+  if (
+    !isRecord(value) ||
+    !hasOnlyAllowedKeys(value, CONTENT_INTERACTION_KEYS)
+  ) {
     return false;
   }
 
@@ -381,6 +330,7 @@ export function isContentFieldInteraction(
     isSupportedFieldType(value["fieldType"]) &&
     isFieldSensitivityHint(value["sensitivityHint"]) &&
     isFieldInteractionType(value["eventType"]) &&
+    validRead(value) &&
     typeof value["inShadowDom"] === "boolean" &&
     isNonNegativeFiniteNumber(value["timestamp"]) &&
     isPositiveInteger(value["sequence"])
@@ -431,6 +381,7 @@ export function isFieldEvent(value: unknown): value is FieldEvent {
     isSupportedFieldType(value["fieldType"]) &&
     isFieldSensitivityHint(value["sensitivityHint"]) &&
     isFieldInteractionType(value["eventType"]) &&
+    validRead(value) &&
     typeof value["inShadowDom"] === "boolean" &&
     isNonNegativeFiniteNumber(value["timestamp"]) &&
     isPositiveInteger(value["sequence"]) &&
@@ -470,9 +421,7 @@ function isRecordedLimitationEntry(
   );
 }
 
-function hasValidPersistedBaseFields(
-  value: Record<string, unknown>,
-): boolean {
+function hasValidPersistedBaseFields(value: Record<string, unknown>): boolean {
   const retentionMs = value["retentionMs"];
   const maxEvents = value["maxEvents"];
   const events = value["events"];
@@ -493,6 +442,167 @@ function hasValidPersistedBaseFields(
   );
 }
 
+export interface M1PersistedMonitoringState {
+  readonly schemaVersion: 1;
+  readonly globalEnabled: boolean;
+  readonly pausedOrigins: readonly string[];
+  readonly authorizedOrigins: readonly string[];
+  readonly retentionMs: number;
+  readonly maxEvents: number;
+  readonly events: readonly FieldEvent[];
+  readonly droppedEventCount: number;
+  readonly recordedLimitations: readonly RecordedLimitationEntry[];
+}
+
+function validEvidence(attempt: Record<string, unknown>): boolean {
+  const value = attempt.evidence;
+  if (isRecord(value)) {
+    const categories: unknown = value.categories;
+    if (categories !== undefined) {
+      if (!Array.isArray(categories) || categories.length < 1 || categories.length > 3 ||
+          categories[0] !== value.category || new Set(categories).size !== categories.length ||
+          !categories.every((c: unknown) => c === "email" || c === "phone" || c === "card") ||
+          (categories.includes("card") && value.category !== "card")) return false;
+    }
+    if (value.editIds !== undefined) {
+      if (!Array.isArray(categories) || !Array.isArray(value.editIds) ||
+          value.editIds.length !== categories.length ||
+          !value.editIds.every((id: unknown) => id === null || isSafeEventId(id))) return false;
+    }
+    // Uninspected bodies cannot supply a match or an observed inspection result.
+    if (attempt.inspectionStatus !== "inspected_metadata" &&
+        (value.category !== "none" || value.action !== "unverified")) return false;
+    if (!attempt.destinationOrigin && value.action !== "unverified") return false;
+    if ((value.category !== "none") !== (value.timing === "before"))
+      return false;
+    if (value.action === "allowed" || value.action === "cancelled") {
+      if (
+        !["fetch", "xhr", "sendBeacon"].includes(String(attempt.requestApi)) ||
+        !attempt.destinationOrigin ||
+        value.category === "none" ||
+        attempt.inspectionStatus !== "inspected_metadata" ||
+        typeof attempt.method !== "string" ||
+        !["GET", "HEAD", "POST", "PUT", "PATCH", "DELETE"].includes(
+          attempt.method,
+        )
+      )
+        return false;
+    }
+  }
+  return (
+    value === undefined ||
+    (isRecord(value) &&
+      hasOnlyAllowedKeys(value, new Set(["category", "categories", "editIds", "timing", "action"])) &&
+      typeof value.category === "string" &&
+      ["email", "phone", "card", "none"].includes(value.category) &&
+      typeof value.timing === "string" &&
+      ["before", "submit_seen", "unknown"].includes(value.timing) &&
+      typeof value.action === "string" &&
+      ["observed", "cancelled", "allowed", "unverified"].includes(value.action))
+  );
+}
+
+export function isContentNetworkAttempt(
+  value: unknown,
+): value is ContentNetworkAttempt {
+  if (
+    !isRecord(value) ||
+    !hasOnlyAllowedKeys(value, CONTENT_NETWORK_ATTEMPT_KEYS)
+  ) {
+    return false;
+  }
+
+  if (!validEvidence(value)) return false;
+  const coverageFlags = value["coverageFlags"];
+  if (
+    coverageFlags !== undefined &&
+    !isNetworkCoverageFlagsArray(coverageFlags)
+  ) {
+    return false;
+  }
+
+  return (
+    isSafeEventId(value["eventId"]) &&
+    typeof value["requestApi"] === "string" &&
+    NETWORK_API_TYPES.has(value["requestApi"]) &&
+    typeof value["method"] === "string" &&
+    NETWORK_HTTP_METHODS.has(value["method"]) &&
+    isValidDestinationOrigin(value["destinationOrigin"]) &&
+    typeof value["payloadType"] === "string" &&
+    NETWORK_PAYLOAD_TYPES.has(value["payloadType"]) &&
+    isValidBodyByteLength(value["bodyByteLength"]) &&
+    typeof value["inspectionStatus"] === "string" &&
+    NETWORK_INSPECTION_STATUSES.has(value["inspectionStatus"]) &&
+    isNonNegativeFiniteNumber(value["timestamp"]) &&
+    isPositiveInteger(value["sequence"])
+  );
+}
+
+export function isNetworkEventStructure(value: unknown): value is NetworkEvent {
+  if (!isRecord(value) || !hasOnlyAllowedKeys(value, NETWORK_EVENT_KEYS)) {
+    return false;
+  }
+
+  if (!validEvidence(value)) return false;
+  const coverageFlags = value["coverageFlags"];
+  if (
+    coverageFlags !== undefined &&
+    !isNetworkCoverageFlagsArray(coverageFlags)
+  ) {
+    return false;
+  }
+
+  const isThirdParty = value["isThirdParty"];
+  if (value.browserObservation !== undefined && (
+    value.browserObservation !== "onBeforeRequest" ||
+    !isRecord(value.evidence) || value.evidence.category === "none" ||
+    !["observed", "allowed"].includes(String(value.evidence.action)) ||
+    value.requestApi === "websocket" || value.method === "OTHER" ||
+    value.method === "SEND" || value.method === "OPTIONS" ||
+    typeof value.destinationOrigin !== "string" || !isNormalizedPageOrigin(value.destinationOrigin) ||
+    (Array.isArray(coverageFlags) && coverageFlags.includes("wrapper_tampered"))
+  )) return false;
+  if (typeof isThirdParty !== "boolean" && isThirdParty !== "unknown") {
+    return false;
+  }
+
+  const tabId = value["tabId"];
+  const frameId = value["frameId"];
+
+  return (
+    isSafeEventId(value["eventId"]) &&
+    value["schemaVersion"] === 1 &&
+    typeof value["requestApi"] === "string" &&
+    NETWORK_API_TYPES.has(value["requestApi"]) &&
+    typeof value["method"] === "string" &&
+    NETWORK_HTTP_METHODS.has(value["method"]) &&
+    isValidDestinationOrigin(value["destinationOrigin"]) &&
+    typeof value["payloadType"] === "string" &&
+    NETWORK_PAYLOAD_TYPES.has(value["payloadType"]) &&
+    isValidBodyByteLength(value["bodyByteLength"]) &&
+    typeof value["inspectionStatus"] === "string" &&
+    NETWORK_INSPECTION_STATUSES.has(value["inspectionStatus"]) &&
+    value["trustProvenance"] === "main_world_untrusted_page_telemetry" &&
+    isNonNegativeFiniteNumber(value["timestamp"]) &&
+    isPositiveInteger(value["sequence"]) &&
+    typeof tabId === "number" &&
+    Number.isInteger(tabId) &&
+    tabId >= 0 &&
+    typeof frameId === "number" &&
+    Number.isInteger(frameId) &&
+    frameId >= -1 &&
+    typeof value["pageOrigin"] === "string" &&
+    isNormalizedPageOrigin(value["pageOrigin"])
+  );
+}
+
+export function isNetworkEvent(value: unknown): value is NetworkEvent {
+  return (
+    isNetworkEventStructure(value) &&
+    getSerializedUtf8Bytes(value) <= MAX_NETWORK_EVENT_BYTES
+  );
+}
+
 export function isLegacyPersistedMonitoringState(
   value: unknown,
 ): value is LegacyPersistedMonitoringState {
@@ -503,10 +613,10 @@ export function isLegacyPersistedMonitoringState(
   );
 }
 
-export function isPersistedMonitoringState(
+export function isM1PersistedMonitoringState(
   value: unknown,
-): value is PersistedMonitoringState {
-  if (!isRecord(value) || !hasOnlyAllowedKeys(value, PERSISTED_STATE_KEYS)) {
+): value is M1PersistedMonitoringState {
+  if (!isRecord(value) || !hasOnlyAllowedKeys(value, M1_PERSISTED_STATE_KEYS)) {
     return false;
   }
 
@@ -521,6 +631,129 @@ export function isPersistedMonitoringState(
     recordedLimitations.length <= MAX_RECORDED_LIMITATIONS &&
     recordedLimitations.every(isRecordedLimitationEntry)
   );
+}
+
+export function isPersistedMonitoringState(
+  value: unknown,
+): value is PersistedMonitoringState {
+  if (!isRecord(value) || !hasOnlyAllowedKeys(value, PERSISTED_STATE_KEYS)) {
+    return false;
+  }
+
+  const droppedEventCount = value["droppedEventCount"];
+  const recordedLimitations = value["recordedLimitations"];
+  const maxNetworkEvents = value["maxNetworkEvents"];
+  const networkEvents = value["networkEvents"];
+  const droppedNetworkEventCount = value["droppedNetworkEventCount"];
+
+  return (
+    hasValidPersistedBaseFields(value) &&
+    isNonNegativeFiniteNumber(droppedEventCount) &&
+    Number.isInteger(droppedEventCount) &&
+    Array.isArray(recordedLimitations) &&
+    recordedLimitations.length <= MAX_RECORDED_LIMITATIONS &&
+    recordedLimitations.every(isRecordedLimitationEntry) &&
+    isPositiveInteger(maxNetworkEvents) &&
+    maxNetworkEvents <= MONITORING_MAX_NETWORK_EVENTS &&
+    Array.isArray(networkEvents) &&
+    networkEvents.length <= maxNetworkEvents &&
+    networkEvents.every(isNetworkEvent) &&
+    isNonNegativeFiniteNumber(droppedNetworkEventCount) &&
+    Number.isInteger(droppedNetworkEventCount)
+  );
+}
+
+/**
+ * Recovers a partially migrated M1/M2 persisted object when all present M1 base
+ * fields are valid and no unknown/unsafe keys exist, safely initializing missing
+ * M2 fields and stripping any malformed network event entries.
+ * Returns null if M1 base data or field types are invalid/corrupted.
+ */
+export function recoverPartialPersistedMonitoringState(
+  value: unknown,
+): PersistedMonitoringState | null {
+  if (!isRecord(value) || !hasOnlyAllowedKeys(value, PERSISTED_STATE_KEYS)) {
+    return null;
+  }
+
+  if (!hasValidPersistedBaseFields(value)) {
+    return null;
+  }
+
+  const rawDroppedEventCount = value["droppedEventCount"];
+  let droppedEventCount = 0;
+  if (rawDroppedEventCount !== undefined) {
+    if (
+      !isNonNegativeFiniteNumber(rawDroppedEventCount) ||
+      !Number.isInteger(rawDroppedEventCount)
+    ) {
+      return null;
+    }
+    droppedEventCount = rawDroppedEventCount;
+  }
+
+  const rawLimitations = value["recordedLimitations"];
+  let recordedLimitations: readonly RecordedLimitationEntry[] = [];
+  if (rawLimitations !== undefined) {
+    if (
+      !Array.isArray(rawLimitations) ||
+      rawLimitations.length > MAX_RECORDED_LIMITATIONS ||
+      !rawLimitations.every(isRecordedLimitationEntry)
+    ) {
+      return null;
+    }
+    recordedLimitations = rawLimitations;
+  }
+
+  const rawMaxNetworkEvents = value["maxNetworkEvents"];
+  let maxNetworkEvents = MONITORING_MAX_NETWORK_EVENTS;
+  if (rawMaxNetworkEvents !== undefined) {
+    if (
+      !isPositiveInteger(rawMaxNetworkEvents) ||
+      rawMaxNetworkEvents > MONITORING_MAX_NETWORK_EVENTS
+    ) {
+      return null;
+    }
+    maxNetworkEvents = rawMaxNetworkEvents;
+  }
+
+  const rawDroppedNetworkCount = value["droppedNetworkEventCount"];
+  let droppedNetworkEventCount = 0;
+  if (rawDroppedNetworkCount !== undefined) {
+    if (
+      !isNonNegativeFiniteNumber(rawDroppedNetworkCount) ||
+      !Number.isInteger(rawDroppedNetworkCount)
+    ) {
+      return null;
+    }
+    droppedNetworkEventCount = rawDroppedNetworkCount;
+  }
+
+  const rawNetworkEvents = value["networkEvents"];
+  let networkEvents: NetworkEvent[] = [];
+  if (rawNetworkEvents !== undefined) {
+    if (!Array.isArray(rawNetworkEvents)) {
+      return null;
+    }
+    const validNetwork = rawNetworkEvents.filter(isNetworkEvent);
+    droppedNetworkEventCount += rawNetworkEvents.length - validNetwork.length;
+    networkEvents = validNetwork;
+  }
+
+  return {
+    schemaVersion: 1,
+    globalEnabled: value["globalEnabled"] as boolean,
+    pausedOrigins: value["pausedOrigins"] as readonly string[],
+    authorizedOrigins: value["authorizedOrigins"] as readonly string[],
+    retentionMs: value["retentionMs"] as number,
+    maxEvents: value["maxEvents"] as number,
+    events: value["events"] as readonly FieldEvent[],
+    droppedEventCount,
+    recordedLimitations,
+    maxNetworkEvents,
+    networkEvents,
+    droppedNetworkEventCount,
+  };
 }
 
 export function isMonitoringRuntimeRequest(
@@ -568,8 +801,7 @@ export function isMonitoringRuntimeRequest(
     }
     case "SET_GLOBAL_MONITORING":
       return (
-        Object.keys(value).length === 2 &&
-        typeof value["enabled"] === "boolean"
+        Object.keys(value).length === 2 && typeof value["enabled"] === "boolean"
       );
     case "SET_ORIGIN_PAUSED":
       return (
@@ -621,7 +853,8 @@ function isMonitoringStateSummary(
   const currentOrigin = value["currentOrigin"];
   if (
     currentOrigin !== null &&
-    (typeof currentOrigin !== "string" || !isNormalizedPageOrigin(currentOrigin))
+    (typeof currentOrigin !== "string" ||
+      !isNormalizedPageOrigin(currentOrigin))
   ) {
     return false;
   }
@@ -737,8 +970,39 @@ function isTemporaryTabAuthorization(value: unknown): boolean {
   );
 }
 
+export function isNetworkFrameReadiness(
+  value: unknown,
+): value is NetworkFrameReadiness {
+  if (
+    !isRecord(value) ||
+    !hasOnlyAllowedKeys(value, NETWORK_FRAME_READINESS_KEYS) ||
+    (value.documentId !== undefined && !isSafeEventId(value.documentId))
+  ) {
+    return false;
+  }
+
+  const tabId = value["tabId"];
+  const frameId = value["frameId"];
+  const pageOrigin = value["pageOrigin"];
+  return (
+    typeof tabId === "number" &&
+    Number.isInteger(tabId) &&
+    tabId >= 0 &&
+    typeof frameId === "number" &&
+    Number.isInteger(frameId) &&
+    frameId >= 0 &&
+    typeof pageOrigin === "string" &&
+    isNormalizedPageOrigin(pageOrigin)
+  );
+}
+
 export interface LegacySessionMonitoringState {
   readonly activeTabs: readonly SessionMonitoringState["activeTabs"][number][];
+}
+
+export interface M1SessionMonitoringState {
+  readonly activeTabs: readonly SessionMonitoringState["activeTabs"][number][];
+  readonly readyTabs: readonly SessionMonitoringState["readyTabs"][number][];
 }
 
 export function isLegacySessionMonitoringState(
@@ -759,10 +1023,10 @@ export function isLegacySessionMonitoringState(
   );
 }
 
-export function isSessionMonitoringState(
+export function isM1SessionMonitoringState(
   value: unknown,
-): value is SessionMonitoringState {
-  if (!isRecord(value) || !hasOnlyAllowedKeys(value, SESSION_STATE_KEYS)) {
+): value is M1SessionMonitoringState {
+  if (!isRecord(value) || !hasOnlyAllowedKeys(value, M1_SESSION_STATE_KEYS)) {
     return false;
   }
 
@@ -775,6 +1039,29 @@ export function isSessionMonitoringState(
     Array.isArray(readyTabs) &&
     readyTabs.length <= 1_000 &&
     readyTabs.every(isTemporaryTabAuthorization)
+  );
+}
+
+export function isSessionMonitoringState(
+  value: unknown,
+): value is SessionMonitoringState {
+  if (!isRecord(value) || !hasOnlyAllowedKeys(value, SESSION_STATE_KEYS)) {
+    return false;
+  }
+
+  const activeTabs = value["activeTabs"];
+  const readyTabs = value["readyTabs"];
+  const readyNetworkFrames = value["readyNetworkFrames"];
+  return (
+    Array.isArray(activeTabs) &&
+    activeTabs.length <= 1_000 &&
+    activeTabs.every(isTemporaryTabAuthorization) &&
+    Array.isArray(readyTabs) &&
+    readyTabs.length <= 1_000 &&
+    readyTabs.every(isTemporaryTabAuthorization) &&
+    Array.isArray(readyNetworkFrames) &&
+    readyNetworkFrames.length <= 2_000 &&
+    readyNetworkFrames.every(isNetworkFrameReadiness)
   );
 }
 
