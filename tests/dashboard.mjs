@@ -75,6 +75,12 @@ try {
   for await (const chunk of await (await download).createReadStream()) text += chunk.toString();
   const report = JSON.parse(text);
   assert.equal(report.events.length, 125);
+  assert.equal(report.comparison.destinations.length, 125);
+  assert.equal(report.comparison.later.attempts, 125);
+  assert.deepEqual(report.comparison.destinations.map(d => d.origin).sort(),
+    report.events.map(e => e.destinationOrigin).sort());
+  await expect(page.locator(".comparison tbody").last().locator("td:last-child")).toHaveCount(5);
+  assert.doesNotMatch(text, /eventId|fieldId|tabId|frameId|editIds/);
   assert.match(report.scope.filter, /fetch · Reported stopped/);
   assert.ok(report.events.every(e => e.requestApi === "fetch" && e.evidence.action === "cancelled"));
   await page.getByRole("button", { name: "Close", exact: true }).click();

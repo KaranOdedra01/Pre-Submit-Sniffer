@@ -1229,6 +1229,17 @@ describe("Privacy report exports", () => {
     }),
     makeNetworkEvent(4, { timestamp: end, destinationOrigin: null }),
   ];
+  it("clips comparison periods to local dates, retention and the current time", () => {
+    const day = summarizeReport(rows, "2026-01-01", "2026-01-01", end, week);
+    expect(day.comparison).toMatchObject({ start, end: end - 1, earlier: { attempts: 0 },
+      later: { attempts: 1, beforeSubmitMatches: 1 } });
+    expect(day.comparison?.destinations).toHaveLength(1);
+    const hour = summarizeReport(rows, "2026-01-01", "2026-01-02", end, 3600000);
+    expect(hour.comparison).toMatchObject({ start: end - 3600000, midpoint: end - 1800000, end,
+      later: { attempts: 2 } });
+    expect(summarizeReport(rows, "", "", end, week).comparison).toBeUndefined();
+  });
+
   it("includes both edges of the local day and leaves out identifiers", () => {
     const data = summarizeReport(rows, "2026-01-01", "2026-01-01", end, week);
     expect(data.totals).toEqual({

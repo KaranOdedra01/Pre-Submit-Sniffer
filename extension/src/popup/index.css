@@ -2073,3 +2073,26 @@ html:is(:lang(hi), :lang(gu)) .primary {
 @media (max-width: 620px) {
   .evidence-sources > div { grid-template-columns: minmax(0, 1fr); }
 }
+.comparison { overflow-wrap: anywhere; }
+.comparison h3 { font-size: 1.16em; font-weight: 700; margin-bottom: 8px; }
+.comparison p { color: var(--muted); margin: 4px 0; }
+.comparison table {
+  width: 100%;
+  table-layout: fixed;
+  margin: 14px 0;
+  font-variant-numeric: tabular-nums;
+}
+.comparison :is(th, td) {
+  padding: 8px 6px;
+  border-bottom: 1px solid var(--line);
+  text-align: right;
+  overflow-wrap: anywhere;
+}
+.comparison th:first-child { width: 52%; text-align: left; }
+.comparison th[scope="row"] { font-weight: 500; }
+.comparison thead, .comparison th[scope="rowgroup"] { background: var(--quiet); }
+.comparison td:last-child { font-weight: 700; color: var(--accent); }
+@media print {
+  .comparison { break-inside: avoid; }
+  .comparison :is(p, th, td) { color: black; background: white; }
+}

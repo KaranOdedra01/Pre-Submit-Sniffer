@@ -1,3 +1,5 @@
+import { compareRequests } from "./request-comparison";
+import { ComparisonPanel } from "./comparison-panel";
 import { TrackerLabel, TrackerSummary } from "./tracker";
 import { t, locale, language } from "./i18n";
 import { RiskOverview } from "./risk";
@@ -134,6 +136,9 @@ export function SiteReport({
       </div>
     );
   const r = summarizeSite(history, site);
+  const calls = history.networkEvents.filter(e => e.pageOrigin === site);
+  const now = Date.now();
+  const comparison = compareRequests(calls, now - history.retentionMs, now);
   return (
     <div className="report grid gap-5">
       <section className="paper">
@@ -181,14 +186,11 @@ export function SiteReport({
           </p>
         </div>
       </div>
+      {comparison && <div className="paper"><ComparisonPanel data={comparison} matchedRoutesOnly /></div>}
       <div className="paper">
-        <TrackerSummary
-          calls={history.networkEvents.filter((e) => e.pageOrigin === site)}
-        />
+        <TrackerSummary calls={calls} />
       </div>
-      <RiskOverview
-        calls={history.networkEvents.filter((e) => e.pageOrigin === site)}
-      />
+      <RiskOverview calls={calls} />
       <div className="report-columns">
         <section className="paper">
           <h2>{t("Where did the site try to send it?")}</h2>

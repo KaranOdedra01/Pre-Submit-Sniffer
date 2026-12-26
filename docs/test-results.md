@@ -1,3 +1,11 @@
+# 0.27.0 website reports and exports
+
+Windows, Node 22.18.0, Chromium 161.0.8219.4. `npm run lint`, `npm run typecheck`, `npm test` and `npm run build` passed. Vitest reported 243 passing tests in 20 files. Five new tests cover interval boundaries, unknown destinations, ranking, excluded post-submit routes, invalid or empty ranges and retention-clipped local dates.
+
+The first browser run exposed a post-submit payment origin in the new website ranking. Restricting that ranking to before-submit matches fixed the regression. The original exclusion assertion passed on rerun alongside the comparison of 17 attempts, eight before-submit matches, mobile layout, printing and PDF generation. The filtered export retained four attempts. Daily-only preview and JSON omitted the comparison. The first matching fetch reached the worker in 6 ms and the alert appeared within 32 ms in this synthetic run.
+
+All three suites in `npm run test:browser` passed on the final build. From 1,000 synthetic records, the dashboard preview ranked five destinations and the filtered JSON comparison covered exactly the 125 selected fetch attempts and their destinations. The export contained no event, tab, frame, edit or field IDs.
+
 # 0.26.0 investigation details
 
 Windows, Node 22.18.0, Chromium 161.0.8219.4. `npm run typecheck`, `npm run lint`, `npm run build` and `npm test` passed. Vitest reported **223 tests in 19 files**. Four new tests cover explicit edit references, chronological order, confidence explanations and the browser metadata filter.

@@ -1,3 +1,4 @@
+import { ComparisonPanel } from "./comparison-panel";
 import { useState } from "react";
 import { t, locale } from "./i18n";
 import { localDate, summarizeReport, type ReportEvent } from "./export-data";
@@ -244,6 +245,7 @@ export function ExportReport({
             </div>
           ))}
           {!reduced && <>
+          <ComparisonPanel data={summary.comparison} />
           <h3>{t("Known tracker addresses")}</h3>
           <p>
             {t(

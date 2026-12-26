@@ -1,4 +1,4 @@
-# Pre-Submit Sniffer 0.26.0
+# Pre-Submit Sniffer 0.27.0
 
 A local-first Chrome Manifest V3 extension that helps you see when websites read sensitive form fields or attempt to send matching data before you intentionally submit a form. Page telemetry is best-effort and server delivery remains unverified.
 
@@ -6,6 +6,8 @@ A local-first Chrome Manifest V3 extension that helps you see when websites read
 ![Investigation dashboard with synthetic data](docs/dashboard.png)
 
 ## Features
+
+- **Request comparison:** Open a website report to compare the earlier and later halves of retained history. Use **Save report** to narrow the dates or export filtered activity. Compare attempts, before-submit matches, Chrome metadata and uninspected bodies. Website reports rank up to five destinations by before-submit matches. Export previews rank by saved attempts. Standard JSON includes all destinations in scope. **Daily totals only** omits the comparison and addresses.
 
 - **Field & script-read monitoring:** Records metadata (never raw field values or passwords) across inputs, textareas, selects, contenteditable elements, and open shadow roots, and flags the first `input.value` read within 15 seconds of an edit.
 - **Outgoing request inspection:** Monitors `fetch`, `XMLHttpRequest`, `navigator.sendBeacon`, and outgoing `WebSocket.send` payloads and URL query parameters—including JSON, `FormData`, `URLSearchParams`, and standard/URL-safe Base64 values.

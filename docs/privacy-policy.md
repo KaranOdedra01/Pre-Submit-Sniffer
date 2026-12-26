@@ -1,5 +1,7 @@
 # Privacy and data controls
 
+Website comparisons run locally using existing reports and do not extend retention. Standard JSON includes comparison boundaries in Unix milliseconds and counts for each destination origin, even when individual events are disabled. These details can reveal activity patterns. Choose **Daily totals only** to omit the comparison, exact times, service names and addresses from the preview and download.
+
 The investigation timeline uses existing local metadata. It saves no extra copies of field edits or confidence explanations. Turning off browser observation stops new observations. Previously saved metadata markers remain visible until those records expire or you clear them.
 
 Dashboard filters and page positions are temporary. A report covers every page of the filtered activity in its date range. The filter description can include the request API and reported outcome, including in daily totals. Review the export scope before sharing. The updated controls do not require additional permissions or collect new evidence.

@@ -1,5 +1,9 @@
 # Detection coverage
 
+## Comparing periods
+
+Counts reflect saved attempts, including page-reported stops. They are sensitive to monitoring gaps, differing browsing activity, permission changes, retention, dropped events and cleared records. A zero does not establish inactivity. The dashboard omits the comparison when no attempts remain or the selected interval has no duration. Chrome metadata and uninspected bodies describe separate aspects of a report. Neither can establish delivery.
+
 ### Interpreting the investigation timeline
 
 An edit reference supports a category association. It cannot establish which script read a field or which exact value was sent. Multiple candidates stay ambiguous even if only one remains in history. Older reports, missing records, incompatible hints and delayed timestamps outside the 15-second window can leave an edit unavailable. The dashboard never substitutes a nearby event. Submit timing is page context and cannot establish consent or identify a particular form.

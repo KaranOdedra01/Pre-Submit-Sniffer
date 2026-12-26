@@ -1,5 +1,9 @@
 # Architecture
 
+## Request comparisons in 0.27.0
+
+`request-comparison.ts` aggregates saved request metadata for the selected origin in website reports and the filtered, date-limited event set in `export-data.ts`. The local calendar selection is clipped to the current time and retention boundary. The midpoint splits elapsed milliseconds, so the two halves may span different local clock hours during a daylight saving change. The midpoint belongs to the later half. Requests with missing destinations share a separate null bucket. `comparison-panel.tsx` ranks up to five destinations by before-submit matches in website reports and by all scoped attempts in export previews. Each request contributes once per relevant metric, even if several categories matched.
+
 ### Investigation view (0.26.0)
 
 `edit-links.ts` resolves the existing isolated-world references against saved field events, independently of the visible page and request filters. It checks ID, tab, known frame, origin, non-password input edit, category and a saved age from 0 to under 15 seconds. `investigation.tsx` orders eligible edits by time and sequence, followed by the request report. Times are local renderings of stored timestamps. The browser marker has no independent stored timestamp and appears only as supporting evidence. Confidence wording is derived at display time and does not change risk priority or protection decisions.

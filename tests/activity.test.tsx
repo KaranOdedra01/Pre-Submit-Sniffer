@@ -1,3 +1,5 @@
+import { ComparisonPanel } from "../extension/src/comparison-panel";
+import { compareRequests } from "../extension/src/request-comparison";
 import { privacyRisk } from "../extension/src/security/risk-engine";
 import { FlowMap } from "../extension/src/flow-map";
 import { SiteReport } from "../extension/src/site-report";
@@ -39,6 +41,52 @@ const edit: FieldEvent = {
 const linked: NetworkEvent = { ...e, timestamp: 15200, browserObservation: "onBeforeRequest",
   evidence: { category: "email", categories: ["email"], editIds: [edit.eventId],
     action: "observed", timing: "before" } };
+
+it("splits retained attempts at the midpoint and separates inspection from corroboration", () => {
+  const calls: NetworkEvent[] = [
+    { ...e, timestamp: 99 }, { ...e, timestamp: 100 },
+    { ...e, timestamp: 149, evidence: { category: "email", timing: "before", action: "cancelled" } },
+    { ...linked, timestamp: 150 },
+    { ...e, timestamp: 200, destinationOrigin: null, inspectionStatus: "uninspected_stream",
+      evidence: { category: "none", action: "unverified", timing: "unknown" } },
+    { ...e, timestamp: 201 },
+  ];
+  const data = compareRequests(calls, 100, 200);
+  expect(data?.earlier).toEqual({ attempts: 2, beforeSubmitMatches: 2, browserMetadata: 0, uninspected: 0 });
+  expect(data?.later).toEqual({ attempts: 2, beforeSubmitMatches: 1, browserMetadata: 1, uninspected: 1 });
+  expect(data?.destinations.map(row => [row.origin, row.earlier.attempts, row.later.attempts]))
+    .toEqual([[e.destinationOrigin, 2, 1], [null, 0, 1]]);
+  expect(JSON.stringify(data)).not.toMatch(/eventId|tabId|frameId|editIds|f_31|edit_email|pageOrigin/);
+});
+
+it("shows five busiest destinations with deterministic ties while preserving the full comparison", () => {
+  const calls = [6, 5, 4, 3, 2, 1, 6].map(n => ({
+    ...e, destinationOrigin: "https://d" + String(n) + ".invalid",
+  }));
+  const data = compareRequests(calls, 0, 100);
+  expect(data?.destinations).toHaveLength(6);
+  expect(data?.destinations[0]?.origin).toBe("https://d6.invalid");
+  const { container } = render(<ComparisonPanel data={data} />);
+  expect(container).toHaveTextContent("d6.invalid");
+  expect(container).not.toHaveTextContent("d5.invalid");
+  expect(container).toHaveTextContent("missing history");
+});
+
+it("keeps after-submit origins and unrelated attempts out of the website destination ranking", () => {
+  const after: NetworkEvent = { ...e, evidence: { category: "none", timing: "submit_seen", action: "observed" } };
+  const data = compareRequests([e, after, { ...after, destinationOrigin: "https://payment.invalid" }], 0, 10);
+  const { container } = render(<ComparisonPanel data={data} matchedRoutesOnly />);
+  expect(container).not.toHaveTextContent("payment.invalid");
+  expect(container.querySelector("tbody:last-child td")).toHaveTextContent(/^1$/);
+  expect(container.querySelector("tbody:first-of-type td")).toHaveTextContent(/^3$/);
+});
+
+it("omits comparisons without saved attempts or a usable time range", () => {
+  expect(compareRequests([e], 2, 10)).toBeUndefined();
+  expect(compareRequests([e], 1, 1)).toBeUndefined();
+  expect(compareRequests([e], 10, 1)).toBeUndefined();
+  expect(compareRequests([e], NaN, 1)).toBeUndefined();
+});
 
 it("rejects stale, future, unrelated and incompatible references without borrowing a nearby edit", () => {
   const fresh = { ...edit, timestamp: 201 };

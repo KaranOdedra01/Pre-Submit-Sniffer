@@ -1,3 +1,4 @@
+import { compareRequests } from "./request-comparison";
 import { identifyTracker, type purposes } from "./shared/trackers";
 import { hasMatch } from "./history";
 import type { FieldEvent, NetworkEvent } from "./shared/types";
@@ -58,7 +59,10 @@ export function summarizeReport(
     }
     destinations.set(e.destinationOrigin, target);
   }
+  const start = new Date(from + "T00:00:00").getTime();
+  const end = new Date(to + "T23:59:59.999").getTime();
   return {
+    comparison: compareRequests(calls, Math.max(start, now - retentionMs), Math.min(end, now)),
     source:
       "Untrusted page reports and field metadata. Delivery unverified. Listed addresses alone do not prove tracking. Only retained records are included.",
     generatedAt: new Date(now).toISOString(),

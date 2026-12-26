@@ -1003,6 +1003,8 @@ try {
     "4",
   ]);
   await expect(ui.locator(".report-stats strong").nth(1)).toHaveText("17");
+  await expect(ui.locator(".report .comparison tbody").first().locator("tr").first().locator("td"))
+    .toHaveText(["0", "17"]);
   await expect(ui.locator(".report-stats strong").nth(2)).toHaveText("8");
   await expect(ui.locator(".report")).toContainText("Reported stopped (2)");
   for (const secret of [
@@ -1111,6 +1113,8 @@ try {
   assert.equal(summary.scope.filter, "Known trackers");
   assert.equal(summary.trackers.length, 3);
   assert.equal(summary.daily[0].matches, 2);
+  assert.equal(summary.comparison.earlier.attempts + summary.comparison.later.attempts, 4);
+  await expect(preview.locator(".comparison")).toContainText("Later half");
   for (const value of [
     email,
     phone,
@@ -1144,6 +1148,8 @@ try {
   const reduced = JSON.parse(reducedText);
   assert.deepEqual(reduced.totals, summary.totals);
   assert.deepEqual(reduced.daily, summary.daily);
+  assert.equal(reduced.comparison, undefined);
+  await expect(preview.locator(".comparison")).toHaveCount(0);
   assert.doesNotMatch(reducedText, /https?:|Google Analytics|generatedAt|timeZone|"events"/);
   await ui.getByRole("button", { name: "Close", exact: true }).click();
   console.log("Filtered report preview, dates, JSON summary and PDF passed");

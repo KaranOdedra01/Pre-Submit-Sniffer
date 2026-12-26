@@ -1,5 +1,9 @@
 # Threat model
 
+## Comparing exported activity
+
+Page-controlled requests can distort destination rankings. Counts measure retained reports and provide no assurance of delivery or malicious intent. Standard summaries can disclose which origins were active in each period. The reduced export uses an explicit list of daily summary fields and excludes the entire comparison object.
+
 ### Misleading event associations
 
 A page can misreport a match. The dashboard checks explicit edit references against recorded context, category and age before displaying a timeline link. It never reconstructs links by proximity. A valid reference and even a matching browser observation cannot authenticate the reported field value or prove server receipt. Browser evidence is shown separately from field attribution.
