@@ -1,29 +1,62 @@
 # Pre-Submit Sniffer 0.26.0
 
-A local-first Chrome Manifest V3 extension that helps you inspect when websites access sensitive form fields or attempt to send matching data before you submit. Page telemetry is best-effort and server delivery remains unverified.
+A local-first Chrome Manifest V3 extension that helps you see when websites read sensitive form fields or attempt to send matching data before you intentionally submit a form. Page telemetry is best-effort and server delivery remains unverified.
 
 ![Popup with example monitoring data](docs/popup.png)
 ![Investigation dashboard with synthetic data](docs/dashboard.png)
 
 ## Features
 
-- **Field & script-read monitoring:** Tracks interaction metadata (never raw values or passwords) across inputs, textareas, selects, contenteditable elements, and open shadow roots, plus first `input.value` reads within 15 seconds.
-- **Outgoing request inspection:** Monitors `fetch`, `XMLHttpRequest`, `navigator.sendBeacon`, and outgoing `WebSocket.send` payloads and URL query parameters, including JSON, `FormData`, `URLSearchParams`, and Base64-encoded values.
-- **Protection modes & per-destination rules:** Run in **Monitor** (observe only), **Warn** (prompt first), or **Strict** (cancel matching `fetch`, `XHR`, and `sendBeacon` calls before submit), with per-site and per-destination overrides.
-- **Investigation dashboard & exports:** Inspect timelines, linked edits, risk priority indicators, data flow maps, known tracker labels, weekly summaries, and sanitized JSON/PDF reports (with a **Daily totals only** option).
-- **Offline learning & localization:** Includes an offline **Playground**, **Privacy lessons**, and full UI support in **English**, **हिन्दी**, and **ગુજરાતી**.
-- **Optional browser observation:** Opt into Chrome's `webRequest` metadata to corroborate page reports without reading bodies or headers.
+- **Field & script-read monitoring:** Records metadata (never raw field values or passwords) across inputs, textareas, selects, contenteditable elements, and open shadow roots, and flags the first `input.value` read within 15 seconds of an edit.
+- **Outgoing request inspection:** Monitors `fetch`, `XMLHttpRequest`, `navigator.sendBeacon`, and outgoing `WebSocket.send` payloads and URL query parameters—including JSON, `FormData`, `URLSearchParams`, and standard/URL-safe Base64 values.
+- **Protection modes & per-destination rules:** Choose **Monitor** (observe only), **Warn** (prompt before sending), or **Strict** (cancel matching `fetch`, `XHR`, and `sendBeacon` calls before submit), with per-site and per-destination overrides.
+- **Investigation dashboard & reports:** Review timelines, linked edits, risk priority labels, visual data flow maps, known tracker labels, weekly summaries, and sanitized JSON/PDF exports (including a **Daily totals only** option).
+- **Offline practice & languages:** Includes a built-in **Playground**, **Privacy lessons**, and full UI support in **English**, **हिन्दी**, and **ગુજરાતી**.
+- **Optional browser observation:** Opt into Chrome's `webRequest` metadata to corroborate page reports without inspecting request bodies or headers.
 
-## Quick Install & Try
+## How to Install in Chrome
 
-See the [illustrated setup guide](docs/setup.md) (or open **Guide → Setup in pictures** inside the extension).
+Follow these steps to load the extension locally (see the full [18-step illustrated guide](docs/setup.md) for download/extract and offline practice screenshots):
 
-1. Build the extension (`npm run build`) or download a release folder.
-2. Open `chrome://extensions`, enable **Developer mode**, click **Load unpacked**, and select `dist/` (or the extracted release folder containing `manifest.json`).
-3. On any `http://` or `https://` page, click the extension icon and choose **Activate on this tab** (or grant persistent access for that site).
-4. Start in **Monitor** mode and open the **Dashboard** to review activity, rules, and reports.
+**1. Build or download the extension folder**
+- From source: run `npm install && npm run build` to generate the `dist/` folder.
+- From a release ZIP: extract the ZIP to a permanent folder on your computer.
 
-To test against a local loopback server (`http://127.0.0.1:3000`, using only `demo@example.invalid`), run `npm run demo`.
+**2. Open `chrome://extensions` and enable Developer mode**
+Type `chrome://extensions` in Chrome's address bar, press Enter, and turn on **Developer mode** at the top right.
+
+![Enable Developer mode in Chrome](docs/setup/developer.png)
+
+**3. Click Load unpacked**
+
+![Click Load unpacked](docs/setup/unpacked.png)
+
+**4. Select the built folder (`dist/` or `extension/`)**
+Choose the folder that contains `manifest.json` directly and click **Select Folder**.
+
+![Select folder containing manifest.json](docs/setup/manifest.jpg)
+
+**5. Verify & pin the extension**
+Confirm **Pre-Submit Sniffer** is enabled, open **Details**, and turn on **Pin to toolbar** so the purple shield icon stays visible.
+
+![Extension installed in Chrome](docs/setup/installed.png)
+![Pin to toolbar](docs/setup/pin.png)
+
+**6. Activate on a website**
+Open any `http://` or `https://` page, click the purple shield icon, and click **Activate on this tab** (or grant persistent access for that site). Start in **Monitor** mode and click **Open dashboard** to inspect activity.
+
+![Activate on this tab](docs/setup/activate.png)
+![Monitoring active in popup](docs/setup/monitor.png)
+
+## Local Demo
+
+Run a safe loopback test server (using only `demo@example.invalid` on `http://127.0.0.1:3000`):
+
+```sh
+npm run demo
+```
+
+Activate monitoring on the demo page, paste `demo@example.invalid`, and test **Monitor** vs **Strict** mode in the popup or dashboard.
 
 ## Reproduce the Build & Tests
 
@@ -39,12 +72,12 @@ npx playwright install chromium --no-shell
 npm run test:browser
 ```
 
-Run `npm run package:github` to generate a standalone `GitHub-Upload-<version>/` bundle.
+Use `npm run dev` for watch builds, or `npm run package:github` to generate a standalone `GitHub-Upload-<version>/` bundle.
 
 ## Permissions & Documentation
 
 - **Permissions:** `activeTab` (temporary tab access), `scripting` (local monitor injection), `storage` (local bounded metadata & settings), optional per-origin HTTP/HTTPS host permissions, and optional `webRequest` (metadata correlation only). No analytics, remote code, or backend.
-- **Docs:** [Coverage & Limits](docs/detection-limitations.md) · [Architecture](docs/architecture.md) · [Permissions](docs/permissions.md) · [Privacy Policy](docs/privacy-policy.md) · [Threat Model](docs/threat-model.md) · [Test Results](docs/test-results.md) · [GitHub Publishing](docs/github-publishing.md)
+- **Documentation:** [Coverage & Limits](docs/detection-limitations.md) · [Setup Guide](docs/setup.md) · [Architecture](docs/architecture.md) · [Permissions](docs/permissions.md) · [Privacy Policy](docs/privacy-policy.md) · [Threat Model](docs/threat-model.md) · [Test Results](docs/test-results.md) · [GitHub Publishing](docs/github-publishing.md)
 
 ## License
 
