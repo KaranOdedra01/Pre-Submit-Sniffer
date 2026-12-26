@@ -1,5 +1,11 @@
 # Architecture
 
+## Protection controls in 0.28.0
+
+The rule list puts saved overrides first, followed by destinations from fetch, XHR and sendBeacon reports. Keys retain the existing `fetch-rule:` prefix for compatibility. Adding a rule checks the current key before writing. Existing entries are edited via their selector. The form remounts when changing sites and reset requires confirmation for the listed site keys. Monitor leaves overrides inactive. Warn and Strict apply an exact destination rule before the default prompt or cancellation for eligible calls.
+
+The decision filter derives its view from retained allowed and cancelled page reports. It reuses activity history, pagination, retention and export filters. No additional audit store is created.
+
 ## Request comparisons in 0.27.0
 
 `request-comparison.ts` aggregates saved request metadata for the selected origin in website reports and the filtered, date-limited event set in `export-data.ts`. The local calendar selection is clipped to the current time and retention boundary. The midpoint splits elapsed milliseconds, so the two halves may span different local clock hours during a daylight saving change. The midpoint belongs to the later half. Requests with missing destinations share a separate null bucket. `comparison-panel.tsx` ranks up to five destinations by before-submit matches in website reports and by all scoped attempts in export previews. Each request contributes once per relevant metric, even if several categories matched.

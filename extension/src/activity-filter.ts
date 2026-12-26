@@ -23,6 +23,8 @@ export function activityScope(fields: readonly FieldEvent[], calls: readonly Net
     "Known trackers": requests.filter(e => identifyTracker(e.destinationOrigin)),
     Matches: requests.filter(hasMatch),
     "Browser metadata": requests.filter(e => e.browserObservation === "onBeforeRequest"),
+    "Protection decisions": requests.filter(e =>
+      e.evidence?.action === "allowed" || e.evidence?.action === "cancelled"),
     "Reported stops": requests.filter(e => e.evidence?.action === "cancelled"),
     "Script reads": fields.filter(e => e.eventType === "script_read"),
     "Form actions": fields.filter(e => e.eventType !== "script_read"),

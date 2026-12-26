@@ -1,5 +1,9 @@
 # Detection coverage
 
+## Reading protection decisions
+
+The filter includes page-reported allows and cancellations, excluding observed and unverified attempts. Historical records do not identify a prompt, rule or site mode as the cause. A cancelled call may be retried. HTTP and HTTPS overrides cover the entire destination origin, including all paths. WebSocket messages remain observation only. Previously stored WebSocket preferences can be removed. The editor rejects new WebSocket overrides.
+
 ## Comparing periods
 
 Counts reflect saved attempts, including page-reported stops. They are sensitive to monitoring gaps, differing browsing activity, permission changes, retention, dropped events and cleared records. A zero does not establish inactivity. The dashboard omits the comparison when no attempts remain or the selected interval has no duration. Chrome metadata and uninspected bodies describe separate aspects of a report. Neither can establish delivery.

@@ -3,6 +3,7 @@ import { policyKeys, isPolicyKey } from "./shared/storage-reads";
 import { ExportReport } from "./export-report";
 import { TrackerLabel, TrackerSummary } from "./tracker";
 import { PageWindow } from "./activity-list";
+import { rulePrefix } from "./shared/policy";
 import { activityScope, activityTimeline, outcomes } from "./activity-filter";
 import { useLanguage } from "./use-language";
 import { t, locale } from "./i18n";
@@ -210,21 +211,23 @@ export function Dashboard() {
     const places = new Map<string, number>();
     const rules = new Set<string>();
     const savedRuleKeys: string[] = [];
+    const prefix = rulePrefix(site);
     for (const e of calls) {
       const url = e.destinationOrigin;
       if (!url) continue;
       places.set(url, (places.get(url) ?? 0) + 1);
-      if (e.requestApi === "fetch") rules.add(url);
+      if (e.requestApi === "fetch" || e.requestApi === "xhr" || e.requestApi === "sendBeacon")
+        rules.add(url);
     }
     for (const key of keys) {
       if (key.startsWith("protection:")) sites.add(key.slice(11));
       if (key.startsWith("fetch-rule:")) sites.add(key.slice(11).split("/").slice(0, 3).join("/"));
-      if (site && key.startsWith("fetch-rule:" + site + "/")) {
-        rules.add(key.slice(site.length + 12));
+      if (site && key.startsWith(prefix)) {
         savedRuleKeys.push(key);
       }
     }
-    return { sites: [...sites], fields, edits, calls, rules: [...rules], savedRuleKeys,
+    const saved = savedRuleKeys.map(k => k.slice(prefix.length));
+    return { sites: [...sites], fields, edits, calls, rules: [...new Set([...saved, ...rules])], savedRuleKeys,
       places: [...places].sort((a, b) => b[1] - a[1]) };
   }, [history, site, keys]);
   const groups = useMemo(() => activityScope(scope?.fields ?? [], scope?.calls ?? [],
@@ -526,6 +529,11 @@ export function Dashboard() {
                     {t("Showing")} {t(filter)} {t("× Clear priority")}
                   </button>
                 )}
+                {filter === "Protection decisions" && (
+                  <p className="px-4 py-2" role="status">
+                    {t("Page-reported allows and stops. History cannot tell whether a prompt or a rule led to a decision, or confirm delivery.")}
+                  </p>
+                )}
                 {filter === "Known trackers" && (
                   <TrackerSummary calls={groups.Requests} />
                 )}
@@ -719,7 +727,7 @@ export function Dashboard() {
                       "Choose what to do for each address. These rules work only in Warn and Strict modes.",
                     )}
                   </p>
-                  <SiteRulesTools origin={site} savedRuleKeys={savedRuleKeys} />
+                  <SiteRulesTools key={site} origin={site} savedRuleKeys={savedRuleKeys} />
                   <PageWindow key={site} items={rules} size={12} label={t("Rule page")}>
                     {page => page.map(d => <DestinationRule key={d} origin={site} destination={d} />)}
                   </PageWindow>

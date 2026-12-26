@@ -1,5 +1,7 @@
 # Privacy and data controls
 
+The rule editor displays the normalized destination origin before saving. Paths, queries and credentials from the address are excluded from the rule key. Rules are site preferences and remain after clearing history. Resetting site rules leaves the site mode and existing activity history unchanged. The decision filter adds no stored data.
+
 Website comparisons run locally using existing reports and do not extend retention. Standard JSON includes comparison boundaries in Unix milliseconds and counts for each destination origin, even when individual events are disabled. These details can reveal activity patterns. Choose **Daily totals only** to omit the comparison, exact times, service names and addresses from the preview and download.
 
 The investigation timeline uses existing local metadata. It saves no extra copies of field edits or confidence explanations. Turning off browser observation stops new observations. Previously saved metadata markers remain visible until those records expire or you clear them.

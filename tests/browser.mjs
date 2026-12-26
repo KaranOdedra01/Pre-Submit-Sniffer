@@ -485,6 +485,9 @@ try {
     await d.dismiss();
   });
   assert.equal(await send("/warn-cancel"), "AbortError");
+  assert.ok(promptText.includes("fetch · POST") && promptText.includes(origin));
+  assert.ok(!promptText.includes(email) && !promptText.includes("/warn-cancel"));
+  assert.ok(promptText.includes("फिर कोशिश"));
   assert.ok(
     promptText.includes("अनुमति") || promptText.includes("अनुरोध भेजने दें"),
   );
@@ -502,6 +505,7 @@ try {
   });
   assert.equal(await send("/warn-allow"), "ok");
   assert.ok(promptText.includes("વિનંતી મોકલવા દેવી"));
+  assert.ok(promptText.includes("માત્ર એક વાર") && !promptText.includes("/warn-allow"));
   await selectLanguage(ui, "en");
   await waitForCount(13);
   await expect.poll(alertText).toContain("let this request continue");
@@ -931,7 +935,16 @@ try {
   await expect.poll(async () => (await history()).retentionMs).toBe(604800000);
   await expect(ui.getByLabel("Keep history")).toHaveValue("168");
   await weekly.getByRole("button", { name: /Request attempts/ }).click();
-  await expect(weekly.locator(".week-day b").last()).toHaveText("17");
+  // A run can cross local midnight. Check each calendar bucket as well as the fixed totals above.
+  const snapshot = await history();
+  const today = new Date();
+  const expectedDays = Array.from({ length: 7 }, (_, index) => {
+    const date = new Date(today.getFullYear(), today.getMonth(), today.getDate() + index - 6);
+    const sameDay = e => new Date(e.timestamp).toDateString() === date.toDateString();
+    const attempts = snapshot.networkEvents.filter(sameDay).length;
+    return attempts || snapshot.events.some(sameDay) ? String(attempts) : "No records";
+  });
+  await expect(weekly.locator(".week-day b")).toHaveText(expectedDays);
   await expect(weekly.locator(".week-ranks")).toContainText(payment);
   if (process.env.PSS_WEEK_CAPTURE)
     await weekly.screenshot({ path: "docs/weekly.png" });

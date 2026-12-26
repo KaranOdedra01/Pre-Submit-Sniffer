@@ -62,13 +62,13 @@ export function Policy({ origin }: { origin: string }) {
       {error && <p>{t("Could not sync this setting.")}</p>}
       <p>
         {mode === "monitor"
-          ? t("Watch requests without stopping them.")
+          ? t("Monitor observes only. Saved rules are inactive.")
           : mode === "warn"
-            ? t("Ask first. Closing the question stops the request.")
+            ? t("Warn asks once per supported match unless a saved rule decides. Dismissing stops that call.")
             : t(
-                "Try to stop matching requests. Some site features may stop working.",
+                "Strict tries to stop supported matches. An allow rule overrides Strict. Some features may stop working.",
               )}{" "}
-        {t("Warn and Strict only work on some early requests made with fetch.")}
+        {t("Applies to supported pre-submit fetch, XHR and sendBeacon calls. WebSocket messages are observation only.")}
       </p>
     </div>
   );
@@ -130,36 +130,63 @@ export function SiteRulesTools({
   const [address, setAddress] = useState("");
   const [action, setAction] = useState<Rule>("cancel");
   const [error, setError] = useState<string | null>(null);
-  function addRule(event: React.SyntheticEvent) {
+  const [saving, setSaving] = useState(false);
+  const [notice, setNotice] = useState("");
+  const [resetKeys, setResetKeys] = useState<string[]>([]);
+  const normalized = toNetworkDestinationOrigin(address.trim());
+  async function addRule(event: React.SyntheticEvent) {
     event.preventDefault();
-    const normalized = toNetworkDestinationOrigin(address.trim());
+    if (saving) return;
+    setNotice("");
     if (!normalized) {
-      setError("Enter a valid http(s) or ws(s) address.");
+      setError("Enter a valid HTTP or HTTPS address.");
       return;
     }
+    if (!/^https?:/.test(normalized)) {
+      setError("WebSocket rules cannot stop messages. Use an HTTP or HTTPS origin.");
+      return;
+    }
+    const key = ruleKey(origin, normalized);
     setError(null);
-    void chrome.storage.local
-      .set({ [ruleKey(origin, normalized)]: action })
-      .then(
-        () => {
-          setAddress("");
-        },
-        () => {
-          setError("Rule unavailable");
-        },
-      );
+    setSaving(true);
+    try {
+      const current = await chrome.storage.local.get(key);
+      if (Object.hasOwn(current, key)) {
+        setError(current[key] === action ? "This rule is already saved." :
+          "A different rule exists. Change it in the saved list below.");
+        return;
+      }
+      await chrome.storage.local.set({ [key]: action });
+      setAddress("");
+      setNotice("Rule saved.");
+    } catch {
+      setError("Rule unavailable");
+    } finally {
+      setSaving(false);
+    }
   }
   function resetAll() {
-    if (savedRuleKeys.length === 0) return;
+    if (!savedRuleKeys.length) return;
     setError(null);
-    void chrome.storage.local.remove([...savedRuleKeys]).catch(() => {
-      setError("Rule unavailable");
-    });
+    setNotice("");
+    if (!confirming) {
+      setResetKeys([...savedRuleKeys]);
+      return;
+    }
+    setResetKeys([]);
+    void chrome.storage.local.remove(resetKeys).then(
+      () => { setNotice("Site rules reset. Site mode is unchanged."); },
+      () => { setError("Rule unavailable"); },
+    );
   }
+  const confirming = resetKeys.length > 0 && resetKeys.length === savedRuleKeys.length &&
+    resetKeys.every((key, i) => key === savedRuleKeys[i]);
   return (
     <div className="space-y-2 pt-2">
-      <form className="flex flex-wrap items-center gap-2" onSubmit={addRule}>
+      <p>{t("Saved overrides first")} · {savedRuleKeys.length}</p>
+      <form className="flex flex-wrap items-center gap-2" onSubmit={e => { void addRule(e); }}>
         <input
+          disabled={saving}
           type="text"
           className="min-w-48 flex-1 rounded border border-slate-300 bg-white px-2.5 py-1 text-sm"
           placeholder="https://api.example"
@@ -167,14 +194,21 @@ export function SiteRulesTools({
           value={address}
           onChange={(e) => {
             setAddress(e.target.value);
+            setError(null);
+            setNotice("");
+            setResetKeys([]);
           }}
         />
         <select
           aria-label={t("New rule action")}
+          disabled={saving}
           className="rounded border border-slate-300 bg-white p-1 text-sm"
           value={action}
           onChange={(e) => {
             if (isRule(e.target.value)) setAction(e.target.value);
+            setError(null);
+            setNotice("");
+            setResetKeys([]);
           }}
         >
           <option value="cancel">{t("Stop a match")}</option>
@@ -182,6 +216,7 @@ export function SiteRulesTools({
         </select>
         <button
           type="submit"
+          disabled={saving}
           className="rounded border border-slate-300 bg-white px-3 py-1 text-sm font-medium hover:border-teal-600"
         >
           {t("Add rule")}
@@ -192,10 +227,14 @@ export function SiteRulesTools({
             onClick={resetAll}
             className="rounded border border-slate-300 bg-white px-3 py-1 text-sm font-medium text-red-800 hover:border-red-400"
           >
-            {t("Reset site rules")}
+            {confirming ? t("Confirm reset") : t("Reset site rules")}
           </button>
         )}
+        {confirming && <button type="button" onClick={() => { setResetKeys([]); }}>{t("Cancel")}</button>}
       </form>
+      {normalized && /^https?:/.test(normalized) &&
+        <p className="break-all">{t("Rule covers this entire origin")} · {normalized}</p>}
+      {notice && <p role="status">{t(notice)}</p>}
       {error && <p role="alert">{t(error)}</p>}
     </div>
   );

@@ -154,22 +154,11 @@ function start() {
           ? "cancelled"
           : mode === "warn" &&
               ask(
-                lang !== "en"
-                  ? "Pre-Submit Sniffer (" +
-                      attempt.requestApi +
-                      ") - " +
-                      result.map((c) => translate(common, lang, c)).join(", ") +
-                      "\n" +
-                      translate(common, lang, "Allow request") +
-                      "\n" +
-                      String(attempt.destinationOrigin)
-                  : "Pre-Submit Sniffer (" +
-                      attempt.requestApi +
-                      "): a request matches a recent " +
-                      result.join(", ") +
-                      " field before an observed submit. Allow this call to " +
-                      String(attempt.destinationOrigin) +
-                      "?",
+                "Pre-Submit Sniffer · " + attempt.requestApi + " · " + attempt.method +
+                "\n" + String(attempt.destinationOrigin) + "\n" +
+                result.map(c => translate(common, lang, c)).join(", ") + "\n\n" +
+                translate(common, lang, "A recent field matched before an observed submit. Allow this request once?") +
+                "\n" + translate(common, lang, "Cancel stops this call. The site may retry."),
               )
             ? "allowed"
             : "cancelled";

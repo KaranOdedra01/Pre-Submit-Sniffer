@@ -133,6 +133,15 @@ it("explains gaps, uncertain attribution and page-only stops independently of br
   expect(container).toHaveTextContent("may still have proceeded");
 });
 
+it("scopes decision history to reported allows and stops without assigning a cause", () => {
+  const allowed = { ...e, evidence: { category: "email", timing: "before", action: "allowed" } } as const;
+  const stop = { ...e, timestamp: 3, evidence: { ...allowed.evidence, action: "cancelled" } } as const;
+  const calls = [e, allowed, stop, { ...e, evidence: { ...allowed.evidence, action: "unverified" as const } }];
+  expect(activityScope([edit], calls, "", "", "")["Protection decisions"]).toEqual([allowed, stop]);
+  expect(activityScope([], calls, "fetch", "allowed", "")["Protection decisions"]).toEqual([allowed]);
+  expect(activityScope([], calls, "", "", "https://other.invalid")["Protection decisions"]).toEqual([]);
+});
+
 it("limits browser metadata to independently marked requests inside the current scope", () => {
   const groups = activityScope([edit], [linked, e, { ...linked, requestApi: "xhr" }], "fetch", "observed", "");
   expect(activityTimeline(groups, "Browser metadata")).toEqual([linked]);
@@ -547,11 +556,12 @@ it("keeps export date bounds valid if the view stays open across local midnight"
   }
 });
 
-it("adds normalized destination rules, rejects invalid addresses, and resets saved site rules", () => {
+it("adds normalized destination rules, rejects invalid addresses, and resets saved site rules", async () => {
   const setMock = vi.fn(() => Promise.resolve());
   const removeMock = vi.fn(() => Promise.resolve());
   (globalThis as { chrome?: unknown }).chrome = {
-    storage: { local: { set: setMock, remove: removeMock } },
+    storage: { local: { get: () => Promise.resolve({ "fetch-rule:https://shop.example/https://api.example": "cancel" }),
+      set: setMock, remove: removeMock } },
   };
   try {
     render(
@@ -565,10 +575,20 @@ it("adds normalized destination rules, rejects invalid addresses, and resets sav
     fireEvent.change(input, { target: { value: "not a valid url" } });
     fireEvent.click(screen.getByRole("button", { name: "Add rule" }));
     expect(screen.getByRole("alert")).toHaveTextContent(
-      "Enter a valid http(s) or ws(s) address.",
+      "Enter a valid HTTP or HTTPS address.",
     );
     expect(setMock).not.toHaveBeenCalled();
 
+    fireEvent.change(input, { target: { value: "wss://api.example/chat" } });
+    fireEvent.click(screen.getByRole("button", { name: "Add rule" }));
+    expect(screen.getByRole("alert")).toHaveTextContent("WebSocket rules cannot stop messages");
+    fireEvent.change(input, { target: { value: "https://api.example:443/path" } });
+    fireEvent.click(screen.getByRole("button", { name: "Add rule" }));
+    expect(await screen.findByRole("alert")).toHaveTextContent("already saved");
+    fireEvent.change(screen.getByLabelText("New rule action"), { target: { value: "allow" } });
+    fireEvent.click(screen.getByRole("button", { name: "Add rule" }));
+    expect(await screen.findByRole("alert")).toHaveTextContent("A different rule exists");
+    expect(setMock).not.toHaveBeenCalled();
     fireEvent.change(input, {
       target: { value: "https://collector.example/track?id=1" },
     });
@@ -576,11 +596,17 @@ it("adds normalized destination rules, rejects invalid addresses, and resets sav
       target: { value: "allow" },
     });
     fireEvent.click(screen.getByRole("button", { name: "Add rule" }));
+    await screen.findByText("Rule saved.");
     expect(setMock).toHaveBeenCalledWith({
       "fetch-rule:https://shop.example/https://collector.example": "allow",
     });
 
     fireEvent.click(screen.getByRole("button", { name: "Reset site rules" }));
+    fireEvent.click(screen.getByRole("button", { name: "Cancel" }));
+    expect(removeMock).not.toHaveBeenCalled();
+    fireEvent.click(screen.getByRole("button", { name: "Reset site rules" }));
+    fireEvent.click(screen.getByRole("button", { name: "Confirm reset" }));
+    await screen.findByText("Site rules reset. Site mode is unchanged.");
     expect(removeMock).toHaveBeenCalledWith([
       "fetch-rule:https://shop.example/https://api.example",
     ]);

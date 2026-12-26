@@ -1,3 +1,13 @@
+# 0.28.0 protection controls and decision history
+
+Windows, Node 22.18.0, Chromium 161.0.8219.4. `npm run lint`, `npm run typecheck`, `npm test` and `npm run build` passed. Vitest reported 244 passing tests in 20 files. Coverage includes conflicting and duplicate normalized origins, unsupported WebSocket overrides, reset confirmation and cancellation, and scoped decision history.
+
+Browser checks verified warning method, origin, localized one-call guidance and omission of the synthetic field value and path. Server checks covered allowed and cancelled requests. The first matching fetch reached the worker in 8 ms and the alert appeared within 40 ms in this run.
+
+An initial run crossed midnight and the weekly test incorrectly expected all 17 attempts on one date. It now verifies each of seven calendar days against saved timestamps and retains the fixed weekly totals. The rerun passed those checks.
+
+All three suites in `npm run test:browser` passed on the final build. The 1,000-record dashboard fixture showed 125 reported decisions, kept the original rule on a conflicting add, required confirmation to reset it and exposed an XHR destination in the rule list.
+
 # 0.27.0 website reports and exports
 
 Windows, Node 22.18.0, Chromium 161.0.8219.4. `npm run lint`, `npm run typecheck`, `npm test` and `npm run build` passed. Vitest reported 243 passing tests in 20 files. Five new tests cover interval boundaries, unknown destinations, ranking, excluded post-submit routes, invalid or empty ranges and retention-clipped local dates.

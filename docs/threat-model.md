@@ -1,5 +1,9 @@
 # Threat model
 
+## Protection choices
+
+Warning prompts show an origin, supported method, API and categories. A page can imitate prompts or interfere with instrumentation. Do not treat a reported allow as authenticated consent or a reported stop as independent evidence of cancellation. Saved allow rules take precedence over Strict on supported calls. Adding a rule checks for a conflicting key, but simultaneous writes from different dashboards are not atomic. Review the current selector after concurrent edits.
+
 ## Comparing exported activity
 
 Page-controlled requests can distort destination rankings. Counts measure retained reports and provide no assurance of delivery or malicious intent. Standard summaries can disclose which origins were active in each period. The reduced export uses an explicit list of daily summary fields and excludes the entire comparison object.
