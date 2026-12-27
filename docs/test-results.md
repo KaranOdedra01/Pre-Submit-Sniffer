@@ -1,3 +1,11 @@
+# 0.34.0 browser compatibility
+
+Windows `npm run release:check` passed lint, type checking, 271 Vitest cases, production build, nine packaging tests and all four browser suites on the extracted 37-file ZIP. First matching fetch reached the worker in 10 ms and the first alert appeared within 47 ms.
+
+Windows headless profiles with Chrome 159.0.8154.113, Edge 159.0.4402.78 and Playwright Chromium 161.0.8219.4 passed [the same four checks](compatibility.md) each. The public Selenium form and Wikipedia search retained focusability, the GitHub policy was readable signed out and all three pages showed active monitoring. Public pages received no test input or submissions.
+
+Before the fix, Chrome received the loopback server's response but the expected email match never appeared for `autocomplete="email webauthn"`. After the fix, all three browsers reported an observed email match, exactly one receipt and no synthetic address in history. Unit tests exclude password controls, username and one-time-code hints. These checks do not exercise authentication.
+
 # 0.33.0 release comparison
 
 Windows, Chromium 161.0.8219.4. `npm run release:check` passed lint, type checking, 270 Vitest tests across 20 files, production build, nine package tests and three browser suites using the extracted 37-file ZIP. The first matching fetch reached the worker in 7 ms and the first alert appeared within 32 ms. The browser checks included worker recovery, authorized cross-origin monitoring, storage privacy and a 1,000-event dashboard.

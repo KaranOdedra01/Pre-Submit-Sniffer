@@ -1,0 +1,15 @@
+# Browser compatibility checks
+
+Build with `npm run build` and install Playwright Chromium as described in the README. The release suite runs a loopback form in a disposable Chromium profile. It uses a restrictive content security policy and an email text field with a [trailing passkey hint](https://developer.mozilla.org/en-US/docs/Web/HTML/Reference/Attributes/autocomplete). It checks a single server receipt, same-origin observed email evidence and absence of the synthetic string from history.
+
+For optional public-page checks, use a machine with the corresponding browsers installed. Close any unrelated work in the test environment. The commands use fresh headless profiles, temporary developer mode and the local build. They never open your existing browser profile.
+
+```sh
+npm run test:compatibility -- chrome --live
+npm run test:compatibility -- msedge --live
+npm run test:compatibility -- chromium --live
+```
+
+Omit `--live` to use loopback alone. With it, each browser also visits the Selenium demo form, Wikipedia home page and the repository privacy policy on GitHub. The public pages receive ordinary page loads and can run their own scripts. Tests activate monitoring, check the popup and compare a control or article before and after activation. They focus the public fields without entering or submitting data. The GitHub check verifies that the policy heading is readable without signing in. The tests check for recorded cancellations in Monitor mode.
+
+Live markup, site availability and access restrictions can change. Diagnose a failed page load or missing selector separately from an activation or evidence failure. These smoke checks do not test a real login, passkey exchange, payment, enterprise browser policy or every feature on each platform. Keep public traffic out of CI.

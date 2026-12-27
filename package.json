@@ -1,6 +1,6 @@
 {
   "name": "pre-submit-sniffer",
-  "version": "0.33.0",
+  "version": "0.34.0",
   "private": true,
   "license": "MIT",
   "description": "Local-first Chrome Manifest V3 extension for Pre-Submit Sniffer.",
@@ -16,7 +16,8 @@
     "typecheck": "tsc --noEmit",
     "test": "vitest run",
     "demo": "node test-sites/demo.mjs",
-    "test:browser": "node tests/browser.mjs && node tests/browser-observation.mjs && node tests/dashboard.mjs"
+    "test:compatibility": "node tests/compatibility.mjs",
+    "test:browser": "node tests/compatibility.mjs && node tests/browser.mjs && node tests/browser-observation.mjs && node tests/dashboard.mjs"
   },
   "dependencies": {
     "react": "^19.0.0",

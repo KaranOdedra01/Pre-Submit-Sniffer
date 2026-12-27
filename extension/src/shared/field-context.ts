@@ -23,6 +23,8 @@ export function parseAutocompleteToken(element: Element): string | undefined {
   }
 
   const tokens = rawAutocomplete.trim().toLowerCase().split(/\s+/);
+  // The optional trailing passkey hint follows the field's actual purpose.
+  if (tokens.at(-1) === "webauthn") tokens.pop();
   let candidateToken: string | undefined;
 
   for (const token of tokens) {

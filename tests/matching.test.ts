@@ -112,6 +112,22 @@ it("rejects partial values and marks excessive aggregate payloads unverified", (
   expect(matchCategories("a=b&".repeat(129), candidates, 1)).toBeNull();
 });
 
+it("keeps the field purpose before a trailing passkey hint without matching credentials", () => {
+  const field = document.createElement("input");
+  for (const purpose of ["email", "tel", "cc-number"]) {
+    field.setAttribute("autocomplete", "section-login " + purpose + "  WebAuthn ");
+    field.type = "text";
+    expect(matchingType(field)).toBe(purpose);
+    field.type = "password";
+    expect(matchingType(field)).toBeNull();
+  }
+  field.type = "text";
+  for (const purpose of ["username", "one-time-code", "current-password", "webauthn", "email webauthn"]) {
+    field.setAttribute("autocomplete", purpose + " webauthn");
+    expect(matchingType(field)).toBeNull();
+  }
+});
+
 it("accepts explicit autocomplete context but excludes passwords and unrelated inputs", () => {
   const field = document.createElement("input");
   for (const token of ["email", "tel", "cc-number"]) {

@@ -29,7 +29,7 @@ The dashboard range counts retained activity matching the chosen filters. Page s
 | Surface | Evidence | Protection |
 | --- | --- | --- |
 | Accessible input, textarea, select, editable controls and forms | Interaction metadata, including dynamic controls and common open shadow roots | None |
-| Trusted input events | Email and telephone types, text inputs with email or tel autocomplete, and cc-number autocomplete on text, number, email or telephone inputs. Phone numbers require 10–15 digits and cards require 13–19 digits and Luhn validation. | Candidates only, no password values |
+| Trusted input events | Email and telephone types, text inputs with email or tel autocomplete, and cc-number autocomplete on text, number, email or telephone inputs. A trailing webauthn token preserves these hints. Phone numbers require 10–15 digits and cards require 13–19 digits and Luhn validation. | Candidates only, no password values or passkeys |
 | fetch | API attempt, origin, method, supported explicit body and query | Matching GET, HEAD, POST, PUT, PATCH or DELETE with known destination in Warn or Strict |
 | XMLHttpRequest | open and send metadata, supported bodies and query. GET and HEAD ignore a supplied body. | Matching GET, HEAD, POST, PUT, PATCH or DELETE with known destination in Warn or Strict |
 | sendBeacon | Attempt, destination, supported data and query | Matching POST with known destination in Warn or Strict (returns false on cancel) |
