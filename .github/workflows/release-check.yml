@@ -38,3 +38,25 @@ jobs:
             release/*.sha256
           if-no-files-found: error
           retention-days: 14
+
+  compare:
+    needs: verify
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/download-artifact@37930b1c2abaa49bbe596cd826c3c89aef350131 # v7
+        with:
+          pattern: verified-extension-*
+      - name: Verify checksums and compare packaged bytes
+        shell: bash
+        run: |
+          set -euo pipefail
+          for os in Linux Windows; do
+            (
+              cd "verified-extension-$os"
+              files=(Pre-Submit-Sniffer-*.zip)
+              [[ ${#files[@]} == 1 ]]
+              sha256sum -- "${files[0]}" | cmp - "${files[0]}.sha256"
+            )
+          done
+          cmp verified-extension-Linux/*.zip verified-extension-Windows/*.zip

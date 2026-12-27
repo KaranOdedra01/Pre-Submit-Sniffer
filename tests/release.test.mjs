@@ -24,6 +24,20 @@ test("produces repeatable ZIPs with a root manifest, bundled entry points and no
   assert(!Object.keys(extracted).some(name => name.startsWith("dist/") || name.startsWith("extension/")));
 });
 
+test("packages Windows and Unix text identically without rewriting scripts or images", t => {
+  const dir = fixture(t);
+  const expected = archive(collectBundle(dir)).zip;
+  for (const name of ["manifest.json", "popup.html", "dashboard.html", "setup/index.html"]) {
+    const path = join(dir, name);
+    writeFileSync(path, readFileSync(path, "utf8").replace(/\r*\n/g, name.endsWith(".html") ? "\r\r\n" : "\r\n"));
+  }
+  const files = collectBundle(dir);
+  assert.deepEqual(archive(files).zip, expected);
+  for (const name of ["LICENSE.txt", "THIRD-PARTY-NOTICES.txt"]) assert(!files.get(name).includes(13));
+  for (const name of ["service-worker.js", "icons/icon-128.png"])
+    assert.deepEqual(files.get(name), readFileSync(join(dir, name)));
+});
+
 test("rejects manifest and lockfile drift", () => {
   assert.throws(() => validateManifest({...manifest, version: "0.0.0"}), /version mismatch/);
   const lock = JSON.parse(readFileSync("package-lock.json"));
@@ -35,6 +49,23 @@ test("requires review of expanded permissions and changed entry points", () => {
   for (const change of [{host_permissions: ["<all_urls>"]}, {optional_permissions: ["tabs"]},
     {permissions: [...manifest.permissions, "tabs"]}, {background: {service_worker: "other.js"}}])
     assert.throws(() => validateManifest({...manifest, ...change}));
+});
+
+test("requires explicit review of new manifest capabilities", () => {
+  for (const change of [{oauth2: {}}, {chrome_url_overrides: {}}, {sandbox: {}},
+    {action: {...manifest.action, new_field: true}}])
+    assert.throws(() => validateManifest({...manifest, ...change}));
+});
+
+test("rejects inline handlers, refresh redirects, forms and extra local scripts", t => {
+  const dir = fixture(t);
+  const path = join(dir, "popup.html");
+  const html = readFileSync(path, "utf8");
+  for (const extra of ['<img onError="void 0">', '<meta http-equiv="refresh" content="0">',
+    '<form></form>', '<script src="page-monitor.js"></script>', '<img srcset="remote.png 2x">']) {
+    writeFileSync(path, html + extra);
+    assert.throws(() => collectBundle(dir), /Unexpected/);
+  }
 });
 
 test("rejects private files, source maps and orphaned scripts", t => {
@@ -57,8 +88,9 @@ test("rejects broken references and remote or inline scripts", t => {
   const dir = fixture(t);
   const popup = join(dir, "popup.html");
   const html = readFileSync(popup, "utf8");
-  for (const tag of ['<script src="https://synthetic.invalid/demo.js"></script>',
-    '<link rel="stylesheet" href="./missing.css">', "<script>void 0</script>"]) {
+  writeFileSync(popup, html.replace(/src="[^"]+"/, 'src="https://synthetic.invalid/demo.js"'));
+  assert.throws(() => collectBundle(dir), /Invalid reference/);
+  for (const tag of ['<link rel="stylesheet" href="./missing.css">', "<script>void 0</script>"]) {
     writeFileSync(popup, html + tag);
     assert.throws(() => collectBundle(dir), /Invalid reference|Unexpected embedded content/);
   }

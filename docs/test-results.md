@@ -1,3 +1,9 @@
+# 0.33.0 release comparison
+
+Windows, Chromium 161.0.8219.4. `npm run release:check` passed lint, type checking, 270 Vitest tests across 20 files, production build, nine package tests and three browser suites using the extracted 37-file ZIP. The first matching fetch reached the worker in 7 ms and the first alert appeared within 32 ms. The browser checks included worker recovery, authorized cross-origin monitoring, storage privacy and a 1,000-event dashboard.
+
+The package fixture produced identical archives with LF, CRLF and repeated CR before LF in the affected documents. The tests compare packaged JavaScript and PNG samples against their input bytes. Negative fixtures exercise unexpected manifest capabilities, extra scripts, event handlers, redirects, forms and alternate image sources. The hosted comparison job checks the actual Windows and Linux archives for each commit.
+
 # 0.32.0 detection benchmark
 
 Windows, Chromium 161.0.8219.4. `npm run release:check` passed lint, type checking, 270 Vitest tests, production build, six packaging tests and all three browser suites on the extracted 37-file archive. First matching fetch reached the worker in 6 ms and the first alert appeared within 31 ms.

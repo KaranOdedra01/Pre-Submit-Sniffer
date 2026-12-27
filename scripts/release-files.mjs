@@ -6,6 +6,8 @@ import { zipSync, unzipSync } from "fflate";
 
 const read = path => readFileSync(path, "utf8");
 const json = path => JSON.parse(read(path));
+// Windows checkouts and generated HTML can contain CRLF or CRCRLF.
+const canonicalText = bytes => Buffer.from(bytes.toString("utf8").replace(/\r+\n/g, "\n"));
 export const version = json("package.json").version;
 const icons = Object.fromEntries([16, 24, 32, 48, 128].map(size => [size, "icons/icon-" + size + ".png"]));
 
@@ -21,9 +23,11 @@ export function validateManifest(manifest, lock = json("package-lock.json")) {
   assert.deepEqual(manifest.permissions, ["activeTab", "scripting", "storage"]);
   assert.deepEqual(manifest.optional_permissions, ["webRequest"]);
   assert.deepEqual(manifest.optional_host_permissions, ["http://*/*", "https://*/*"]);
-  for (const key of ["host_permissions", "content_scripts", "externally_connectable", "web_accessible_resources",
-    "key", "update_url", "devtools_page", "content_security_policy"])
-    assert(!Object.hasOwn(manifest, key), "Review new manifest field: " + key);
+  const reviewed = ["manifest_version", "name", "version", "description", "action", "background",
+    "permissions", "optional_permissions", "optional_host_permissions", "icons"];
+  for (const key of Object.keys(manifest))
+    assert(reviewed.includes(key), "Review new manifest field: " + key);
+  assert.deepEqual(Object.keys(manifest.action).sort(), ["default_icon", "default_popup", "default_title"]);
   assert(manifest.description.length > 0 && manifest.description.length <= 132);
 }
 
@@ -46,7 +50,7 @@ export function collectBundle(root = "dist") {
         "Unexpected build entry: " + name);
       const bytes = readFileSync(join(root, name));
       assert(bytes.length, "Empty file: " + name);
-      files.set(name, bytes);
+      files.set(name, /\.(html|json)$/.test(name) ? canonicalText(bytes) : bytes);
     }
   }
   visit("");
@@ -64,7 +68,11 @@ export function collectBundle(root = "dist") {
     const { window } = new JSDOM(files.get(name), {url: "https://package.invalid/" + name});
     try {
       const doc = window.document;
-      assert(!doc.querySelector("script:not([src]),base,iframe,object,embed"), "Unexpected embedded content");
+      assert(!doc.querySelector("script:not([src]),base,iframe,object,embed,meta[http-equiv],form,[srcset]"),
+        "Unexpected embedded content");
+      for (const el of doc.querySelectorAll("*"))
+        assert(!el.getAttributeNames().some(attr => /^on/i.test(attr)), "Unexpected inline handler");
+      assert.equal(doc.scripts.length, name === "setup/index.html" ? 0 : 1, "Unexpected script count");
       if (name !== "setup/index.html") assert(doc.querySelector('script[type="module"][src]'), "Missing entry script");
       for (const el of doc.querySelectorAll("[src],[href]")) {
         const url = new URL(el.getAttribute("src") ?? el.getAttribute("href"), doc.URL);
@@ -81,8 +89,8 @@ export function collectBundle(root = "dist") {
   }
   const notices = ["react", "react-dom", "scheduler", "tailwindcss"]
     .map(name => name + "\n\n" + read("node_modules/" + name + "/LICENSE"));
-  files.set("THIRD-PARTY-NOTICES.txt", Buffer.from(notices.join("\n\n")));
-  files.set("LICENSE.txt", readFileSync("LICENSE"));
+  files.set("THIRD-PARTY-NOTICES.txt", canonicalText(notices.join("\n\n")));
+  files.set("LICENSE.txt", canonicalText(readFileSync("LICENSE")));
   return files;
 }
 

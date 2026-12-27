@@ -1,4 +1,4 @@
-# Pre-Submit Sniffer 0.32.0
+# Pre-Submit Sniffer 0.33.0
 
 A local-first Chrome Manifest V3 extension that helps you see when websites read sensitive form fields or attempt to send matching data before you intentionally submit a form. Page telemetry is best-effort and server delivery remains unverified.
 
@@ -6,6 +6,8 @@ A local-first Chrome Manifest V3 extension that helps you see when websites read
 ![Investigation dashboard with synthetic data](docs/dashboard.png)
 
 ## First use and troubleshooting
+
+Version 0.33.0 adds package checks for unexpected manifest fields and embedded content, plus a [Windows and Linux archive comparison](docs/github-publishing.md).
 
 Version 0.32.0 recognizes Base64-encoded JSON strings as well as objects and arrays. Card comparisons accept digits grouped with spaces or hyphens. See the [coverage limits](docs/detection-limitations.md) and [synthetic results](docs/test-results.md).
 
@@ -35,7 +37,7 @@ Follow these steps to load the extension locally (see the full [18-step illustra
 
 **1. Build or download the extension folder**
 - **Source checkout or GitHub Code → Download ZIP** — Extract first, install Node 22, open a terminal beside `package.json` and run `npm ci` followed by `npm run build`. Use `dist/`. The source `extension/` folder lacks compiled scripts.
-- **Versioned release asset, when available** — Download `Pre-Submit-Sniffer-0.32.0.zip` and the accompanying `.sha256` file from a trusted release. Compare the digest using [these instructions](docs/github-publishing.md), then extract the ZIP into a permanent folder. GitHub Actions artifacts have an outer archive containing both files.
+- **Versioned release asset, when available** — Download `Pre-Submit-Sniffer-0.33.0.zip` and the accompanying `.sha256` file from a trusted release. Compare the digest using [these instructions](docs/github-publishing.md), then extract the ZIP into a permanent folder. GitHub Actions artifacts have an outer archive containing both files.
 - **Standalone GitHub bundle** — If you received a generated `GitHub-Upload-…` folder, use the built `extension/` inside it.
 
 **2. Open `chrome://extensions` and enable Developer mode**
@@ -72,7 +74,11 @@ Run a safe loopback test server (using only `demo@example.invalid` on `http://12
 npm run demo
 ```
 
-Activate monitoring on the demo page, paste `demo@example.invalid`, and test **Monitor** vs **Strict** mode in the popup or dashboard.
+1. Open the demo in **Monitor** mode. Activate the tab before pasting `demo@example.invalid`. Leave **Send automatically before submit** checked. The page shows a numbered receipt from port 3001 before you press Submit.
+2. Open the dashboard and inspect the fetch event. Compare the category, destination origin and submission timing with the page receipt. Only the test server can confirm receipt.
+3. Clear the input, select **Strict**, then paste the synthetic address again. Check for a cancellation on the page and a corresponding event. The count at `http://127.0.0.1:3000/receipts` should stay unchanged. Keep other demo tabs idle while comparing.
+4. Switch back to **Monitor**, clear the input, uncheck automatic sending and paste again. Press **Submit**. The response now comes from port 3000 and the early receipt count stays unchanged.
+5. Clear the demo site's extension history and stop the local server with Ctrl+C. Its receipt counter lives only in memory.
 
 ## Reproduce the Build & Tests
 
