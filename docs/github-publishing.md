@@ -23,3 +23,11 @@ For a separate standalone distribution, `npm run package:github` generates a new
 ## Updating an unpacked copy
 
 Keep the existing folder path. Replace its contents with the verified build and use **Reload** on the extension card at `chrome://extensions`. Refresh open sites and check monitoring status. Removing the extension can erase local history. Export required sanitized reports first.
+
+## Updating the landing page
+
+The [public website](https://karanodedra01.github.io/Pre-Submit-Sniffer/) is served from the root of `gh-pages`. Edit `site/` on `main`. For a new version, update both download buttons, the checksum and release links, the version label and the SoftwareApplication JSON in `site/index.html`. If the branding changes, render `scripts/social-preview.html` at 1200 × 630 CSS pixels and device scale 1 to replace `site/social-preview.png`.
+
+Run `node --test tests/site.test.mjs` and `npm run release:check`. After committing the verified files and pushing main, run `git subtree push --prefix site origin gh-pages`. Confirm the Pages deployment succeeded, then check the live preview image, download and sitemap. Social platforms may cache previews.
+
+The [sitemap](https://karanodedra01.github.io/Pre-Submit-Sniffer/sitemap.xml) lists the single canonical page. Section anchors share that URL. The project copy of `robots.txt` documents the intended rules. [Crawlers look for this file at the host root](https://developers.google.com/search/docs/crawling-indexing/robots/create-robots-txt), outside the project directory. The HTML includes its own indexing directives.

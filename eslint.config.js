@@ -6,7 +6,7 @@ import tseslint from "typescript-eslint";
 
 export default tseslint.config(
   {
-    ignores: [".vite/", "GitHub-Upload*/", "dist/", "node_modules/", "coverage/"],
+    ignores: [".vite/", "GitHub-Upload*/", "dist/", "release/", "node_modules/", "coverage/"],
   },
   {
     files: ["**/*.{js,mjs,cjs}"],

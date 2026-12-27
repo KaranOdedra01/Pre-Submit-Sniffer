@@ -1,0 +1,4 @@
+User-agent: *
+Allow: /Pre-Submit-Sniffer/
+
+Sitemap: https://karanodedra01.github.io/Pre-Submit-Sniffer/sitemap.xml

@@ -10,7 +10,7 @@
     "build": "vite build",
     "package:github": "npm run build && node scripts/package-github.mjs",
     "package:zip": "npm run build && node scripts/package-release.mjs",
-    "test:release": "node --test tests/release.test.mjs",
+    "test:release": "node --test tests/release.test.mjs tests/site.test.mjs",
     "release:check": "npm run lint && npm run typecheck && npm test && npm run build && npm run test:release && node scripts/package-release.mjs --test",
     "lint": "eslint .",
     "typecheck": "tsc --noEmit",
