@@ -13,6 +13,24 @@ const meta = key => {
   return tags[0].content;
 };
 
+test("the verified homepage has one canonical and no conflicting Googlebot directives", () => {
+  assert.equal(doc.head.querySelectorAll('link[rel~="canonical"]').length, 1);
+  assert.equal(doc.head.querySelectorAll('meta[name="google-site-verification"]').length, 1);
+  assert(meta("google-site-verification").trim());
+  assert.equal(doc.querySelectorAll('meta[name="googlebot" i],meta[name="robots" i]').length, 1);
+  assert.equal(doc.querySelectorAll("base, meta[http-equiv=refresh i]").length, 0);
+});
+
+test("home links have a visible name and screenshots describe their content", () => {
+  for (const section of ["header", "footer"]) {
+    const home = doc.querySelector(section + " a.brand");
+    assert.equal(home.textContent.trim(), "Pre-Submit Sniffer");
+    assert(doc.querySelector(home.hash));
+  }
+  for (const image of doc.querySelectorAll("figure a img, img.art"))
+    assert(image.alt.trim(), image.src);
+});
+
 test("canonical URL, software metadata and README agree with the page", () => {
   assert.equal(doc.querySelector("link[rel=canonical]").getAttribute("href"), url);
   assert.equal(meta("og:url"), url);
