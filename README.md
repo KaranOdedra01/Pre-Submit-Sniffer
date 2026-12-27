@@ -2,12 +2,23 @@
 
 A local-first Chrome Manifest V3 extension that helps you see when websites read sensitive form fields or attempt to send matching data before you intentionally submit a form. Page telemetry is best-effort and server delivery remains unverified.
 
+**[Download v1.0.0 for desktop Chrome (ZIP)](https://github.com/KaranOdedra01/Pre-Submit-Sniffer/releases/download/v1.0.0/Pre-Submit-Sniffer-1.0.0.zip)** · [SHA-256 checksum](https://github.com/KaranOdedra01/Pre-Submit-Sniffer/releases/download/v1.0.0/Pre-Submit-Sniffer-1.0.0.zip.sha256) · [Release notes](https://github.com/KaranOdedra01/Pre-Submit-Sniffer/releases/tag/v1.0.0)
+
+### Quick install
+
+1. [Verify the download](docs/github-publishing.md#build-and-verify) and extract the ZIP to a folder you’ll keep. The release ZIP is ready to use without Node.js.
+2. Open `chrome://extensions` and turn on **Developer mode**.
+3. Click **Load unpacked** and select the extracted folder containing `manifest.json`.
+4. Open Pre-Submit Sniffer on a website and choose **Activate on this tab** before typing.
+
+This GitHub release has not been reviewed by the Chrome Web Store. Updates are manual. Replace the files in the same folder, click **Reload** on the extension card and refresh open sites. See the [illustrated installation steps](#how-to-install-in-chrome).
+
 ![Popup with example monitoring data](docs/popup.png)
 ![Investigation dashboard with synthetic data](docs/dashboard.png)
 
 ## First use and troubleshooting
 
-The 1.0.0 package is prepared for review. See the [privacy policy](docs/privacy-policy.md), [browser test scope](docs/compatibility.md) and [Chrome Web Store materials](docs/web-store.md). Store approval and publication are separate steps.
+See the [privacy policy](docs/privacy-policy.md), [browser test scope](docs/compatibility.md) and [coverage limits](docs/detection-limitations.md).
 
 Version 0.34.0 handles a trailing `webauthn` hint on supported autocomplete fields. The extension does not inspect passkeys. See the [compatibility checks](docs/compatibility.md) for the distinction between public-page checks and controlled transmission tests.
 
@@ -40,8 +51,8 @@ If paused, check both the site and global settings. If authorized but unavailabl
 Follow these steps to load the extension locally (see the full [18-step illustrated guide](docs/setup.md) for download/extract and offline practice screenshots):
 
 **1. Build or download the extension folder**
+- **GitHub release** — [Download the compiled extension ZIP](https://github.com/KaranOdedra01/Pre-Submit-Sniffer/releases/download/v1.0.0/Pre-Submit-Sniffer-1.0.0.zip), [check its SHA-256 digest](docs/github-publishing.md#build-and-verify) and extract it to a permanent folder.
 - **Source checkout or GitHub Code → Download ZIP** — Extract first, install Node 22, open a terminal beside `package.json` and run `npm ci` followed by `npm run build`. Use `dist/`. The source `extension/` folder lacks compiled scripts.
-- **Versioned release asset, when available** — Download `Pre-Submit-Sniffer-1.0.0.zip` and the accompanying `.sha256` file from a trusted release. Compare the digest using [these instructions](docs/github-publishing.md), then extract the ZIP into a permanent folder. GitHub Actions artifacts have an outer archive containing both files.
 - **Standalone GitHub bundle** — If you received a generated `GitHub-Upload-…` folder, use the built `extension/` inside it.
 
 **2. Open `chrome://extensions` and enable Developer mode**
