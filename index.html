@@ -1,0 +1,76 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="description" content="Investigate form data requests before you hit Submit. Download Pre-Submit Sniffer, a free, open-source extension for desktop Chrome.">
+  <meta name="referrer" content="no-referrer">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'self'; img-src 'self'; base-uri 'none'; form-action 'none'">
+  <title>Pre-Submit Sniffer — Form privacy for Chrome</title>
+  <link rel="icon" href="icon.png">
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+<a href="#main" class="skip">Skip to content</a>
+<header id="top"><div class="wrap bar">
+  <a class="brand" href="#top"><img src="icon.png" width="37" height="37" alt="">Pre-Submit Sniffer</a>
+  <nav aria-label="Main"><a href="#features">Features</a><a href="#screenshots">Screenshots</a><a href="#install">Installation</a></nav>
+  <a class="github" href="https://github.com/KaranOdedra01/Pre-Submit-Sniffer"><svg viewBox="0 0 16 16" aria-hidden="true"><path fill="currentColor" d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82A7.6 7.6 0 0 1 8 3.85c.68 0 1.36.09 2 .27 1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.01 8.01 0 0 0 16 8c0-4.42-3.58-8-8-8Z"/></svg>GitHub <span aria-hidden="true">↗</span></a>
+</div></header>
+<main id="main">
+<section class="hero"><div class="wrap lead">
+  <div class="intro">
+    <div class="pill"><i></i>Free &amp; open source <span>·</span> v1.0.0</div>
+    <h1>What gets sent<br><em>before you<br>hit Submit?</em></h1>
+    <p>See when a website tries to send your email, phone number or card details as you type.</p>
+    <div class="actions">
+      <a class="primary" href="https://github.com/KaranOdedra01/Pre-Submit-Sniffer/releases/download/v1.0.0/Pre-Submit-Sniffer-1.0.0.zip"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M12 3v12m-5-5 5 5 5-5M4 15v5h16v-5"/></svg>Download ZIP</a>
+      <a class="secondary" href="#install">How to install <span aria-hidden="true">↓</span></a>
+    </div>
+    <small>Desktop Chrome · Developer mode required</small>
+  </div>
+  <img class="art" src="illustration.svg" width="600" height="520" alt="Illustration of the extension detecting an email match before submission">
+</div></section>
+<section id="features" class="wrap block">
+  <div class="label">Features</div><h2>Follow the evidence</h2>
+  <div class="grid">
+    <article><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 12s4-7 10-7 10 7 10 7-4 7-10 7S2 12 2 12Z"/><circle cx="12" cy="12" r="3"/></svg>
+    <h3>Spot early requests</h3><p>Distinguish a script reading a field from a supported request that contains a match. See the destination and timing.</p></article>
+    <article><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 7h4m5 0h9M3 17h9m5 0h4"/><circle cx="9.5" cy="7" r="2.5"/><circle cx="14.5" cy="17" r="2.5"/></svg>
+    <h3>Choose how to respond</h3><p>Start in Monitor mode. Switch a site to Warn or Strict to review or stop eligible fetch, XHR and sendBeacon calls.</p></article>
+    <article><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="10" width="14" height="11" rx="2"/><path d="M8 10V7a4 4 0 0 1 8 0v3m-4 5v2"/></svg>
+    <h3>Keep history local</h3><p>Review activity on your device without saving typed values. Choose how long to keep records or clear them at any time.</p></article>
+  </div>
+  <p class="note">An attempt doesn’t prove delivery. Some requests can’t be inspected or stopped. <a href="https://github.com/KaranOdedra01/Pre-Submit-Sniffer/blob/main/docs/detection-limitations.md">See coverage limits ↗</a></p>
+</section>
+<section id="screenshots"><div class="wrap block">
+  <div class="label">Screenshots</div><h2>Inside the extension</h2>
+  <fieldset><legend class="sr">Choose an extension screenshot</legend>
+    <input type="radio" name="view" id="overview" checked><label for="overview">Dashboard</label>
+    <input type="radio" name="view" id="map"><label for="map">Data flow</label>
+    <input type="radio" name="view" id="activity"><label for="activity">Live activity</label>
+    <figure><a href="dashboard.png"><img loading="lazy" src="dashboard.png" alt="Weekly dashboard with request attempts, matches and reported stops"></a><figcaption>Compare activity across sites and days.</figcaption></figure>
+    <figure><a href="data-flow.png"><img loading="lazy" src="data-flow.png" alt="Data flow map connecting a local form to two destinations"></a><figcaption>Trace matching attempts from the form to each destination.</figcaption></figure>
+    <figure><a href="dark.png"><img loading="lazy" src="dark.png" alt="Dark mode activity timeline with a matching email request"></a><figcaption>Inspect a single request and the evidence behind it.</figcaption></figure>
+  </fieldset>
+  <small>Synthetic examples · Select an image to view full size</small>
+</div></section>
+<section class="wrap block setup" id="install">
+  <div><div class="label">Installation</div><h2>Get started in Chrome</h2>
+    <p>Install the unpacked extension on desktop Chrome. This GitHub release hasn’t been reviewed by the Chrome Web Store.</p>
+    <a class="primary" href="https://github.com/KaranOdedra01/Pre-Submit-Sniffer/releases/download/v1.0.0/Pre-Submit-Sniffer-1.0.0.zip">Download v1.0.0 ZIP <span aria-hidden="true">↓</span></a>
+    <p class="links"><a href="https://github.com/KaranOdedra01/Pre-Submit-Sniffer/releases/download/v1.0.0/Pre-Submit-Sniffer-1.0.0.zip.sha256">SHA-256 checksum</a> · <a href="https://github.com/KaranOdedra01/Pre-Submit-Sniffer/releases/tag/v1.0.0">Release notes</a></p>
+  </div>
+  <div><ol>
+    <li><h3>Extract the ZIP</h3><p><a href="https://github.com/KaranOdedra01/Pre-Submit-Sniffer/blob/main/docs/github-publishing.md#build-and-verify">Verify the download</a> and unzip it into a folder you’ll keep.</p></li>
+    <li><h3>Enable Developer mode</h3><p>Type <code>chrome://extensions</code> in the address bar and turn on <b>Developer mode</b>.</p></li>
+    <li><h3>Load the extension</h3><p>Click <b>Load unpacked</b> and select the extracted folder containing <code>manifest.json</code>.</p></li>
+    <li><h3>Activate it on a site</h3><p>Open the extension and choose <b>Activate on this tab</b> before typing. Try the offline playground for practice.</p></li>
+  </ol>
+  <details><summary>How do I update it?</summary><p>Updates are manual. Extract the <a href="https://github.com/KaranOdedra01/Pre-Submit-Sniffer/releases/latest">latest release</a> into the same folder, replacing the existing files. Click <b>Reload</b> on the extension card and refresh your tabs.</p></details>
+  <a href="https://github.com/KaranOdedra01/Pre-Submit-Sniffer/blob/main/docs/setup.md">Illustrated setup guide ↗</a></div>
+</section>
+</main>
+<footer><div class="wrap bar"><a class="brand" href="#top"><img width="29" height="29" alt="" src="icon.png">Pre-Submit Sniffer</a><a href="https://github.com/KaranOdedra01/Pre-Submit-Sniffer/blob/main/docs/privacy-policy.md">Privacy policy</a><a href="https://github.com/KaranOdedra01/Pre-Submit-Sniffer/issues">Report an issue</a><a href="https://github.com/KaranOdedra01/Pre-Submit-Sniffer">Source code ↗</a></div></footer>
+</body>
+</html>
