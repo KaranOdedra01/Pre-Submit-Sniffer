@@ -17,8 +17,14 @@ function luhn(digits: string) {
   return sum % 10 === 0;
 }
 
-// Removing punctuation from signed amounts or decimal quantities can create
-// an unrelated phone or card number. Preserve grouped telephone punctuation.
+function normalizedCard(text: string): string | null {
+  // Telephone punctuation and accounting negatives are not card separators.
+  return text.length <= 254 && /^\d+(?:[ -]\d+)*$/.test(text)
+    ? text.replace(/[ -]/g, "")
+    : null;
+}
+
+// Preserve grouped telephone punctuation but avoid signed amounts and decimals.
 function normalizedNumber(text: string): string | null {
   if (text.length > 254 || !/^\+?[\d(][\d ().-]*[\d)]$/.test(text) ||
       /^\+?\d+\.\d+$/.test(text)) return null;
@@ -35,7 +41,7 @@ export function classify(
   const expires = now + 15000;
   if (type === "email" && /^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(text))
     return { category: "email", value: text, expires };
-  const value = normalizedNumber(text);
+  const value = type === "cc-number" ? normalizedCard(text) : normalizedNumber(text);
   if (!value) return null;
   if (type === "tel" && /^\+?[0-9]{10,15}$/.test(value))
     return { category: "phone", value, expires };
@@ -81,16 +87,17 @@ const utf8Decoder = new TextDecoder("utf-8", { fatal: true });
 const formValues = captureValues<FormDataEntryValue>(NativeFormData);
 const paramValues = captureValues<string>(NativeURLSearchParams);
 
-function tryDecodeBase64(raw: string): string[] {
-  if (!nativeAtob) return [];
+function tryDecodeBase64(raw: string): string | undefined {
+  if (!nativeAtob) return;
   const trimmed = raw.trim();
   if (
     trimmed.length < 8 ||
     trimmed.length > 4096 ||
     trimmed.length % 4 === 1 ||
-    !/^[A-Za-z0-9+/_-]+={0,2}$/.test(trimmed)
+    (trimmed.includes("=") && trimmed.length % 4 !== 0) ||
+    !/^(?:[A-Za-z0-9+/]+|[A-Za-z0-9_-]+)={0,2}$/.test(trimmed)
   ) {
-    return [];
+    return;
   }
   const normalized = trimmed.replace(/-/g, "+").replace(/_/g, "/");
   const pad = normalized.length % 4;
@@ -101,23 +108,17 @@ function tryDecodeBase64(raw: string): string[] {
     for (let i = 0; i < binary.length; i++) {
       bytes[i] = binary.charCodeAt(i);
     }
-    const decoded = utf8Decoder.decode(bytes);
-    if (/^\s*[\[{]/.test(decoded)) {
-      const parsed = collectValues([decoded], true);
-      if (parsed) return parsed;
-    }
-    return [decoded];
+    return utf8Decoder.decode(bytes);
   } catch {
-    return [];
+    return;
   }
 }
 
-// Decode at most one JSON layer per form value. All documents in a request
+// Decode at most one JSON layer per form value. Documents in each collection
 // share a traversal budget. Keys and numeric JSON literals never become matches.
-function collectValues(entries: Iterable<unknown>, jsonRoot = false): string[] | null {
+function collectValues(entries: Iterable<unknown>, jsonRoot = false, budget = { nodes: 256 }): string[] | null {
   const values: string[] = [];
   let remaining = 65536;
-  let nodes = 256;
   let count = 0;
   for (const entry of entries) {
     if (++count > 128 || typeof entry !== "string" || entry.length > remaining) return null;
@@ -129,12 +130,12 @@ function collectValues(entries: Iterable<unknown>, jsonRoot = false): string[] |
     if (!nativeJsonParse || !nativeObjectValues) return null;
     const stack: unknown[] = [nativeJsonParse(entry) as unknown];
     while (stack.length) {
-      if (--nodes < 0) return null;
+      if (--budget.nodes < 0) return null;
       const value = stack.pop();
       if (typeof value === "string") values.push(value);
       else if (value && typeof value === "object") {
         const children = nativeObjectValues(value as Record<string, unknown>);
-        if (children.length + stack.length > nodes) return null;
+        if (children.length + stack.length > budget.nodes) return null;
         stack.push(...children);
       }
     }
@@ -186,16 +187,25 @@ export function matchCategories(
     if (!queryValues) return null;
     const combined = [...bodyValues, ...queryValues];
     const expanded = [...combined];
+    // A single budget for all Base64 JSON documents across body and query.
+    const decodedBudget = { nodes: 256 };
     for (const v of combined) {
-      for (const decoded of tryDecodeBase64(v)) {
-        expanded.push(decoded);
+      const decoded = tryDecodeBase64(v);
+      if (decoded === undefined) continue;
+      if (!/^\s*[{"[]/.test(decoded)) expanded.push(decoded);
+      else {
+        const parsed = collectValues([decoded], true, decodedBudget);
+        if (!parsed) return null;
+        expanded.push(...parsed);
       }
     }
     const strings = new Set(expanded.map((v) => v.trim()));
     const numbers = new Set([...strings].map(normalizedNumber));
+    const cards = new Set([...strings].map(normalizedCard));
     const found = new Set<MatchCategory>();
     for (const c of candidates) {
-      if (now < c.expires && (c.category === "email" ? strings : numbers).has(c.value))
+      const values = c.category === "email" ? strings : c.category === "card" ? cards : numbers;
+      if (now < c.expires && values.has(c.value))
         found.add(c.category);
     }
     // Preserve the primary category for older views and prioritize card risk.

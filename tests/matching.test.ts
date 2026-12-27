@@ -24,7 +24,8 @@ it("matches all three categories once in any edit order and keeps card priority"
   }
 });
 
-it.each(["json", "encoded", "params", "form", "nested-form", "nested-params", "nested-encoded"])("measures %s positives, negatives and expiry", (kind) => {
+it.each(["json", "encoded", "params", "form", "nested-form", "nested-params", "nested-encoded",
+  "base64", "base64-json", "base64-string", "query", "query-base64-string"])("measures %s positives, negatives and expiry", (kind) => {
   const counts = { tp: 0, fp: 0, tn: 0, fn: 0, unsupported: 0 };
   for (const c of candidates) {
     for (const [raw, now, positive] of [
@@ -38,7 +39,12 @@ it.each(["json", "encoded", "params", "form", "nested-form", "nested-params", "n
       const params = new URLSearchParams({ example: value });
       const body = kind === "json" ? JSON.stringify({ nested: [raw] })
         : kind.endsWith("encoded") ? params.toString() : kind.endsWith("params") ? params : form;
-      const matches = matchCategories(body, candidates, now);
+      const encoded = kind.endsWith("-string") ? btoa(JSON.stringify(raw))
+        : kind === "base64-json" ? btoa(JSON.stringify({ contact: [raw] }))
+        : kind === "base64" ? btoa(raw) : raw;
+      const matches = kind.startsWith("query")
+        ? matchCategories(undefined, candidates, now, "?contact=" + encodeURIComponent(encoded))
+        : matchCategories(kind.startsWith("base64") ? encoded : body, candidates, now);
       if (matches === null) counts.unsupported++;
       else if (positive) {
         if (matches.length === 1 && matches[0] === c.category) counts.tp++;
@@ -48,6 +54,25 @@ it.each(["json", "encoded", "params", "form", "nested-form", "nested-params", "n
     }
   }
   expect(counts).toEqual({ tp: 3, tn: 6, fp: 0, fn: 0, unsupported: 0 });
+});
+
+it("accepts card grouping but rejects accounting amounts and malformed separators", () => {
+  expect(match("4111-1111-1111-1111", candidates, 1)).toBe("card");
+  for (const value of ["(" + card + ")", "4111.1111.1111.1111", "4111--111111111111"]) {
+    expect(classify("cc-number", value, 0)).toBeNull();
+    expect(match(value, candidates, 1)).toBe("none");
+  }
+});
+
+it("bounds decoded JSON across query and body and avoids recursive decoding", () => {
+  const payload = (count: number) => btoa(JSON.stringify(Array<string>(count).fill("a")));
+  const query = "?d=" + encodeURIComponent(payload(127));
+  expect(match(payload(127), candidates, 1, query)).toBe("none");
+  expect(match(payload(128), candidates, 1, query)).toBeNull();
+  expect(match(btoa("{broken"), candidates, 1)).toBeNull();
+  expect(match(btoa(btoa(email)), candidates, 1)).toBe("none");
+  expect(match(btoa(JSON.stringify({ [email]: true })), candidates, 1)).toBe("none");
+  expect(match(btoa(card).slice(0, -1), candidates, 1)).toBe("none");
 });
 
 it("shares the JSON budget across all fields and never treats keys as values", () => {

@@ -45,7 +45,11 @@ The dashboard range counts retained activity matching the chosen filters. Page s
 | Optional Chrome observation | HTTP(S) fetch and XHR share the xmlhttprequest class. Beacon uses ping. Both hosts need access. Only compatible metadata for inspected matches is annotated. | Passive only. No WebSocket frames, headers, bodies, preflight correlation or delivery verification. |
 | Closed shadow roots, workers, native channels, saved APIs | May be invisible | None |
 
-JSON documents share a 256-node limit per request. Only string values are compared. Object keys and JSON numbers are excluded. JSON inside a parsed string is not decoded again. A form value beginning with a brace or opening square bracket is treated as JSON. Malformed JSON, file entries or exhausted budgets make the whole comparison unverified, even if another entry matched. The monitor passes these calls through.
+Direct JSON documents share 256 nodes per body and another 256 per query. Only string values are compared. Object keys and JSON numbers are excluded. JSON inside a parsed string is not decoded again. A form value beginning with a brace or opening square bracket is treated as JSON. Malformed JSON, file entries or exhausted budgets make the whole comparison unverified, even if another entry matched. The monitor passes these calls through.
+
+One Base64 layer is tried for individual strings of 8–4096 characters. Standard and URL-safe alphabets are supported with complete or omitted padding. Invalid encodings and invalid UTF-8 are skipped. Decoded JSON strings, objects and arrays share a separate 256-node budget across body and query. Malformed JSON at this layer also makes the comparison unverified. Some ordinary strings can resemble Base64.
+
+Card candidates and payloads accept contiguous digits or groups separated by single spaces or hyphens. Parentheses, dots and repeated separators are excluded, even for a valid card check digit. This can miss unconventional formats.
 
 Form-encoded strings must have an equals sign in every nonempty pair. Raw keys containing whitespace, slashes, question marks, hash signs or colons prevent form decoding. Percent-encoded keys remain supported. This can miss unusual hand-built forms. Negative numbers and a single decimal point between digit sequences are excluded to reduce amount lookalikes. This also excludes phone numbers written as two groups separated by one dot. A phone in three dotted groups is still eligible.
 

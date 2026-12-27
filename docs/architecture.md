@@ -1,5 +1,7 @@
 # Architecture
 
+The in-memory matcher compares complete strings and maintains separate phone and card normalization rules. It expands at most one layer of Base64 per scalar, with one traversal budget for decoded JSON across both body and query. Decoded strings stay in the matcher. The evidence schema and message boundary are unchanged.
+
 ## Document readiness in 0.31.0
 
 An iframe navigation can trigger a loading notification for the whole tab. The worker still clears tab state, including temporary access. For loading events without a replacement URL, the session store reports the document IDs removed by that exact cleanup. The worker sends a targeted `PSS_RECHECK` to each previous document. A surviving isolated monitor makes a fresh `FIELD_MONITOR_READY` request. A reply to the recheck alone never grants readiness. Departed documents are ignored.

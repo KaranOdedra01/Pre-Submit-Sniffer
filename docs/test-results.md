@@ -1,3 +1,18 @@
+# 0.32.0 detection benchmark
+
+Windows, Chromium 161.0.8219.4. `npm run release:check` passed lint, type checking, 270 Vitest tests, production build, six packaging tests and all three browser suites on the extracted 37-file archive. First matching fetch reached the worker in 6 ms and the first alert appeared within 31 ms.
+
+The Vitest matrix in `tests/matching.test.ts` exercises email, phone and Luhn-valid card candidates with 12 representations. Each row checks three current matches, three prefixed nonmatches and three expired nonmatches. Run `npm test -- tests/matching.test.ts` to reproduce.
+
+| Representations | True positives | True negatives | False positives | False negatives | Unverified |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| JSON, encoded form, URLSearchParams, FormData | 12 | 24 | 0 | 0 | 0 |
+| Nested JSON in each of the three form representations | 9 | 18 | 0 | 0 | 0 |
+| Base64 plain, JSON object and JSON string | 9 | 18 | 0 | 0 | 0 |
+| Query plain and Base64 JSON string | 6 | 12 | 0 | 0 | 0 |
+
+These are controlled scalar comparisons, not field accuracy or site coverage estimates. Separate cases expect an unverified result for malformed decoded JSON and for a combined 257 nodes across body and query. They also cover accounting punctuation, invalid padding, JSON keys and double encoding.
+
 # 0.31.0 iframe readiness and reliability
 
 Windows, Node 22, Chromium 161.0.8219.4. Repeated child-frame navigation reproduced a missing registration. Diagnostic runs showed a tab-wide loading event and loss of parent readiness while both isolated monitors were live. After the cleanup fix, four consecutive standalone runs passed with three child navigations each. The fixture verifies a new document in the same frame, top-document continuity, document-targeted hook health, saved edits, browser correlation and permission removal.

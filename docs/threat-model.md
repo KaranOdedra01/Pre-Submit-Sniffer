@@ -1,5 +1,7 @@
 # Threat model
 
+Multiple small Base64 strings could previously multiply JSON traversal work. The matcher now shares one decoded JSON node budget across all fields and query parameters. Exhaustion leaves the attempt unverified and allows native dispatch. A page can deliberately exceed the limits, so absence of a match cannot establish absence of sensitive data.
+
 ## Navigation during startup
 
 Browser-provided document identity and lifecycle are checked separately from page telemetry. The worker discards superseded permission checks and targets cleanup rechecks by document ID. The isolated listener requires an extension sender outside a tab. An untrusted page cannot select the identity used for worker authorization. Each attempt rechecks permissions and pause state. Missing child document IDs, negative frame IDs and inactive documents are rejected. A transient loss of coverage remains possible while registration is pending.

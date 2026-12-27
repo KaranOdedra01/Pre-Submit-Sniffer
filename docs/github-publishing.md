@@ -5,14 +5,14 @@ The main repository contains source. Its automatic source archives require a bui
 ## Build and verify
 
 1. Use a clean checkout of the intended commit and Node 22. Run `npm ci` and `npx playwright install chromium --no-shell`. On Linux runners use `npx playwright install --with-deps chromium --no-shell`.
-2. Run `npm run release:check`. A successful run writes `release/Pre-Submit-Sniffer-0.31.0.zip` and its `.zip.sha256` companion. Discard earlier files if this run fails. The fast `package:zip` command alone does not run browser tests.
+2. Run `npm run release:check`. A successful run writes `release/Pre-Submit-Sniffer-0.32.0.zip` and its `.zip.sha256` companion. Discard earlier files if this run fails. The fast `package:zip` command alone does not run browser tests.
 3. The Release checks workflow runs on pull requests, pushes to main and manual dispatch. Download the **verified-extension-Linux** or **verified-extension-Windows** artifact for the intended commit. Extract the outer artifact once to find the versioned ZIP and checksum. Keep this pair together. Builds on different machines may differ.
-4. In PowerShell compare `(Get-FileHash .\Pre-Submit-Sniffer-0.31.0.zip -Algorithm SHA256).Hash` with the digest in the companion file. On Linux run `sha256sum -c Pre-Submit-Sniffer-0.31.0.zip.sha256` beside both files. A matching digest checks integrity. Verify the release source and maintainer separately.
+4. In PowerShell compare `(Get-FileHash .\Pre-Submit-Sniffer-0.32.0.zip -Algorithm SHA256).Hash` with the digest in the companion file. On Linux run `sha256sum -c Pre-Submit-Sniffer-0.32.0.zip.sha256` beside both files. A matching digest checks integrity. Verify the release source and maintainer separately.
 5. Extract the versioned ZIP and [test installation](setup.md). Its root must contain the manifest and compiled scripts.
 
 ## Publish when approved
 
-Draft a GitHub release targeting the verified commit, with a matching version tag such as `v0.31.0`. Attach both the versioned ZIP and checksum. Include changes, known gaps and upgrade steps. Verify downloads before announcing them. The CI workflow has read-only repository permissions and does not tag, publish or submit to the Chrome Web Store.
+Draft a GitHub release targeting the verified commit, with a matching version tag such as `v0.32.0`. Attach both the versioned ZIP and checksum. Include changes, known gaps and upgrade steps. Verify downloads before announcing them. The CI workflow has read-only repository permissions and does not tag, publish or submit to the Chrome Web Store.
 
 For a separate standalone distribution, `npm run package:github` generates a new `GitHub-Upload-<version>/` with a user README, documentation and built `extension/`. Keep that folder separate from this source repository.
 
