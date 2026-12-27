@@ -31,19 +31,27 @@ export function getChromeScriptingAdapter():
     readonly chrome?: Partial<typeof chrome>;
   };
   const scripting = globalWithChrome.chrome?.scripting;
-  if (!scripting) {
+  if (typeof scripting?.executeScript !== "function") {
     return undefined;
   }
 
+  // Some Chromium builds support one-shot injection without dynamic registrations.
+  // Never report persistent coverage from permissions alone.
+  const dynamic = typeof scripting.getRegisteredContentScripts === "function" &&
+    typeof scripting.registerContentScripts === "function" &&
+    typeof scripting.unregisterContentScripts === "function";
+  const unavailable = () => Promise.reject(new Error("Persistent script registration unavailable."));
   return {
     executeScript: (injection) => scripting.executeScript(injection),
     registerContentScripts: (scripts) =>
-      scripting.registerContentScripts(scripts),
-    updateContentScripts: (scripts) => scripting.updateContentScripts(scripts),
+      dynamic ? scripting.registerContentScripts(scripts) : unavailable(),
+    updateContentScripts: (scripts) => typeof scripting.updateContentScripts === "function"
+      ? scripting.updateContentScripts(scripts) : unavailable(),
     unregisterContentScripts: (filter) =>
-      scripting.unregisterContentScripts(filter),
+      typeof scripting.unregisterContentScripts === "function" ? scripting.unregisterContentScripts(filter) : unavailable(),
     getRegisteredContentScripts: (filter) =>
-      scripting.getRegisteredContentScripts(filter),
+      typeof scripting.getRegisteredContentScripts === "function"
+        ? scripting.getRegisteredContentScripts(filter) : Promise.resolve([]),
   };
 }
 

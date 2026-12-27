@@ -1,5 +1,11 @@
 # Architecture
 
+## Document readiness in 0.31.0
+
+An iframe navigation can trigger a loading notification for the whole tab. The worker still clears tab state, including temporary access. For loading events without a replacement URL, the session store reports the document IDs removed by that exact cleanup. The worker sends a targeted `PSS_RECHECK` to each previous document. A surviving isolated monitor makes a fresh `FIELD_MONITOR_READY` request. A reply to the recheck alone never grants readiness. Departed documents are ignored.
+
+Pending handshakes are scoped to the worker session, tab and frame. A newer handshake supersedes the previous one. A stop cancels a pending request only for the matching document. The content monitor ignores superseded replies, cancels timers on page hide or teardown and avoids installing duplicate network hooks. Child startup and cleanup rechecks retry at most twice, after 100 and 400 ms, for transport or internal failures. Explicit denials and malformed replies stop the monitor.
+
 ## Release verification in 0.30.0
 
 Both standalone and ZIP builds read the same validated file set from `dist/`. Build-time checks cover package and manifest versions, declared permissions, entry points, local HTML references, icon dimensions, guide images and unexpected files. The ZIP writer sorts entries, fixes timestamps and compares decompressed bytes with each input. Release checks load this extracted copy into three disposable Chromium profiles via the existing test harness. The ZIP dependency runs in Node only. Publication requires a separate decision.

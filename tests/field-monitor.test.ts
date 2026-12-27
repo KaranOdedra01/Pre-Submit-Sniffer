@@ -1113,6 +1113,43 @@ describe("WS3 Content Field Monitor, DOM Observer, and Message Bridge", () => {
     expect(handle2.getDiagnostics().stopped).toBe(true);
   });
 
+  it.each(["transport", "internal", "denied", "malformed", "hidden", "exhausted"])(
+    "bounds child readiness retries and respects teardown (%s)", async scenario => {
+      vi.useFakeTimers();
+      const frame = document.createElement("iframe");
+      document.body.append(frame);
+      const win = frame.contentWindow;
+      if (!win) throw new Error("Missing test frame");
+      const send = vi.fn((message: { type: string }) => {
+        if (message.type !== "FIELD_MONITOR_READY") return Promise.resolve(false);
+        if (scenario === "malformed") return Promise.resolve({});
+        if (scenario === "denied") return Promise.resolve({
+          ok: false, errorCode: "INVALID_REQUEST", message: "Denied",
+        });
+        if (scenario === "exhausted" || send.mock.calls.length === 1) {
+          if (scenario === "internal") return Promise.resolve({
+            ok: false, errorCode: "INTERNAL_ERROR", message: "Unavailable",
+          });
+          return Promise.reject(new Error("Worker restarting"));
+        }
+        return Promise.resolve({ ok: true, kind: "MONITOR_READY_RECORDED" });
+      });
+      (globalThis as {chrome?: unknown}).chrome = {runtime: {
+        id: "extension", sendMessage: send, onMessage: {addListener: vi.fn(), removeListener: vi.fn()},
+      }};
+      const monitor = initFieldMonitor({ windowRef: win, documentRef: win.document });
+      activeHandles.push(monitor);
+      await vi.advanceTimersByTimeAsync(50);
+      if (scenario === "hidden") win.dispatchEvent(new Event("pagehide"));
+      await vi.advanceTimersByTimeAsync(3000);
+      const types = send.mock.calls.map(([message]) => message.type);
+      const recovered = scenario === "transport" || scenario === "internal";
+      expect(types.filter(type => type === "FIELD_MONITOR_READY")).toHaveLength(
+        recovered ? 2 : scenario === "exhausted" ? 3 : 1);
+      expect(types.filter(type => type === "PSS_START")).toHaveLength(recovered ? 1 : 0);
+    },
+  );
+
   it("tears down when FIELD_MONITOR_READY fails or throws synchronously", async () => {
     const markerSymbol = Symbol.for("pss.fieldMonitorActive.v1");
     document.body.innerHTML = loadFixtureHtml("test-sites/safe-form/index.html");

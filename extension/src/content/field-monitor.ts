@@ -278,6 +278,8 @@ export function initFieldMonitor(
   };
 
   let tornDown = false;
+  let hiding = false;
+  let readinessTimer: ReturnType<typeof setTimeout> | undefined;
   let nextFieldIndex = 1;
   let nextSequence = 1;
   const fieldIds = new WeakMap<Element, string>();
@@ -312,7 +314,7 @@ export function initFieldMonitor(
       return;
     }
     tornDown = true;
-
+    clearTimeout(readinessTimer);
 
     win.removeEventListener("pss:read", handleCaptureEvent, true);
     win.removeEventListener("pagehide", onPageHide);
@@ -476,9 +478,11 @@ export function initFieldMonitor(
   activeDomObserver.observeDocument(doc);
 
   const onPageHide = (): void => {
-    if (tornDown) {
+    if (tornDown || hiding) {
       return;
     }
+    hiding = true;
+    clearTimeout(readinessTimer);
     activeDomObserver.disconnectAll();
     void bridge.flushOnPageHide().finally(() => {
       if (runtime?.id) void transport.sendMessage({ type: "FIELD_MONITOR_STOPPED" }).catch(() => undefined);
@@ -503,11 +507,18 @@ export function initFieldMonitor(
   globalScope[ACTIVE_MONITOR_SYMBOL] = handle;
 
   if (runtime) {
+    let generation = 0;
     const onRuntimeMessage = (
       message: unknown,
       sender: chrome.runtime.MessageSender,
       sendResponse: (response?: unknown) => void,
     ): boolean => {
+      if (runtime.id && sender.id === runtime.id && sender.tab === undefined && message === "PSS_RECHECK" && !hiding) {
+        clearTimeout(readinessTimer);
+        void start(0, ++generation);
+        sendResponse({ ok: true });
+        return false;
+      }
       if (
         sender.id === runtime.id &&
         sender.tab === undefined &&
@@ -524,16 +535,34 @@ export function initFieldMonitor(
       if (runtime.id) runtime.onMessage.removeListener(onRuntimeMessage);
     };
 
-    const isMonitorTornDown = (): boolean => tornDown;
-
-    void (async () => {
-      try {
-        const response = await transport.sendMessage({
-          type: "FIELD_MONITOR_READY",
-        });
-        if (isMonitorTornDown()) {
+    // Only retry a child handshake or a cleanup recheck. Never retry a permission
+    // denial, a malformed reply or a page request.
+    const delays = [100, 400];
+    const start = async (attempt: number, revision: number): Promise<void> => {
+      const stopped = () => tornDown || hiding || revision !== generation;
+      if (stopped()) return;
+      const retry = () => {
+        const delay = delays[attempt];
+        if (stopped()) return;
+        if ((win.top === win && revision === 0) || !runtime.id || delay === undefined) {
+          teardown();
           return;
         }
+        readinessTimer = setTimeout(() => { void start(attempt + 1, revision); }, delay);
+      };
+      let response: unknown;
+      try {
+        response = await transport.sendMessage({ type: "FIELD_MONITOR_READY" });
+      } catch {
+        retry();
+        return;
+      }
+      if (stopped()) return;
+      if (isMonitoringRuntimeResponse(response) && !response.ok && response.errorCode === "INTERNAL_ERROR") {
+        retry();
+        return;
+      }
+      try {
         if (
           !isMonitoringRuntimeResponse(response) ||
           !response.ok ||
@@ -541,7 +570,7 @@ export function initFieldMonitor(
         ) {
           teardown();
         } else if (
-          typeof chrome !== "undefined" &&
+          !disconnectNetwork && typeof chrome !== "undefined" &&
           typeof chrome.runtime.id === "string"
         ) {
           disconnectNetwork = connectNetwork((category) => {
@@ -551,11 +580,10 @@ export function initFieldMonitor(
           });
         }
       } catch {
-        if (!isMonitorTornDown()) {
-          teardown();
-        }
+        teardown();
       }
-    })();
+    };
+    void start(0, generation);
   }
 
   return handle;

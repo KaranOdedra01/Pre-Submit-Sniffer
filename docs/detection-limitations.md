@@ -1,5 +1,9 @@
 # Detection coverage
 
+## Frame navigation and browser compatibility
+
+Readiness can be interrupted during navigation, permission changes or worker restarts. A replacement iframe needs its own current permission and document identity. Activity occurring before checks resume can be missed. Temporary top-frame access can require reactivation after a tab-wide loading notification. Browsers lacking dynamic registration can use supported one-shot injection if the remaining extension APIs are available. Missing document targeting cannot be replaced by a blanket frame grant. The release harness targets Chromium. API-adapter tests alone do not establish Firefox, Safari or branded browser support.
+
 Release testing loads the unpacked contents of the generated ZIP in Chromium. It does not exercise store signing, automatic updates, every Chrome version or managed-device restrictions. Packaging adds no detection or blocking capability.
 
 ## Popup status

@@ -257,6 +257,66 @@ describe("Document-scoped monitoring", () => {
     expect((await sessionStore.getState()).readyNetworkFrames).toHaveLength(1);
   });
 
+  it.each(["stop", "replace"] as const)("rejects an in-flight child registration after %s", async operation => {
+    const { deps, sessionStore, permissionsManager } = makeTestEnv({ grantedOrigins: [child + "/*"] });
+    const old = sender(2, "document_old", child);
+    const fresh = sender(2, "document_new", child);
+    let resume!: (permission: boolean) => void;
+    const deferred = new Promise<boolean>(resolve => { resume = resolve; });
+    const permission = vi.spyOn(permissionsManager, "hasOriginPermission").mockReturnValueOnce(deferred);
+    const delayed = handleMonitoringMessage(ready, old, deps);
+    await vi.waitFor(() => { expect(permission).toHaveBeenCalled(); });
+    if (operation === "stop") {
+      await handleMonitoringMessage(stop, old, deps);
+    } else {
+      expect((await handleMonitoringMessage(ready, fresh, deps)).ok).toBe(true);
+    }
+    resume(true);
+    expect((await delayed).ok).toBe(false);
+    expect(await sessionStore.hasReadyNetworkFrame(10, 2, child, "document_old")).toBe(false);
+    expect(await sessionStore.hasReadyNetworkFrame(10, 2, child, "document_new")).toBe(operation === "replace");
+    expect((await handleMonitoringMessage(makeFieldBatch(), old, deps)).ok).toBe(false);
+  });
+
+  it("clears first and challenges only previous documents without restoring revoked access", async () => {
+    const { deps, sessionStore, permissions } = makeTestEnv({grantedOrigins: [parent + "/*", child + "/*"]});
+    const top = sender(0, "document_top");
+    const embedded = sender(2, "document_child", child);
+    for (const frame of [top, embedded, sender(3, "document_gone", child)])
+      expect((await handleMonitoringMessage(ready, frame, deps)).ok).toBe(true);
+    permissions.granted.delete(child + "/*");
+    const checked: string[] = [];
+    const results: boolean[] = [];
+    await handleTabUpdatedCleanup(10, {status: "loading"}, sessionStore, async id => {
+      checked.push(id);
+      if (id === "document_gone") throw new Error("Departed document");
+      const frame = id === top.documentId ? top : embedded;
+      results.push(await sessionStore.hasReadyNetworkFrame(10, frame.frameId, frame.origin, id));
+      await handleMonitoringMessage(ready, frame, deps);
+    });
+    expect(checked.sort()).toEqual(["document_child", "document_gone", "document_top"]);
+    expect(results).toEqual([false, false]);
+    expect(await sessionStore.hasReadyNetworkFrame(10, 0, parent, top.documentId)).toBe(true);
+    expect(await sessionStore.hasReadyNetworkFrame(10, 2, child)).toBe(false);
+    const challenge = vi.fn();
+    await handleTabUpdatedCleanup(10, {status: "loading", url: child}, sessionStore, challenge);
+    expect(challenge).not.toHaveBeenCalled();
+    expect((await sessionStore.getState()).readyNetworkFrames).toHaveLength(0);
+  });
+
+  it("ignores a delayed stop for a different document during child startup", async () => {
+    const { deps, sessionStore } = makeTestEnv({ grantedOrigins: [child + "/*"] });
+    const fresh = sender(2, "document_new", child);
+    const starting = handleMonitoringMessage(ready, fresh, deps);
+    await handleMonitoringMessage(stop, sender(2, "document_old", child), deps);
+    expect((await starting).ok).toBe(true);
+    for (const invalid of [sender(-1, "document_bad", child), sender(2, "", child),
+      sender(2, "bad", child), {...fresh, documentLifecycle: "prerender" as const}]) {
+      expect((await handleMonitoringMessage(ready, invalid, deps)).ok).toBe(false);
+    }
+    expect(await sessionStore.hasReadyNetworkFrame(10, 2, child, "document_new")).toBe(true);
+  });
+
   it("keeps sibling and top readiness across child replacement, stale reports and late stops", async () => {
     const { deps, sessionStore, sessionStorage, monitoringStore, now } = makeTestEnv({
       grantedOrigins: [parent + "/*", child + "/*"],

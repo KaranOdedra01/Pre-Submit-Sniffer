@@ -1,3 +1,9 @@
+# 0.31.0 iframe readiness and reliability
+
+Windows, Node 22, Chromium 161.0.8219.4. Repeated child-frame navigation reproduced a missing registration. Diagnostic runs showed a tab-wide loading event and loss of parent readiness while both isolated monitors were live. After the cleanup fix, four consecutive standalone runs passed with three child navigations each. The fixture verifies a new document in the same frame, top-document continuity, document-targeted hook health, saved edits, browser correlation and permission removal.
+
+`npm run release:check` passed locally. Lint, type checking, 263 Vitest tests in 20 files, production build, six package tests and all three browser suites passed. Eleven new unit cases cover pending registration races, sibling and replacement safety, revoked access, missing scripting capabilities, transient transport failures, explicit denial, malformed replies and bounded retries. The first matching fetch reached the worker in 7 ms and the first alert appeared within 71 ms. The release ZIP contained 37 verified files.
+
 # 0.30.0 release verification
 
 Windows, Node 22.18.0, Chromium 161.0.8219.4. `npm run release:check` passed with `PSS_STORE_CAPTURE=1`. Lint, type checking, 252 Vitest cases across 20 files, the production build and six Node package tests passed. The latter cover repeatable ZIP output, root manifest, versions, permissions, entry points, forbidden files, missing resources and invalid HTML references.

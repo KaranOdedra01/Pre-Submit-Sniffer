@@ -1,4 +1,4 @@
-# Pre-Submit Sniffer 0.30.0
+# Pre-Submit Sniffer 0.31.0
 
 A local-first Chrome Manifest V3 extension that helps you see when websites read sensitive form fields or attempt to send matching data before you intentionally submit a form. Page telemetry is best-effort and server delivery remains unverified.
 
@@ -6,6 +6,8 @@ A local-first Chrome Manifest V3 extension that helps you see when websites read
 ![Investigation dashboard with synthetic data](docs/dashboard.png)
 
 ## First use and troubleshooting
+
+Version 0.31.0 rechecks previously active documents after iframe navigation. Embedded frames still need permission for their own origins. If Chrome clears temporary access during navigation, reopen the popup and activate the tab again. Automated release checks use Playwright Chromium on Windows and Linux. Other browsers have not been certified.
 
 1. Open **Guide** and try the simulated playground without granting site access. Use synthetic data.
 2. On a regular website, open the extension before typing. **Not started** means you can choose **Activate on this tab**. For future visits, review the address pattern under **Settings and history** before choosing **Always monitor this site**. Sites on non-default ports require per-tab activation.
@@ -31,7 +33,7 @@ Follow these steps to load the extension locally (see the full [18-step illustra
 
 **1. Build or download the extension folder**
 - **Source checkout or GitHub Code → Download ZIP** — Extract first, install Node 22, open a terminal beside `package.json` and run `npm ci` followed by `npm run build`. Use `dist/`. The source `extension/` folder lacks compiled scripts.
-- **Versioned release asset, when available** — Download `Pre-Submit-Sniffer-0.30.0.zip` and the accompanying `.sha256` file from a trusted release. Compare the digest using [these instructions](docs/github-publishing.md), then extract the ZIP into a permanent folder. GitHub Actions artifacts have an outer archive containing both files.
+- **Versioned release asset, when available** — Download `Pre-Submit-Sniffer-0.31.0.zip` and the accompanying `.sha256` file from a trusted release. Compare the digest using [these instructions](docs/github-publishing.md), then extract the ZIP into a permanent folder. GitHub Actions artifacts have an outer archive containing both files.
 - **Standalone GitHub bundle** — If you received a generated `GitHub-Upload-…` folder, use the built `extension/` inside it.
 
 **2. Open `chrome://extensions` and enable Developer mode**

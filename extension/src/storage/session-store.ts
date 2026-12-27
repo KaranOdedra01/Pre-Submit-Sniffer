@@ -86,7 +86,7 @@ export interface SessionMonitoringRepository {
     tabId: number,
     nextOrigin: string,
   ): Promise<SessionMonitoringState>;
-  removeTab(tabId: number): Promise<SessionMonitoringState>;
+  removeTab(tabId: number, removed?: (frame: NetworkFrameReadiness) => void): Promise<SessionMonitoringState>;
   clear(): Promise<void>;
 }
 
@@ -830,7 +830,7 @@ export class ChromeSessionMonitoringStore
     });
   }
 
-  public removeTab(tabId: number): Promise<SessionMonitoringState> {
+  public removeTab(tabId: number, removed?: (frame: NetworkFrameReadiness) => void): Promise<SessionMonitoringState> {
     if (!Number.isInteger(tabId) || tabId < 0) {
       return Promise.resolve(createDefaultSessionState());
     }
@@ -859,6 +859,7 @@ export class ChromeSessionMonitoringStore
       }
       for (const entry of state.readyNetworkFrames) {
         if (entry.tabId === tabId) {
+          removed?.(entry);
           this.bumpOriginCleanupEpoch(entry.pageOrigin);
         }
       }

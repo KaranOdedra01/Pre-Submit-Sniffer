@@ -1,5 +1,9 @@
 # Threat model
 
+## Navigation during startup
+
+Browser-provided document identity and lifecycle are checked separately from page telemetry. The worker discards superseded permission checks and targets cleanup rechecks by document ID. The isolated listener requires an extension sender outside a tab. An untrusted page cannot select the identity used for worker authorization. Each attempt rechecks permissions and pause state. Missing child document IDs, negative frame IDs and inactive documents are rejected. A transient loss of coverage remains possible while registration is pending.
+
 ## Distribution integrity
 
 The package validator rejects links, unrecognized files, missing resources and changes to the reviewed permission sets. These checks cannot establish that compiled code or dependencies are trustworthy. Review source, lockfile and workflow changes before distribution. A SHA-256 companion detects accidental changes against a trusted digest. Anyone able to replace both files can supply a different pair. The workflow has read-only repository access and uses no store publishing credentials.

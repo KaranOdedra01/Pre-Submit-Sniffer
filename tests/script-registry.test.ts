@@ -6,6 +6,7 @@ import {
 import {
   CONTENT_FIELD_MONITOR_FILE,
   CONTENT_FIELD_MONITOR_SCRIPT_ID,
+  getChromeScriptingAdapter,
   ScriptRegistry,
   type ChromeScriptingAdapter,
 } from "../extension/src/background/script-registry.js";
@@ -19,6 +20,23 @@ import {
   type StorageAreaAdapter,
 } from "../extension/src/storage/monitoring-store.js";
 import { ChromeSessionMonitoringStore } from "../extension/src/storage/session-store.js";
+
+it("keeps one-shot injection available without claiming dynamic script support", async () => {
+  try {
+    vi.stubGlobal("chrome", { scripting: {} });
+    expect(getChromeScriptingAdapter()).toBeUndefined();
+    vi.stubGlobal("chrome", { scripting: { executeScript: () => Promise.resolve([{frameId: 0}]) } });
+    const adapter = getChromeScriptingAdapter();
+    if (!adapter) throw new Error("Expected scripting adapter");
+    const registry = new ScriptRegistry(adapter);
+    expect(await registry.injectActiveTabMonitor(9)).toBe(true);
+    await registry.syncPersistentOrigins([]);
+    expect(await registry.isOriginRegistered("https://example.com")).toBe(false);
+    await expect(registry.syncPersistentOrigins(["https://example.com"])).rejects.toThrow("unavailable");
+  } finally {
+    vi.unstubAllGlobals();
+  }
+});
 
 function createMemoryStorage(
   initial: Record<string, unknown> = {},

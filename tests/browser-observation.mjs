@@ -55,23 +55,41 @@ try {
   await page.goto("http://parent.invalid/");
   const ready = () => ui.evaluate(async () =>
     (await chrome.storage.session.get("pss_m1_session_v1")).pss_m1_session_v1?.readyNetworkFrames || []);
-  await expect.poll(async () => (await ready()).length).toBe(2);
+  const wait = { timeout: 10000, intervals: [50, 100, 250, 500] };
+  await expect.poll(async () => (await ready()).map(f => f.pageOrigin).sort(), wait)
+    .toEqual(["http://child.invalid", "http://parent.invalid"]);
   const frames = await ready();
   const child = page.frame({ url: /child\.invalid/ });
   const other = page.frame({ url: /other\.invalid/ });
   const history = () => ui.evaluate(async () =>
     (await chrome.runtime.sendMessage({ type: "PSS_HISTORY" })).networkEvents);
-  async function send(frame) {
-    await page.waitForTimeout(300);
-    await frame.locator("input").fill("synthetic@example.invalid");
-    await page.waitForTimeout(300);
+  async function waitForHooks(target) {
+    await expect.poll(() => ui.evaluate(async ({tabId, documentId}) => {
+      try {
+        return await chrome.tabs.sendMessage(tabId, "PSS_HEALTH", {documentId});
+      } catch {
+        return "waiting for content script";
+      }
+    }, target), wait).toBe("Page hooks reported ready");
+  }
+  async function send(frame, target) {
+    const edits = () => ui.evaluate(async id =>
+      (await chrome.runtime.sendMessage({type: "PSS_HISTORY"})).events
+        .filter(e => e.frameId === id && e.eventType === "input").length, target?.frameId);
+    if (target) await waitForHooks(target);
+    const count = target ? await edits() : 0;
+    await frame.locator("input").fill(count % 2 ? "synthetic+next@example.invalid" : "synthetic@example.invalid");
+    if (target) await expect.poll(edits, wait).toBeGreaterThan(count);
     await frame.evaluate(async () => {
       await fetch("/private-path?test=private-query", { method: "POST", body: document.querySelector("input").value });
     });
   }
   await send(other);
-  await send(child);
-  await send(page);
+  let current = frames.find(f => f.frameId > 0);
+  const top = frames.find(f => f.frameId === 0);
+  assert.ok(current?.documentId && top?.documentId);
+  await send(child, current);
+  await send(page, top);
   await expect.poll(async () => (await history()).filter(e => e.browserObservation).length).toBe(2);
   await expect(ui.getByText(/^This worker received request metadata/)).toBeVisible();
   await expect(ui.getByText("Page matches with browser metadata · 2 / 2")).toBeVisible();
@@ -92,7 +110,8 @@ try {
       t => t.type === "service_worker" && t.url.startsWith("chrome-extension://" + id + "/"));
     assert.ok(worker);
     await cdp.send("Target.closeTarget", { targetId: worker.targetId });
-    await page.waitForTimeout(500);
+    await expect.poll(async () => (await cdp.send("Target.getTargets")).targetInfos
+      .some(t => t.targetId === worker.targetId), wait).toBe(false);
     return previous;
   }
   const before = await stopWorker();
@@ -109,11 +128,25 @@ try {
   assert.ok(await started() > before);
   await ui.getByRole("button", { name: "Recheck status" }).click();
   await expect(ui.getByText(/^This worker received request metadata/)).toBeVisible();
-  await child.goto("http://child.invalid/next");
-  const old = frames.find(f => f.frameId > 0);
-  await expect.poll(async () => (await ready()).some(f =>
-    f.frameId === old.frameId && f.documentId !== old.documentId)).toBe(true);
-  await send(child);
+  await page.bringToFront();
+  for (const path of ["next", "again", "last"]) {
+    await child.goto("http://child.invalid/" + path);
+    const old = current;
+    await expect.poll(async () => {
+      const candidates = (await ready()).filter(f => f.tabId === old.tabId && f.frameId === old.frameId);
+      if (candidates.length !== 1) return "missing or duplicate frame";
+      const next = candidates[0];
+      if (!next.documentId || next.documentId === old.documentId) return "old document";
+      if (next.pageOrigin !== old.pageOrigin) return "unexpected origin";
+      current = next;
+      return "replacement registered";
+    }, wait).toBe("replacement registered");
+    await waitForHooks(current);
+    await expect.poll(async () => (await ready()).some(f =>
+      f.tabId === top.tabId && f.frameId === 0 && f.documentId === top.documentId), wait).toBe(true);
+    await waitForHooks(top);
+  }
+  await send(child, current);
   await expect.poll(async () => (await history()).filter(e => e.browserObservation).length).toBe(5);
   const previous = await stopWorker();
   await ui.getByRole("button", { name: "Recheck status" }).click();
@@ -123,7 +156,7 @@ try {
   await ui.getByRole("button", { name: "Disable browser observation" }).click();
   await expect.poll(permission).toBe(false);
   await expect(ui.getByText("Browser permission is off.")).toBeVisible();
-  await send(child);
+  await send(child, current);
   await expect.poll(async () => (await history()).length).toBe(6);
   await page.waitForTimeout(1200);
   assert.equal((await history()).filter(e => e.browserObservation).length, 5);
@@ -145,7 +178,7 @@ try {
   await expect(row.locator(".evidence-sources")).toContainText("Recent edits support");
   assert.doesNotMatch(await row.innerText(), /synthetic@|private-path|private-query/);
   const stored = await ui.evaluate(async () => JSON.stringify(await chrome.storage.local.get(null)));
-  assert.doesNotMatch(stored, /synthetic@|private-query|private-path|other\.invalid/);
+  assert.doesNotMatch(stored, /synthetic(?:\+next)?@|private-query|private-path|other\.invalid/);
   console.log("Browser observation and authorized cross-origin iframe checks passed");
 } finally {
   await context?.close();

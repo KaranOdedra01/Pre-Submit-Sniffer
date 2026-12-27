@@ -482,10 +482,47 @@ async function handleRecordFieldInteractions(
   };
 }
 
+// The sender lifecycle is a snapshot. A stop or a replacement can arrive while
+// the worker awaits permission checks. Only track handshakes still in flight.
+type PendingFrame = { documentId: string };
+const pendingFrames = new WeakMap<SessionMonitoringRepository, Map<string, PendingFrame>>();
+
+function frameKey(tabId: number, frameId: number) {
+  return String(tabId) + ":" + String(frameId);
+}
+
 async function handleFieldMonitorReady(
   sender: chrome.runtime.MessageSender,
   deps: MonitoringServiceDeps,
   now: number,
+): Promise<MonitoringRuntimeResponse> {
+  const tabId = sender.tab?.id;
+  const { frameId, documentId } = sender;
+  if (frameId !== undefined && (!Number.isInteger(frameId) || frameId < 0))
+    return invalidRequest("Invalid frame.");
+  if (documentId === undefined && (frameId === undefined || frameId === 0))
+    return recordReadiness(sender, deps, now, () => true);
+  if (tabId === undefined || !Number.isInteger(tabId) || tabId < 0 || sender.tab?.incognito ||
+      frameId === undefined || !documentId || !isSafeEventId(documentId))
+    return invalidRequest("Missing frame or invalid document.");
+  const pending = pendingFrames.get(deps.sessionStore) ?? new Map<string, PendingFrame>();
+  pendingFrames.set(deps.sessionStore, pending);
+  const key = frameKey(tabId, frameId);
+  const token = { documentId };
+  pending.set(key, token);
+  const current = () => pending.get(key) === token;
+  try {
+    return await recordReadiness(sender, deps, now, current);
+  } finally {
+    if (current()) pending.delete(key);
+  }
+}
+
+async function recordReadiness(
+  sender: chrome.runtime.MessageSender,
+  deps: MonitoringServiceDeps,
+  now: number,
+  current: () => boolean,
 ): Promise<MonitoringRuntimeResponse> {
   const rawTabId = sender.tab?.id;
   const initialOrigin = toMonitorablePageOrigin(resolveSenderOriginUrl(sender));
@@ -543,15 +580,19 @@ async function handleFieldMonitorReady(
   };
   if (child && (!hasPersistentNow || !sender.documentId))
     return invalidRequest("The frame requires its own site permission and document.");
-  if (sender.documentId && (!isSafeEventId(sender.documentId) || sender.frameId === undefined))
-    return invalidRequest("Missing frame or invalid document.");
+  if (!current()) return invalidRequest("The document was replaced or stopped.");
   const readyResult = sender.documentId && sender.frameId !== undefined
     ? await deps.sessionStore.addReadyNetworkFrameIfAuthorized?.({
         ...authorization, frameId: sender.frameId, documentId: sender.documentId,
         ...(originEpoch !== undefined ? { expectedOriginCleanupEpoch: originEpoch } : {}),
       })
     : await deps.sessionStore.addReadyTabIfAuthorized(authorization);
+  if (!current()) return invalidRequest("The document was replaced or stopped.");
   if (!readyResult?.added) {
+    if (initialCleanupEpoch !== undefined &&
+        deps.sessionStore.getTabCleanupEpoch?.(auth.tabId) !== initialCleanupEpoch) {
+      return { ok: false, errorCode: "INTERNAL_ERROR", message: "Tab cleanup interrupted readiness." };
+    }
     return invalidRequest(
       "Monitoring readiness could not be confirmed after tab/authorization changes.",
     );
@@ -582,6 +623,9 @@ async function handleFieldMonitorStopped(
   }
 
   if (sender.documentId && sender.frameId !== undefined) {
+    const pending = pendingFrames.get(deps.sessionStore);
+    const key = frameKey(tabId, sender.frameId);
+    if (pending?.get(key)?.documentId === sender.documentId) pending.delete(key);
     await deps.sessionStore.removeReadyNetworkFrame?.(tabId, sender.frameId, pageOrigin, sender.documentId);
   } else if (sender.frameId !== undefined && sender.frameId !== 0) {
     // An old, unidentifiable child cannot tear down a live document.
@@ -898,10 +942,25 @@ export async function handleTabUpdatedCleanup(
   tabId: number,
   changeInfo: chrome.tabs.TabChangeInfo,
   sessionStore: SessionMonitoringRepository,
+  recheck?: (documentId: string) => Promise<unknown>,
 ): Promise<void> {
   if (changeInfo.status === "loading") {
     clearStoppedSubframesForTab(sessionStore, tabId);
-    await sessionStore.removeTab(tabId);
+    // A child navigation can also produce a tab-wide loading notification.
+    // Clear first, then ask only surviving documents to authenticate again.
+    const documents = new Set<string>();
+    await sessionStore.removeTab(tabId, frame => {
+      if (frame.documentId) documents.add(frame.documentId);
+    });
+    if (recheck && changeInfo.url === undefined) {
+      await Promise.all([...documents].map(async id => {
+        try {
+          await recheck(id);
+        } catch {
+          // A departed document or unsupported targeting must not fall back to a broadcast.
+        }
+      }));
+    }
     return;
   }
 
@@ -1146,7 +1205,8 @@ export function registerServiceWorkerListeners(): void {
     }
   });
 
-  chromeApi.tabs?.onUpdated.addListener(
+  const tabs = chromeApi.tabs;
+  tabs?.onUpdated.addListener(
     (tabId: number, changeInfo: chrome.tabs.TabChangeInfo) => {
       const deps = getOrCreateRuntimeDeps();
       if (deps) {
@@ -1154,6 +1214,7 @@ export function registerServiceWorkerListeners(): void {
           tabId,
           changeInfo,
           deps.sessionStore,
+          documentId => tabs.sendMessage(tabId, "PSS_RECHECK", { documentId }),
         ).catch(() => undefined);
       }
     },
