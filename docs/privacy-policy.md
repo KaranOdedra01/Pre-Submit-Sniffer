@@ -1,5 +1,17 @@
 # Privacy and data controls
 
+## How Pre-Submit Sniffer uses your information
+
+Pre-Submit Sniffer helps you investigate requests made while you fill out forms. When you activate a tab or grant access for future visits, the extension compares recent eligible email, phone and payment-card-like input with supported requests on your device. It does not read password field values or access passkeys. Outgoing strings may still contain private messages, credentials or other sensitive content. The matcher processes these in memory.
+
+The extension stores settings and limited evidence locally, including site and destination origins, interaction times, field categories and request outcomes. Origins can reveal which services you use or identify you. The default history window is 24 hours, with pruning on access. Pause monitoring and use the dashboard to clear activity. Site permissions, preferences and files you exported are separate.
+
+The developer receives no form values, browsing activity or reports through the extension. We do not sell this information or use it for advertising, credit decisions or unrelated purposes. Websites can still send their own requests. If you share a report, you decide who receives it. Review it first.
+
+For privacy questions use [project support](https://github.com/KaranOdedra01/Pre-Submit-Sniffer/issues). Issues are public. Never include actual field values, credentials, visited addresses or exported history.
+
+## Processing and local storage details
+
 Navigation recovery uses existing session readiness records. Rechecks carry a fixed command and are addressed to previous documents. No new history fields, site permissions or diagnostic logs are added. Readiness retries never replay a website request.
 
 Release verification runs outside the installed extension in disposable test profiles using synthetic inputs. CI archives the build ZIP and its checksum. Personal profiles, activity databases and exported reports are excluded from the package.

@@ -13,6 +13,21 @@ function fixture(t) {
   return dir;
 }
 
+test("store listing matches the manifest and has the review assets", () => {
+  const listing = readFileSync("docs/web-store.md", "utf8");
+  for (const value of [manifest.name, manifest.description, ...manifest.permissions,
+    ...manifest.optional_permissions, "https://github.com/KaranOdedra01/Pre-Submit-Sniffer/blob/main/docs/privacy-policy.md"])
+    assert(listing.includes(value), "Store listing missing " + value);
+  for (const [path, width, height] of [["docs/store/dashboard.png", 1280, 800],
+    ["docs/store/tile.png", 440, 280], ["dist/icons/icon-128.png", 128, 128]]) {
+    const png = readFileSync(path);
+    assert.equal(png.subarray(0, 8).toString("hex"), "89504e470d0a1a0a");
+    assert.equal(png.readUInt32BE(16), width);
+    assert.equal(png.readUInt32BE(20), height);
+    if (width > 128) assert.equal(png[25], 2, "Use RGB without alpha for " + path);
+  }
+});
+
 test("produces repeatable ZIPs with a root manifest, bundled entry points and notices", () => {
   const files = collectBundle();
   const { zip, extracted } = archive(files);

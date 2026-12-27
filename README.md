@@ -1,4 +1,4 @@
-# Pre-Submit Sniffer 0.34.0
+# Pre-Submit Sniffer 1.0.0
 
 A local-first Chrome Manifest V3 extension that helps you see when websites read sensitive form fields or attempt to send matching data before you intentionally submit a form. Page telemetry is best-effort and server delivery remains unverified.
 
@@ -6,6 +6,8 @@ A local-first Chrome Manifest V3 extension that helps you see when websites read
 ![Investigation dashboard with synthetic data](docs/dashboard.png)
 
 ## First use and troubleshooting
+
+The 1.0.0 package is prepared for review. See the [privacy policy](docs/privacy-policy.md), [browser test scope](docs/compatibility.md) and [Chrome Web Store materials](docs/web-store.md). Store approval and publication are separate steps.
 
 Version 0.34.0 handles a trailing `webauthn` hint on supported autocomplete fields. The extension does not inspect passkeys. See the [compatibility checks](docs/compatibility.md) for the distinction between public-page checks and controlled transmission tests.
 
@@ -39,7 +41,7 @@ Follow these steps to load the extension locally (see the full [18-step illustra
 
 **1. Build or download the extension folder**
 - **Source checkout or GitHub Code → Download ZIP** — Extract first, install Node 22, open a terminal beside `package.json` and run `npm ci` followed by `npm run build`. Use `dist/`. The source `extension/` folder lacks compiled scripts.
-- **Versioned release asset, when available** — Download `Pre-Submit-Sniffer-0.34.0.zip` and the accompanying `.sha256` file from a trusted release. Compare the digest using [these instructions](docs/github-publishing.md), then extract the ZIP into a permanent folder. GitHub Actions artifacts have an outer archive containing both files.
+- **Versioned release asset, when available** — Download `Pre-Submit-Sniffer-1.0.0.zip` and the accompanying `.sha256` file from a trusted release. Compare the digest using [these instructions](docs/github-publishing.md), then extract the ZIP into a permanent folder. GitHub Actions artifacts have an outer archive containing both files.
 - **Standalone GitHub bundle** — If you received a generated `GitHub-Upload-…` folder, use the built `extension/` inside it.
 
 **2. Open `chrome://extensions` and enable Developer mode**

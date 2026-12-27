@@ -1,3 +1,9 @@
+# 1.0.0 review build
+
+Windows `npm run release:check` passed lint, type checking, 271 Vitest cases across 20 files, production build, ten release tests and all four packaged Chromium suites. The new listing test checks the name, description, permissions, policy link, PNG sizes and RGB screenshot and tile. First matching fetch reached the worker in 7 ms and the first alert appeared within 37 ms.
+
+The locally verified ZIP contained 37 files. After checking its SHA-256 digest and extracting it, the [live compatibility checks](compatibility.md) passed again in fresh Chrome 159.0.8154.113, Edge 159.0.4402.78 and Chromium 161.0.8219.4 profiles on Windows. Each passed one controlled loopback scenario and three read-only public-page checks. Full release automation uses Chromium. No live account or payment flow was used.
+
 # 0.34.0 browser compatibility
 
 Windows `npm run release:check` passed lint, type checking, 271 Vitest cases, production build, nine packaging tests and all four browser suites on the extracted 37-file ZIP. First matching fetch reached the worker in 10 ms and the first alert appeared within 47 ms.
