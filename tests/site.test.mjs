@@ -55,6 +55,7 @@ test("project crawler files point to the one canonical landing page", () => {
   const xml = new JSDOM(read("site/sitemap.xml"), { contentType: "application/xml" }).window.document;
   assert.equal(xml.documentElement.namespaceURI, "http://www.sitemaps.org/schemas/sitemap/0.9");
   assert.deepEqual([...xml.querySelectorAll("urlset > url > loc")].map(el => el.textContent), [url]);
+  assert.deepEqual(read("site/sitemap.txt").trimEnd().split(/\r?\n/), [url]);
   const rules = read("site/robots.txt").split(/\r?\n/).filter(Boolean);
   assert.deepEqual(rules, ["User-agent: *", "Allow: " + new URL(url).pathname, "Sitemap: " + sitemap]);
 });
