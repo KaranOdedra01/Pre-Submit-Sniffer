@@ -1,3 +1,20 @@
+# 1.0.1 evidence and deletion regressions
+
+`npm run release:check` passed lint, type checking, 273 Vitest cases in 20 files, the production build, 15 packaging and website tests and all four packaged Chromium suites. The verified ZIP contained 37 files. The first matching fetch reached the worker in 6 ms and the first alert appeared within 59 ms in this run.
+
+Windows, Playwright Chromium 161.0.8219.4, synthetic inputs and loopback servers. The focused protection suite passed on both local origins. The storage tests cover late field and network batches, a recreated worker store, per-origin clearing, global clearing and fresh activity.
+
+| Scenario | Observed result |
+|---|---|
+| Clear while an edit is queued | No field events returned after the batch delay |
+| Request with a null body override | Native POST reached the server and the inherited stream remained unverified |
+| Socket connected before the matching edit | A later ping had no field match |
+| Dismiss warning after 15.5 seconds | Cancellation recorded and no server receipt |
+| 24 simultaneous matching Strict calls | 24 cancellations, no server receipts, 20 records and four counted omissions |
+| Bodyless GET with a matching URL query | Cancelled and explained as a query match in the dashboard |
+
+A separate manual Playwright check accepted a warning after 16 seconds. One allowed record and one server receipt were observed. The count tests cover a live document. Pending counts may be lost if the document closes before transmission to the worker.
+
 # 1.0.0 review build
 
 Windows `npm run release:check` passed lint, type checking, 271 Vitest cases across 20 files, production build, ten release tests and all four packaged Chromium suites. The new listing test checks the name, description, permissions, policy link, PNG sizes and RGB screenshot and tile. First matching fetch reached the worker in 7 ms and the first alert appeared within 37 ms.

@@ -1,10 +1,12 @@
-# Pre-Submit Sniffer 1.0.0
+# Pre-Submit Sniffer 1.0.1
 
 **[Visit the live website](https://karanodedra01.github.io/Pre-Submit-Sniffer/)** · [Screenshots](https://karanodedra01.github.io/Pre-Submit-Sniffer/#screenshots) · [Installation guide](https://karanodedra01.github.io/Pre-Submit-Sniffer/#install)
 
 A local-first Chrome Manifest V3 extension that helps you see when websites read sensitive form fields or attempt to send matching data before you intentionally submit a form. Page telemetry is best-effort and server delivery remains unverified.
 
 **[Download v1.0.0 for desktop Chrome (ZIP)](https://github.com/KaranOdedra01/Pre-Submit-Sniffer/releases/download/v1.0.0/Pre-Submit-Sniffer-1.0.0.zip)** · [SHA-256 checksum](https://github.com/KaranOdedra01/Pre-Submit-Sniffer/releases/download/v1.0.0/Pre-Submit-Sniffer-1.0.0.zip.sha256) · [Release notes](https://github.com/KaranOdedra01/Pre-Submit-Sniffer/releases/tag/v1.0.0)
+
+The source tree is at **1.0.1**. The published download above is **1.0.0**. Build from source for the fixes to history clearing, inherited request bodies, WebSocket attribution, delayed warning decisions, missing report counts and URL query explanations.
 
 ### Quick install
 
@@ -42,7 +44,7 @@ If paused, check both the site and global settings. If authorized but unavailabl
 - **Request comparison:** Open a website report to compare the earlier and later halves of retained history. Use **Save report** to narrow the dates or export filtered activity. Compare attempts, before-submit matches, Chrome metadata and uninspected bodies. Website reports rank up to five destinations by before-submit matches. Export previews rank by saved attempts. Standard JSON includes all destinations in scope. **Daily totals only** omits the comparison and addresses.
 
 - **Field & script-read monitoring:** Records metadata (never raw field values or passwords) across inputs, textareas, selects, contenteditable elements, and open shadow roots, and flags the first `input.value` read within 15 seconds of an edit.
-- **Outgoing request inspection:** Monitors `fetch`, `XMLHttpRequest`, `navigator.sendBeacon`, and outgoing `WebSocket.send` payloads and URL query parameters—including JSON, `FormData`, `URLSearchParams`, and standard/URL-safe Base64 values.
+- **Outgoing request inspection:** Checks supported bodies and URL queries for `fetch`, `XMLHttpRequest` and `navigator.sendBeacon`. For `WebSocket.send`, only the outgoing message is checked. Supported formats include JSON, `FormData`, `URLSearchParams` and standard or URL-safe Base64 values.
 - **Protection modes & per-destination rules:** Choose **Monitor** (observe only), **Warn** (prompt before sending), or **Strict** (cancel matching `fetch`, `XHR`, and `sendBeacon` calls before submit), with per-site and per-destination overrides.
 - **Investigation dashboard & reports:** Review timelines, linked edits, risk priority labels, visual data flow maps, known tracker labels, weekly summaries, and sanitized JSON/PDF exports (including a **Daily totals only** option).
 - **Offline practice & languages:** Includes a built-in **Playground**, **Privacy lessons**, and full UI support in **English**, **हिन्दी**, and **ગુજરાતી**.

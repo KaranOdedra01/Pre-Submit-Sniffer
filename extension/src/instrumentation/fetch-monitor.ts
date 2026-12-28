@@ -63,7 +63,7 @@ function extractRequestBodyMetadata(
   try {
     if (init !== null && typeof init === "object") {
       const initBody = (init as { body?: unknown }).body;
-      if (initBody !== undefined) {
+      if (initBody !== undefined && initBody !== null) {
         return classifyRequestPayload(initBody, natives);
       }
     }

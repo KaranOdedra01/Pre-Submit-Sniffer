@@ -99,7 +99,9 @@ export function inspectionNote(e: NetworkEvent) {
     case "uninspected_opaque":
       return t("Inspection was incomplete. The format may be unsupported or the body may exceed inspection limits.");
     case "inspected_metadata":
-      if (e.payloadType === "none") return t("No request body was reported. URL values are not checked.");
+      if (e.payloadType === "none") return hasMatch(e)
+        ? t("The page reported a match in the URL query. No request body was reported.")
+        : t("No request body was reported. Supported URL query values can still be checked.");
       if (hasMatch(e)) return t("The page reported a whole value match after trimming whitespace or normalizing number formatting.");
       return e.evidence?.action === "observed"
         ? t("No whole value matched a recent eligible edit. Encoded or transformed data can be missed.")

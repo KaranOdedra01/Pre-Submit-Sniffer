@@ -1,5 +1,7 @@
 # Threat model
 
+The warning signal carries a page-supplied sequence number. It cannot supply an edit ID. The isolated monitor uses only its own recent trusted edits and drops the snapshot at the next microtask. The signal and reported decision remain untrusted. Network omission counts describe reports the bridge skipped under load and cannot establish how many requests reached a server.
+
 Multiple small Base64 strings could previously multiply JSON traversal work. The matcher now shares one decoded JSON node budget across all fields and query parameters. Exhaustion leaves the attempt unverified and allows native dispatch. A page can deliberately exceed the limits, so absence of a match cannot establish absence of sensitive data.
 
 ## Navigation during startup

@@ -119,6 +119,11 @@ function start() {
     }
   }
   const ask = window.confirm.bind(window);
+  function promptOnce(sequence: number, message: string) {
+    // Let the isolated monitor snapshot edit references before confirm blocks.
+    nativeDispatchEvent(new NativeCustomEvent("pss:warning", { detail: sequence }));
+    return ask(message);
+  }
   function report(attempt: ContentNetworkAttempt, body: unknown, query?: string) {
     const now = Date.now();
     pruneFields(now);
@@ -153,7 +158,7 @@ function start() {
         : hasRule("cancel")
           ? "cancelled"
           : mode === "warn" &&
-              ask(
+              promptOnce(attempt.sequence,
                 "Pre-Submit Sniffer · " + attempt.requestApi + " · " + attempt.method +
                 "\n" + String(attempt.destinationOrigin) + "\n" +
                 result.map(c => translate(common, lang, c)).join(", ") + "\n\n" +
@@ -205,7 +210,8 @@ function start() {
   ) {
     try {
       if (live()) {
-        const { destinationOrigin, query } = extractSafeDestinationOrigin(
+        // The connection query belongs to the earlier handshake, never to send().
+        const { destinationOrigin } = extractSafeDestinationOrigin(
           this.url,
           null,
           natives,
@@ -222,7 +228,6 @@ function start() {
             ...classifyRequestPayload(args[0], natives),
           },
           args[0],
-          query,
         );
       }
     } catch {

@@ -12,6 +12,8 @@ For privacy questions use [project support](https://github.com/KaranOdedra01/Pre
 
 ## Processing and local storage details
 
+To prevent queued edits from restoring cleared history, the extension keeps a deletion time in browser session storage. Clearing one site associates that time with its origin. Clearing all history replaces those site entries with one global time. These markers disappear when the browser session ends and are excluded from reports. A warning temporarily retains edit references while you decide. No extra copy of a form value is saved.
+
 Navigation recovery uses existing session readiness records. Rechecks carry a fixed command and are addressed to previous documents. No new history fields, site permissions or diagnostic logs are added. Readiness retries never replay a website request.
 
 Release verification runs outside the installed extension in disposable test profiles using synthetic inputs. CI archives the build ZIP and its checksum. Personal profiles, activity databases and exported reports are excluded from the package.

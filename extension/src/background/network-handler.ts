@@ -170,6 +170,12 @@ export async function networkMessage(
     });
     return true;
   }
+  if (message.type === "PSS_OMITTED") {
+    const count = message.count;
+    if (!(store instanceof ChromeStorageMonitoringStore) || typeof count !== "number" ||
+        !Number.isSafeInteger(count) || count < 1 || count > 1_000_000) return false;
+    return store.recordNetworkOmissions(auth.pageOrigin, count, received);
+  }
   const a = message.attempt;
   if (
     message.type !== "PSS_RECORD" ||
@@ -198,7 +204,7 @@ export async function networkMessage(
       {
         ...a,
         eventId,
-        timestamp: Date.now(),
+        timestamp: received,
         schemaVersion: 1,
         tabId: auth.tabId,
         frameId: sender.frameId,

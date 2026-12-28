@@ -1,5 +1,13 @@
 # Architecture
 
+## History and warning decisions in 1.0.1
+
+The serialized monitoring store writes deletion times to session storage before clearing local history. It filters incoming field records by capture time and network records by worker receipt time. The global cutoff applies to all sites. A site cutoff applies only to its own origin. Events in the same millisecond as a clear are discarded conservatively.
+
+Before a synchronous warning, the isolated monitor snapshots current category-to-edit references. Only a matching sequence during that call can use the snapshot. The next microtask discards it. The dashboard still requires an edit within its normal 15-second window to display a linked timeline entry, so a delayed decision can appear without an attributed edit.
+
+The isolated bridge batches valid queue and rate-limit omissions over 250 ms. The worker checks document readiness, authorization, integer bounds and consent before updating the existing dropped network count. Closing a document before delivery can lose a pending count.
+
 The in-memory matcher compares complete strings and maintains separate phone and card normalization rules. It expands at most one layer of Base64 per scalar, with one traversal budget for decoded JSON across both body and query. Decoded strings stay in the matcher. The evidence schema and message boundary are unchanged.
 
 ## Document readiness in 0.31.0

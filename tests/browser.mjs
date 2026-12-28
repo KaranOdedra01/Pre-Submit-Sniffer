@@ -37,6 +37,7 @@ server.on("upgrade", (req, socket) => {
 await new Promise((r) => server.listen(0, "127.0.0.1", r));
 const origin = "http://127.0.0.1:" + server.address().port;
 const second = createServer(server.listeners("request")[0]);
+second.on("upgrade", server.listeners("upgrade")[0]);
 await new Promise((r) => second.listen(0, "127.0.0.1", r));
 const payment = "http://127.0.0.1:" + second.address().port;
 const dist = resolve(process.env.PSS_TEST_EXTENSION || "dist");

@@ -606,7 +606,7 @@ export function Dashboard() {
                   {t("Select a row to see what happened. Times are local.")}{" "}
                   {history.droppedNetworkEventCount > 0 && (
                     <>
-                      {t("Some older requests are missing (")}
+                      {t("Some request reports are missing (")}
                       {history.droppedNetworkEventCount}{" "}
                       {t("across all sites).")}
                     </>

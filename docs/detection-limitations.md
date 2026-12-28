@@ -33,7 +33,7 @@ The dashboard range counts retained activity matching the chosen filters. Page s
 | fetch | API attempt, origin, method, supported explicit body and query | Matching GET, HEAD, POST, PUT, PATCH or DELETE with known destination in Warn or Strict |
 | XMLHttpRequest | open and send metadata, supported bodies and query. GET and HEAD ignore a supplied body. | Matching GET, HEAD, POST, PUT, PATCH or DELETE with known destination in Warn or Strict |
 | sendBeacon | Attempt, destination, supported data and query | Matching POST with known destination in Warn or Strict (returns false on cancel) |
-| WebSocket | Outgoing send arguments and URL query | Observe only |
+| WebSocket | Outgoing message data only. Connection URL queries are excluded from message matching. | Observe only |
 | Form submit | A trusted submit expires candidates for its form, including in open shadow roots observed after a qualifying edit. Other forms and standalone inputs keep their own windows. | No native form interception |
 | Bounded strings | Whole values, nested JSON string values, form-encoded values including a JSON object or array per entry | Eligible on supported fetch, XHR and sendBeacon calls |
 | URLSearchParams and FormData | Up to 128 string entries and 65,536 combined value characters, no files. One JSON layer per value. Form-encoded strings also have a 128-entry limit. | Eligible on supported fetch, XHR and sendBeacon calls |
@@ -44,6 +44,8 @@ The dashboard range counts retained activity matching the chosen filters. Page s
 | Other frames | A persistent grant for the frame origin and a document handshake are required. Temporary top-frame grants exclude child frames. | Chromium tested with two preauthorized synthetic hosts and an unauthorized sibling. |
 | Optional Chrome observation | HTTP(S) fetch and XHR share the xmlhttprequest class. Beacon uses ping. Both hosts need access. Only compatible metadata for inspected matches is annotated. | Passive only. No WebSocket frames, headers, bodies, preflight correlation or delivery verification. |
 | Closed shadow roots, workers, native channels, saved APIs | May be invisible | None |
+
+When a fetch inherits a Request body, including with a null body override, the stream stays unread and the report remains unverified. A bodyless request can still match a supported URL query.
 
 Direct JSON documents share 256 nodes per body and another 256 per query. Only string values are compared. Object keys and JSON numbers are excluded. JSON inside a parsed string is not decoded again. A form value beginning with a brace or opening square bracket is treated as JSON. Malformed JSON, file entries or exhausted budgets make the whole comparison unverified, even if another entry matched. The monitor passes these calls through.
 

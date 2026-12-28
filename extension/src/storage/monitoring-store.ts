@@ -41,7 +41,9 @@ function consentOf(value: unknown) {
   return { globalEnabled: value.globalEnabled, pausedOrigins };
 }
 
+const CLEAR_KEY = "pss_clear_cutoffs";
 export interface StorageAreaAdapter {
+  session?: Pick<StorageAreaAdapter, "get" | "set">;
   getSnapshot?(): Promise<Record<string, unknown>>;
   get(keys: string): Promise<Record<string, unknown>>;
   set(items: Record<string, unknown>): Promise<void>;
@@ -238,6 +240,10 @@ export function getChromeLocalStorageAdapter(): StorageAreaAdapter | undefined {
   }
   const local = storage.local;
   return {
+    session: {
+      get: key => storage.session.get(key),
+      set: items => storage.session.set(items),
+    },
     getSnapshot: () => local.get([MONITORING_STORAGE_KEY, CONSENT_KEY]),
     get: (key: string) => local.get(key),
     set: (items: Record<string, unknown>) => local.set(items),
@@ -247,6 +253,50 @@ export function getChromeLocalStorageAdapter(): StorageAreaAdapter | undefined {
 export class ChromeStorageMonitoringStore implements MonitoringRepository {
   private readonly storage: StorageAreaAdapter;
   private recoveryPending = false;
+  private cutoffs?: Map<string, number>;
+
+  // Called only inside the serialized store queue. Queued content messages can
+  // survive worker restarts, but cannot survive the end of the browser session.
+  private async deletionCutoffs() {
+    if (!this.cutoffs) {
+      const saved: unknown = (await this.storage.session?.get(CLEAR_KEY))?.[CLEAR_KEY];
+      const times = new Map<string, number>();
+      if (saved && typeof saved === "object") {
+        for (const [key, time] of Object.entries(saved)) {
+          if ((key === "*" || isNormalizedPageOrigin(key)) &&
+              typeof time === "number" && Number.isFinite(time)) times.set(key, time);
+        }
+      }
+      this.cutoffs = times;
+    }
+    return this.cutoffs;
+  }
+
+  private async markDeletion(now: number, origin?: string) {
+    const times = new Map(await this.deletionCutoffs());
+    if (!origin) times.clear();
+    times.set(origin ?? "*", now);
+    await this.storage.session?.set({ [CLEAR_KEY]: Object.fromEntries(times) });
+    this.cutoffs = times;
+  }
+
+  private async afterDeletion<T extends FieldEvent | NetworkEvent>(events: readonly T[]) {
+    const times = await this.deletionCutoffs();
+    return events.filter(e => e.timestamp > Math.max(times.get("*") ?? -1, times.get(e.pageOrigin) ?? -1));
+  }
+
+  public recordNetworkOmissions(origin: string, count: number, received: number) {
+    return this.enqueue(async () => {
+      const { state } = await this.readNormalizedState(received);
+      const times = await this.deletionCutoffs();
+      if (!state.globalEnabled || state.pausedOrigins.includes(origin) ||
+          received <= Math.max(times.get("*") ?? -1, times.get(origin) ?? -1)) return false;
+      await this.writeState(boundStateForM1Mutation({
+        ...state, droppedNetworkEventCount: state.droppedNetworkEventCount + count,
+      }));
+      return true;
+    });
+  }
   private writeQueue: Promise<unknown> = Promise.resolve();
 
   public constructor(storage: StorageAreaAdapter) {
@@ -462,7 +512,7 @@ export class ChromeStorageMonitoringStore implements MonitoringRepository {
           incomingEvents.some((event) => state.pausedOrigins.includes(event.pageOrigin))))
         throw new Error("Monitoring paused before field recording.");
       const validIncoming = pruneExpiredEvents(
-        incomingEvents,
+        await this.afterDeletion(incomingEvents),
         state.retentionMs,
         now,
       );
@@ -551,7 +601,7 @@ export class ChromeStorageMonitoringStore implements MonitoringRepository {
           incomingEvents.some((event) => state.pausedOrigins.includes(event.pageOrigin))))
         throw new Error("Monitoring paused before attempt recording.");
       const validIncoming = pruneExpiredEvents(
-        sizeCheckedIncoming,
+        await this.afterDeletion(sizeCheckedIncoming),
         state.retentionMs,
         now,
       );
@@ -794,6 +844,7 @@ export class ChromeStorageMonitoringStore implements MonitoringRepository {
   ): Promise<ClearHistoryResult> {
     return this.enqueue(async () => {
       const { state } = await this.readNormalizedState(now);
+      await this.markDeletion(now);
       const removedCount = state.events.length + state.networkEvents.length;
       const nextState = boundStateForM1Mutation({
         ...state,
@@ -817,6 +868,7 @@ export class ChromeStorageMonitoringStore implements MonitoringRepository {
 
     return this.enqueue(async () => {
       const { state } = await this.readNormalizedState(now);
+      await this.markDeletion(now, pageOrigin);
       const remaining = state.events.filter(
         (event) => event.pageOrigin !== pageOrigin,
       );

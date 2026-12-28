@@ -30,6 +30,7 @@ export async function checkProtection(page, popup, hits, site, other) {
     return (await events()).at(-1);
   }
   const edited = "standalone@example.invalid";
+  const history = () => popup.evaluate(() => chrome.runtime.sendMessage({type: "PSS_HISTORY"}));
   const send = (path, body) => page.evaluate(async ([url, value]) => {
     try {
       return (await fetch(url, { method: "POST", body: value })).status;
@@ -110,7 +111,27 @@ export async function checkProtection(page, popup, hits, site, other) {
     root.innerHTML = '<form id="component"><input type="email"><button>Submit</button></form>';
     root.querySelector("form").onsubmit = (event) => event.preventDefault();
   });
+  const socket = await page.evaluateHandle(async value => {
+    const ws = new WebSocket(window.location.origin.replace("http", "ws") + "/?id=" + encodeURIComponent(value));
+    await new Promise((resolve, reject) => {
+      ws.onopen = resolve;
+      ws.onerror = reject;
+    });
+    return ws;
+  }, edited);
   await page.locator("#standalone").fill(edited);
+  await socket.evaluate(ws => ws.send("ping"));
+  const ping = await nextAttempt();
+  assert.equal(ping.requestApi, "websocket");
+  assert.equal(ping.evidence.category, "none");
+  await socket.dispose();
+  assert.equal(await page.evaluate(value => fetch(new Request("/inherited", {
+    method: "POST", body: value,
+  }), {body: null}).then(r => r.status), edited), 200);
+  const inherited = await nextAttempt();
+  assert.equal(inherited.inspectionStatus, "uninspected_stream");
+  assert.equal(inherited.evidence.action, "unverified");
+  assert.ok(hits.includes("/inherited"));
   assert.equal(await send("/early-standalone", edited), "AbortError");
   assert.equal((await nextAttempt()).evidence.action, "cancelled");
   const shadowEmail = "component@example.invalid";
@@ -237,4 +258,56 @@ export async function checkProtection(page, popup, hits, site, other) {
   for (const value of [card, phone, "+919000000000", "fresh@example.invalid", "extra16@example.invalid"])
     assert.ok(!saved.includes(value));
   console.log("Mixed categories, ambiguous email, field links, negative control and storage scan passed");
+  await popup.locator(".site-panel select").selectOption("warn");
+  await page.waitForFunction(() => !window.dispatchEvent(
+    new CustomEvent("pss:live", { cancelable: true, detail: "warn" }),
+  ));
+  const delayed = "delayed@example.invalid";
+  await page.locator("#standalone").fill(delayed);
+  const dialog = page.waitForEvent("dialog", {timeout: 5000});
+  const pending = send("/delayed", delayed);
+  const warning = await dialog;
+  // Real elapsed time matters here. The page and isolated world use different clocks.
+  await new Promise(resolve => setTimeout(resolve, 15500));
+  await warning.dismiss();
+  assert.equal(await pending, "AbortError");
+  assert.equal((await nextAttempt()).evidence.action, "cancelled");
+  assert.ok(!hits.includes("/delayed"));
+  await popup.locator(".site-panel select").selectOption("strict");
+  await page.waitForFunction(() => !window.dispatchEvent(
+    new CustomEvent("pss:live", { cancelable: true, detail: "strict" }),
+  ));
+  const before = await history();
+  await page.locator("#standalone").fill(edited);
+  const outcomes = await page.evaluate(value => Promise.all(Array.from({length: 24}, () =>
+    fetch("/strict-burst", {method: "POST", body: value}).then(r => r.status, e => e.name))), edited);
+  assert.ok(outcomes.every(outcome => outcome === "AbortError"));
+  assert.ok(!hits.includes("/strict-burst"));
+  await expect.poll(async () => {
+    const state = await history();
+    return [state.networkEvents.slice(count).filter(e => e.evidence.action === "cancelled").length,
+      state.droppedNetworkEventCount - before.droppedNetworkEventCount];
+  }, {timeout: 15000}).toEqual([20, 4]);
+  count += 20;
+  await page.locator("#standalone").fill(delayed);
+  const cleared = await popup.evaluate(() => chrome.runtime.sendMessage({
+    type: "CLEAR_MONITORING_HISTORY", scope: "all",
+  }));
+  assert.equal(cleared.ok, true);
+  await page.waitForTimeout(450);
+  assert.equal((await history()).events.length, 0);
+  count = 0;
+  await page.locator("#standalone").fill(edited);
+  assert.equal(await page.evaluate(value => fetch("/?q=" + encodeURIComponent(value))
+    .then(r => r.status, e => e.name), edited), "AbortError");
+  const query = await nextAttempt();
+  assert.equal(query.payloadType, "none");
+  assert.equal(query.evidence.category, "email");
+  const dashboard = await page.context().newPage();
+  await dashboard.goto(new URL("dashboard.html", popup.url()).href);
+  const row = dashboard.locator(".activity-row").filter({hasText:"fetch"}).first();
+  await row.locator("summary").click({timeout: 5000});
+  await expect(row.locator(".investigation")).toContainText("match in the URL query");
+  await dashboard.close();
+  console.log("Deletion, inherited body, socket attribution, delayed warning, omission count and URL evidence passed");
 }

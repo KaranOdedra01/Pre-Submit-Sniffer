@@ -31,6 +31,31 @@ export function connectNetwork(findEdit: (category: string) => string | null | u
   let pending = 0;
   let degraded = false;
   let lastOmission = -Infinity;
+  let omitted = 0;
+  let omissionTimer: ReturnType<typeof setTimeout> | undefined;
+  function omit(now: number) {
+    lastOmission = now;
+    if (!degraded) health = "Queue full, attempts omitted";
+    omitted = Math.min(omitted + 1, 1_000_000);
+    if (omissionTimer !== undefined) return;
+    omissionTimer = setTimeout(() => {
+      omissionTimer = undefined;
+      const count = omitted;
+      omitted = 0;
+      if (!signal.aborted && chrome.runtime.id)
+        void chrome.runtime.sendMessage({ type: "PSS_OMITTED", count }).catch(() => undefined);
+    }, 250);
+  }
+  // A synchronous warning can outlive the candidate window. Keep only isolated
+  // edit references for this call stack, never a field value or a page-supplied ID.
+  let warning: { sequence: number; edits: Map<string, string | null | undefined> } | undefined;
+  window.addEventListener("pss:warning", (e) => {
+    const sequence: unknown = (e as CustomEvent<unknown>).detail;
+    if (!configured || mode !== "warn" || typeof sequence !== "number" ||
+        !Number.isSafeInteger(sequence) || warning) return;
+    warning = { sequence, edits: new Map(["email", "phone", "card"].map(k => [k, findEdit(k)])) };
+    queueMicrotask(() => { warning = undefined; });
+  }, { signal });
   function configure(value: unknown) {
     mode = isMode(value) ? value : "monitor";
     if (mode === "warn")
@@ -140,11 +165,6 @@ export function connectNetwork(findEdit: (category: string) => string | null | u
           attempts = 0;
         }
         // Once saturated, avoid parsing more page telemetry until capacity returns.
-        if (pending >= 20 || attempts >= 120) {
-          lastOmission = now;
-          if (!degraded) health = "Queue full, attempts omitted";
-          return;
-        }
         const a: unknown = JSON.parse(raw);
         if (!isContentNetworkAttempt(a)) return;
         if (recentSequences.has(a.sequence) ||
@@ -153,16 +173,15 @@ export function connectNetwork(findEdit: (category: string) => string | null | u
         if (!evidence || evidence.editIds !== undefined) return;
         // Reserve the last four outstanding slots and twelve window slots for
         // field matches. Matching reports still require a recent isolated edit.
-        if (evidence.category === "none" && (pending >= 16 || attempts >= 108)) {
-          lastOmission = now;
-          if (!degraded) health = "Queue full, attempts omitted";
-          return;
-        }
+        const snapshot = warning?.sequence === a.sequence && mode === "warn" &&
+          (evidence.action === "allowed" || evidence.action === "cancelled")
+          ? warning.edits : undefined;
+        if (snapshot) warning = undefined;
         const categories = evidence.categories ??
           (evidence.category === "none" ? [] : [evidence.category]);
         const editIds: (string | null)[] = [];
         for (const category of categories) {
-          const id = findEdit(category);
+          const id = snapshot ? snapshot.get(category) : findEdit(category);
           if (id === undefined) return;
           editIds.push(id);
         }
@@ -172,6 +191,11 @@ export function connectNetwork(findEdit: (category: string) => string | null | u
           if (oldest !== undefined) recentSequences.delete(oldest);
         }
         recentSequences.add(a.sequence);
+        if (pending >= 20 || attempts >= 120 ||
+            (evidence.category === "none" && (pending >= 16 || attempts >= 108))) {
+          omit(now);
+          return;
+        }
         attempts++;
         pending++;
         void (async () => {
@@ -223,6 +247,7 @@ export function connectNetwork(findEdit: (category: string) => string | null | u
     }
   })();
   return () => {
+    clearTimeout(omissionTimer);
     controller.abort();
     alerts.clear();
     window.dispatchEvent(new Event("pss:dispose"));

@@ -87,6 +87,28 @@ function makeNetworkEvent(
   };
 }
 
+describe("queued activity across deletion", () => {
+  it.each(["all", "origin"])("rejects delayed batches after %s clear and worker restart", async scope => {
+    const local = createMemoryStorage();
+    const storage = { ...local, session: createMemoryStorage() };
+    const first = new ChromeStorageMonitoringStore(storage);
+    const now = 1_700_000_000_100;
+    const late = makeFieldEvent(1);
+    const other = makeFieldEvent(2, {pageOrigin: "https://other.example"});
+    if (scope === "all") await first.clearAllHistory(now);
+    else await first.clearOriginHistory(late.pageOrigin, now);
+    const restarted = new ChromeStorageMonitoringStore(storage);
+    const fresh = makeFieldEvent(3, { timestamp: now + 1 });
+    const result = await restarted.appendEvents([late, other, fresh], now + 2);
+    expect(result.state.events).toEqual(scope === "all" ? [fresh] : [other, fresh]);
+    const network = await restarted.appendNetworkEvents([
+      makeNetworkEvent(1), makeNetworkEvent(2, {timestamp: now + 1}),
+    ], now + 3);
+    expect(network.state.networkEvents.map(e => e.sequence)).toEqual([2]);
+    expect(local.rawData.has("pss_clear_cutoffs")).toBe(false);
+  });
+});
+
 describe("optional browser metadata", () => {
   afterEach(() => { vi.useRealTimers(); });
   const evidence = { category: "email", action: "observed", timing: "before" } as const;
