@@ -87,6 +87,7 @@ export type RecordLimitationResult =
     };
 
 export interface MonitoringRepository {
+  getConsent?(now: number): Promise<Pick<PersistedMonitoringState, "globalEnabled" | "pausedOrigins">>;
   getState(now?: number): Promise<PersistedMonitoringState>;
   appendEvents(
     events: readonly FieldEvent[],
@@ -298,12 +299,14 @@ export class ChromeStorageMonitoringStore implements MonitoringRepository {
     });
   }
   private writeQueue: Promise<unknown> = Promise.resolve();
+  private pendingConsent: Promise<Pick<PersistedMonitoringState, "globalEnabled" | "pausedOrigins">> | undefined;
 
   public constructor(storage: StorageAreaAdapter) {
     this.storage = storage;
   }
 
   private enqueue<T>(operation: () => Promise<T>): Promise<T> {
+    this.pendingConsent = undefined;
     const next = this.writeQueue.then(operation, operation);
     this.writeQueue = next.then(
       () => undefined,
@@ -391,11 +394,10 @@ export class ChromeStorageMonitoringStore implements MonitoringRepository {
         ? retainedEvents.slice(retainedEvents.length - baseState.maxEvents)
         : retainedEvents;
 
-    const validSizedNetwork = baseState.networkEvents.filter(isNetworkEvent);
-    const droppedCorruptOrOversizedNetwork =
-      baseState.networkEvents.length - validSizedNetwork.length;
+    // Both the full validator and partial recovery already check structure and
+    // byte size for every network event. Legacy migrations start with no events.
     const retainedNetworkEvents = pruneExpiredEvents(
-      validSizedNetwork,
+      baseState.networkEvents,
       baseState.retentionMs,
       now,
     );
@@ -409,7 +411,6 @@ export class ChromeStorageMonitoringStore implements MonitoringRepository {
         : retainedNetworkEvents;
     const nextDroppedNetworkCount =
       baseState.droppedNetworkEventCount +
-      droppedCorruptOrOversizedNetwork +
       networkFifoEvicted;
 
     const retainedLimitations = pruneExpiredLimitations(
@@ -485,6 +486,20 @@ export class ChromeStorageMonitoringStore implements MonitoringRepository {
     });
   }
 
+  // Share only a concurrent lookup. Any intervening store operation separates
+  // readers, and recording still checks consent inside the serialized write.
+  public getConsent(now: number) {
+    if (this.pendingConsent) return this.pendingConsent;
+    const read = this.getState(now).then(({ globalEnabled, pausedOrigins }) =>
+      ({ globalEnabled, pausedOrigins }));
+    this.pendingConsent = read;
+    const release = () => {
+      if (this.pendingConsent === read) this.pendingConsent = undefined;
+    };
+    void read.then(release, release);
+    return read;
+  }
+
   public appendEvents(
     incomingEvents: readonly FieldEvent[],
     now: number = Date.now(),
@@ -507,7 +522,7 @@ export class ChromeStorageMonitoringStore implements MonitoringRepository {
         }
       }
 
-      const { state } = await this.readNormalizedState(now);
+      const { state, changed } = await this.readNormalizedState(now);
       if (enforceConsent && (!state.globalEnabled ||
           incomingEvents.some((event) => state.pausedOrigins.includes(event.pageOrigin))))
         throw new Error("Monitoring paused before field recording.");
@@ -530,6 +545,7 @@ export class ChromeStorageMonitoringStore implements MonitoringRepository {
         newEvents.push(event);
       }
 
+      if (!changed && !newEvents.length) return { state, recordedCount: 0, deduplicatedCount };
       const combined = [...state.events, ...newEvents];
       const fifoBounded =
         combined.length > state.maxEvents
@@ -596,7 +612,7 @@ export class ChromeStorageMonitoringStore implements MonitoringRepository {
         sizeCheckedIncoming.push(candidate);
       }
 
-      const { state } = await this.readNormalizedState(now);
+      const { state, changed } = await this.readNormalizedState(now);
       if (enforceConsent && (!state.globalEnabled ||
           incomingEvents.some((event) => state.pausedOrigins.includes(event.pageOrigin))))
         throw new Error("Monitoring paused before attempt recording.");
@@ -621,6 +637,8 @@ export class ChromeStorageMonitoringStore implements MonitoringRepository {
         newEvents.push(event);
       }
 
+      if (!changed && !newEvents.length && !droppedOversizedCount)
+        return { state, recordedCount: 0, deduplicatedCount, droppedOversizedCount };
       const combined = [...state.networkEvents, ...newEvents];
       const fifoEvictedCount = Math.max(
         0,
@@ -829,11 +847,10 @@ export class ChromeStorageMonitoringStore implements MonitoringRepository {
     }
 
     return this.enqueue(async () => {
-      const { state } = await this.readNormalizedState(now);
-      const nextState = boundStateForM1Mutation({
-        ...state,
-        authorizedOrigins: normalized,
-      });
+      const { state, changed } = await this.readNormalizedState(now);
+      if (!changed && normalized.length === state.authorizedOrigins.length &&
+          normalized.every((origin, index) => origin === state.authorizedOrigins[index])) return state;
+      const nextState = boundStateForM1Mutation({ ...state, authorizedOrigins: normalized });
       await this.writeState(nextState);
       return nextState;
     });

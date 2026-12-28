@@ -1,5 +1,13 @@
 # Architecture
 
+## Storage and refresh behavior in 1.1.0
+
+The worker groups validated network reports from one page origin for up to 8 ms of scheduled time or 20 reports. An origin change flushes the current group. The worker checks each sender, document and policy before grouping. It assigns timestamps at receipt and checks consent and deletion cutoffs inside the serialized storage operation. Each caller checks its own event ID in the retained result before acknowledging the report or submitting it for browser correlation.
+
+Overlapping consent and session reads can share unfinished work. Another queued operation invalidates the shared lookup. Successful and failed reads release the reference on settlement. No completed authorization result is cached. Duplicate batches and unchanged origin lists skip writes when the snapshot needs no repairs, eviction or expiry cleanup.
+
+The popup and dashboard coalesce storage notifications over fixed 100 ms intervals. Continuous traffic can still refresh the display. Closing the view removes the listener and cancels the refresh and polling timers.
+
 ## Worker startup and permission changes in 1.0.2
 
 The worker registers wake-up listeners synchronously. History requests, installation and grant reconciliation, badge setup, preference refreshes and browser correlation wait for Chrome to confirm trusted-only local storage access. On failure the worker disables observation and uses session readiness records to request that existing monitors stop. Basic extension status and tab cleanup remain available.

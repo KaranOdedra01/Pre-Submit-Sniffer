@@ -13,6 +13,7 @@ import { useHistory } from "../extension/src/history";
 
 afterEach(() => {
   cleanup();
+  vi.useRealTimers();
   vi.unstubAllGlobals();
 });
 
@@ -111,6 +112,7 @@ it("does not replay an old rule after a newer change or reread it on unrelated a
 });
 
 it("coalesces 100 simultaneous history changes and ignores unrelated settings", async () => {
+  vi.useFakeTimers();
   const { sendMessage, emit, callbacks } = fixture();
   const latest = { ...createDefaultMonitoringState(), droppedEventCount: 2 };
   sendMessage
@@ -119,7 +121,7 @@ it("coalesces 100 simultaneous history changes and ignores unrelated settings", 
   const { result, unmount } = renderHook(useHistory);
   await act(async () => {
     for (let i = 0; i < 100; i++) emit(MONITORING_STORAGE_KEY, i);
-    await Promise.resolve();
+    await vi.advanceTimersByTimeAsync(100);
   });
   expect(sendMessage).toHaveBeenCalledTimes(2);
   expect(result.current.history).toEqual(latest);
@@ -127,4 +129,23 @@ it("coalesces 100 simultaneous history changes and ignores unrelated settings", 
   expect(sendMessage).toHaveBeenCalledTimes(2);
   unmount();
   expect(callbacks.size).toBe(0);
+});
+
+it("refreshes during continuous traffic and releases pending timers on unmount", async () => {
+  vi.useFakeTimers();
+  const { sendMessage, emit, callbacks } = fixture();
+  const { unmount } = renderHook(useHistory);
+  await act(async () => {
+    for (let i = 0; i < 100; i++) {
+      emit(MONITORING_STORAGE_KEY, i);
+      await vi.advanceTimersByTimeAsync(10);
+    }
+  });
+  expect(sendMessage).toHaveBeenCalledTimes(11);
+  emit(MONITORING_STORAGE_KEY, 101);
+  unmount();
+  await vi.advanceTimersByTimeAsync(60000);
+  expect(sendMessage).toHaveBeenCalledTimes(11);
+  expect(callbacks.size).toBe(0);
+  expect(vi.getTimerCount()).toBe(0);
 });

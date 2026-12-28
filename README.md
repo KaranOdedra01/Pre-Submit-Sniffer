@@ -1,4 +1,4 @@
-# Pre-Submit Sniffer 1.0.2
+# Pre-Submit Sniffer 1.1.0
 
 **[Visit the live website](https://karanodedra01.github.io/Pre-Submit-Sniffer/)** · [Screenshots](https://karanodedra01.github.io/Pre-Submit-Sniffer/#screenshots) · [Installation guide](https://karanodedra01.github.io/Pre-Submit-Sniffer/#install)
 
@@ -6,7 +6,7 @@ A local-first Chrome Manifest V3 extension that helps you see when websites read
 
 **[Download v1.0.0 for desktop Chrome (ZIP)](https://github.com/KaranOdedra01/Pre-Submit-Sniffer/releases/download/v1.0.0/Pre-Submit-Sniffer-1.0.0.zip)** · [SHA-256 checksum](https://github.com/KaranOdedra01/Pre-Submit-Sniffer/releases/download/v1.0.0/Pre-Submit-Sniffer-1.0.0.zip.sha256) · [Release notes](https://github.com/KaranOdedra01/Pre-Submit-Sniffer/releases/tag/v1.0.0)
 
-The source tree is at **1.0.2**. The published download above is **1.0.0**. Build from source for the 1.0.1 history and request fixes plus stricter storage isolation, permission checks and evidence validation. Version 1.0.2 also updates the development tools that parse HTML and package ZIP files.
+The source tree is at **1.1.0**. The published download above is **1.0.0**. Build from source for the history and security fixes plus fewer storage writes on busy pages. The popup and dashboard group rapid history updates. See the [performance tests](docs/test-results.md) for the workload and limits.
 
 ### Quick install
 

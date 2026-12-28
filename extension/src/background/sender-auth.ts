@@ -119,7 +119,7 @@ export async function authorizeContentSender(
     };
   }
 
-  const state = await deps.monitoringStore.getState(now);
+  const state = await (deps.monitoringStore.getConsent?.(now) ?? deps.monitoringStore.getState(now));
   if (!state.globalEnabled) {
     return {
       ok: false,

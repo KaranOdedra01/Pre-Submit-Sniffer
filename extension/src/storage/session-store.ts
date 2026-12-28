@@ -137,6 +137,7 @@ export class ChromeSessionMonitoringStore
 {
   private readonly storage: StorageAreaAdapter;
   private writeQueue: Promise<unknown> = Promise.resolve();
+  private pendingRead: Promise<SessionMonitoringState> | undefined;
   private readonly tabCleanupEpoch = new Map<number, number>();
   private tabEpochBaseline = 0;
   private readonly originCleanupEpoch = new Map<string, number>();
@@ -214,6 +215,7 @@ export class ChromeSessionMonitoringStore
   }
 
   private enqueue<T>(operation: () => Promise<T>): Promise<T> {
+    this.pendingRead = undefined;
     const next = this.writeQueue.then(operation, operation);
     this.writeQueue = next.then(
       () => undefined,
@@ -283,13 +285,20 @@ export class ChromeSessionMonitoringStore
   }
 
   public getState(): Promise<SessionMonitoringState> {
-    return this.enqueue(async () => {
+    if (this.pendingRead) return this.pendingRead;
+    const read = this.enqueue(async () => {
       const { state, changed } = await this.readNormalizedState();
       if (changed) {
         await this.writeState(state);
       }
       return state;
     });
+    this.pendingRead = read;
+    const release = () => {
+      if (this.pendingRead === read) this.pendingRead = undefined;
+    };
+    void read.then(release, release);
+    return read;
   }
 
   public hasActiveTab(tabId: number, pageOrigin: string): Promise<boolean> {
@@ -301,15 +310,9 @@ export class ChromeSessionMonitoringStore
       return Promise.resolve(false);
     }
 
-    return this.enqueue(async () => {
-      const { state, changed } = await this.readNormalizedState();
-      if (changed) {
-        await this.writeState(state);
-      }
-      return state.activeTabs.some(
-        (entry) => entry.tabId === tabId && entry.pageOrigin === pageOrigin,
-      );
-    });
+    return this.getState().then(state => state.activeTabs.some(
+      (entry) => entry.tabId === tabId && entry.pageOrigin === pageOrigin,
+    ));
   }
 
   public addActiveTab(
@@ -557,19 +560,13 @@ export class ChromeSessionMonitoringStore
       return Promise.resolve(false);
     }
 
-    return this.enqueue(async () => {
-      const { state, changed } = await this.readNormalizedState();
-      if (changed) {
-        await this.writeState(state);
-      }
-      return state.readyNetworkFrames.some(
-        (entry) =>
-          entry.tabId === tabId &&
-          entry.frameId === frameId &&
-          (documentId === undefined || entry.documentId === documentId) &&
-          entry.pageOrigin === pageOrigin,
-      );
-    });
+    return this.getState().then(state => state.readyNetworkFrames.some(
+      (entry) =>
+        entry.tabId === tabId &&
+        entry.frameId === frameId &&
+        (documentId === undefined || entry.documentId === documentId) &&
+        entry.pageOrigin === pageOrigin,
+    ));
   }
 
   public addReadyNetworkFrameIfAuthorized(

@@ -1,3 +1,11 @@
+# 1.1.0 storage and sustained traffic
+
+`npm run release:check` passed lint, type checking, 283 Vitest cases across 20 files, production build, 16 release and site tests, and all four packaged Chromium suites. The ZIP contained 37 files. In the final run the first matching fetch reached the worker in 9 ms and the browser test observed the first alert within 134 ms including polling. These single measurements do not establish a typical latency.
+
+On Windows with Chromium 161.0.8219.4, two disposable profiles ran six waves of 16 simultaneous ordinary POSTs against a loopback server. Each wave waited for all 16 reports before the next wave. Both builds delivered and recorded all 96 requests. The extension UI counted 96 local storage changes that increased the network history length on 1.0.2 and six on 1.1.0. That is a 93.75% reduction for this workload. This measures history updates. It does not measure physical disk writes, CPU or memory usage.
+
+The simulated eight-hour test used an in-memory store and 96 bursts of 20 reports at five-minute intervals. All 1,920 reports were acknowledged, 96 history writes occurred and the store retained the latest 500 records after counting 1,420 evictions. Tests also exercised clearing, pausing, failed writes and recovery, tab removal and permission revocation. A hook test delivered 100 notifications over one simulated second and counted ten refreshes after the initial load. This is a simulated workload, not an eight-hour browser soak.
+
 # 1.0.2 security and dependency checks
 
 Windows, Node 22.18.0, Chromium 161.0.8219.4. `npm run release:check` passed lint, type checking, the build, 16 package and site cases and four packaged browser suites on the 37-file ZIP. The first matching fetch reached the worker in 4 ms and the first alert appeared within 50 ms. The final unit rerun passed 278 cases in 20 files, including a host access change while a browser annotation was waiting on permission confirmation.

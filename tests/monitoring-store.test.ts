@@ -87,6 +87,42 @@ function makeNetworkEvent(
   };
 }
 
+describe("storage work under load", () => {
+  it("skips duplicate and unchanged writes without skipping retention", async () => {
+    const local = createMemoryStorage();
+    const store = new ChromeStorageMonitoringStore(local);
+    const now = 1_700_000_000_005;
+    const field = makeFieldEvent(1);
+    const network = makeNetworkEvent(2);
+    await store.appendEvents([field], now);
+    await store.appendNetworkEvents([network], now);
+    const writes = vi.spyOn(local, "set");
+    expect((await store.appendEvents([field], now)).deduplicatedCount).toBe(1);
+    expect((await store.appendNetworkEvents([network], now)).deduplicatedCount).toBe(1);
+    await store.syncAuthorizedOrigins([], now);
+    expect(writes).not.toHaveBeenCalled();
+    const expired = await store.syncAuthorizedOrigins([], now + MONITORING_DEFAULT_RETENTION_MS);
+    expect(expired.events).toHaveLength(0);
+    expect(expired.networkEvents).toHaveLength(0);
+    expect(writes).toHaveBeenCalledTimes(1);
+  });
+
+  it("drops failed consent lookups and separates readers across a pause", async () => {
+    const local = createMemoryStorage();
+    const store = new ChromeStorageMonitoringStore(local);
+    vi.spyOn(local, "get").mockRejectedValueOnce(new Error("read failed"));
+    const failed = store.getConsent(1);
+    expect(store.getConsent(1)).toBe(failed);
+    await expect(failed).rejects.toThrow("read failed");
+    const first = store.getConsent(2);
+    const pause = store.setGlobalEnabled(false, 3);
+    const next = store.getConsent(4);
+    expect((await first).globalEnabled).toBe(true);
+    await pause;
+    expect((await next).globalEnabled).toBe(false);
+  });
+});
+
 describe("queued activity across deletion", () => {
   it.each(["all", "origin"])("rejects delayed batches after %s clear and worker restart", async scope => {
     const local = createMemoryStorage();

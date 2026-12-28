@@ -12,6 +12,8 @@ For privacy questions use [project support](https://github.com/KaranOdedra01/Pre
 
 ## Processing and local storage details
 
+During bursts, the worker briefly groups sanitized request reports from the same page origin before saving. This does not change what is stored, how long history is retained or which sites are monitored. History clearing still applies to older reports that are waiting to be saved.
+
 If Chrome cannot confirm the local storage restriction, the worker declines new monitoring requests, stops browser observation and asks previously active documents to stop. This does not delete existing history. The worker checks storage access again when it starts again.
 
 To prevent queued edits from restoring cleared history, the extension keeps a deletion time in browser session storage. Clearing one site associates that time with its origin. Clearing all history replaces those site entries with one global time. These markers disappear when the browser session ends and are excluded from reports. A warning temporarily retains edit references while you decide. No extra copy of a form value is saved.

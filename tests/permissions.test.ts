@@ -181,6 +181,81 @@ it("restricts observation diagnostics and repairs a lost listener without duplic
   }
 });
 
+it("bounds storage work across eight simulated hours of network bursts", async () => {
+  const origin = "https://example.com";
+  const env = makeTestEnv({ grantedOrigins: [origin + "/*"] });
+  const sender = { id: "ext-id-1", tab: makeTab(), frameId: 0, documentId: "document", origin };
+  await handleMonitoringMessage({ type: "FIELD_MONITOR_READY" }, sender, env.deps);
+  vi.useFakeTimers();
+  vi.stubGlobal("chrome", { storage: { local: { get: () => Promise.resolve({}) } } });
+  const writes = vi.spyOn(env.localStorage, "set");
+  const reads = vi.spyOn(env.localStorage, "get");
+  const sessionReads = vi.spyOn(env.sessionStorage, "get");
+  let sequence = 0;
+  const report = () => networkMessage({ type: "PSS_RECORD", attempt: {
+    eventId: "page_attempt", timestamp: Date.now(), sequence: ++sequence,
+    requestApi: "fetch", method: "POST", destinationOrigin: origin,
+    payloadType: "text", bodyByteLength: 10, inspectionStatus: "inspected_metadata",
+    evidence: { category: "none", timing: "unknown", action: "observed" },
+  } }, sender, env.deps);
+  try {
+    for (let wave = 0; wave < 96; wave++) {
+      const reports = Array.from({length: 20}, report);
+      await vi.advanceTimersByTimeAsync(300000);
+      expect((await Promise.all(reports)).every(ok => ok === true)).toBe(true);
+    }
+    expect(writes).toHaveBeenCalledTimes(96);
+    // The memory adapter reads history and consent separately, twice per wave.
+    expect(reads).toHaveBeenCalledTimes(96 * 4);
+    expect(sessionReads).toHaveBeenCalledTimes(96 * 2);
+    const state = await env.monitoringStore.getState();
+    expect(state.networkEvents).toHaveLength(500);
+    expect(state.droppedNetworkEventCount).toBe(1420);
+    expect(state.networkEvents.map(e => e.sequence)).toEqual(
+      Array.from({length: 500}, (_, i) => 1421 + i));
+    const delayed = report();
+    await vi.advanceTimersByTimeAsync(1);
+    await env.monitoringStore.clearAllHistory();
+    await vi.advanceTimersByTimeAsync(10);
+    expect(await delayed).toBe(false);
+    expect((await env.monitoringStore.getState()).networkEvents).toEqual([]);
+    const paused = report().catch(() => false);
+    await vi.advanceTimersByTimeAsync(1);
+    await env.monitoringStore.setOriginPaused(origin, true);
+    await vi.advanceTimersByTimeAsync(10);
+    expect(await paused).toBe(false);
+    expect((await env.monitoringStore.getState()).networkEvents).toEqual([]);
+    await env.monitoringStore.setOriginPaused(origin, false);
+    writes.mockRejectedValueOnce(new Error("write failed"));
+    const failure = Promise.allSettled([report(), report()]);
+    await vi.advanceTimersByTimeAsync(10);
+    expect((await failure).map(r => r.status)).toEqual(["rejected", "rejected"]);
+    const recovered = report();
+    await vi.advanceTimersByTimeAsync(10);
+    expect(await recovered).toBe(true);
+    expect((await env.monitoringStore.getState()).networkEvents).toHaveLength(1);
+    env.permissions.granted.clear();
+    expect(await report()).toBe(false);
+  } finally {
+    vi.useRealTimers();
+    vi.unstubAllGlobals();
+  }
+}, 20000);
+
+it("does not reuse pending tab authorization across removal", async () => {
+  const {sessionStore, sessionStorage} = makeTestEnv();
+  const site = "https://example.com";
+  await sessionStore.addActiveTab(10, site);
+  const reads = vi.spyOn(sessionStorage, "get");
+  const before = Array.from({length: 50}, () => sessionStore.hasActiveTab(10, site));
+  const removal = sessionStore.removeTab(10);
+  const after = sessionStore.hasActiveTab(10, site);
+  expect((await Promise.all(before)).every(Boolean)).toBe(true);
+  await removal;
+  expect(await after).toBe(false);
+  expect(reads).toHaveBeenCalledTimes(3);
+});
+
 it("invalidates a pending browser annotation when host access changes during the permission check", async () => {
   const origin = "https://example.com";
   const env = makeTestEnv({ grantedOrigins: [origin + "/*"] });
@@ -207,7 +282,9 @@ it("invalidates a pending browser annotation when host access changes during the
       inspectionStatus: "inspected_metadata", evidence: { category: "email", categories: ["email"],
         editIds: ["evt_000001"], timing: "before", action: "observed" },
     };
-    expect(await networkMessage({ type: "PSS_RECORD", attempt }, sender, env.deps)).toBe(true);
+    const recording = networkMessage({ type: "PSS_RECORD", attempt }, sender, env.deps);
+    await vi.advanceTimersByTimeAsync(10);
+    expect(await recording).toBe(true);
     observe({ tabId: 10, frameId: 0, documentId: "document", documentLifecycle: "active",
       initiator: origin, url: origin + "/send", type: "xmlhttprequest", method: "POST" });
     await vi.advanceTimersByTimeAsync(800);

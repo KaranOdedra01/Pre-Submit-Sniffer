@@ -1,7 +1,8 @@
 import { isMode, isRule, plausibleReport, policyKey, ruleKey } from "../shared/policy.js";
 import { sitePreferences } from "../shared/storage-reads.js";
 import { isContentNetworkAttempt } from "../shared/validation.js";
-import { ChromeStorageMonitoringStore } from "../storage/monitoring-store.js";
+import { ChromeStorageMonitoringStore, type AppendNetworkEventsResult, type MonitoringRepository } from "../storage/monitoring-store.js";
+import type { NetworkEvent } from "../shared/types.js";
 import { reduceRequest, RequestCorrelation } from "./observation.js";
 import {
   authorizeContentSender,
@@ -14,6 +15,41 @@ let receivedMetadata = false;
 type ObservationAccess = () => Promise<MonitoringServiceDeps | undefined>;
 let resolveRuntimeDeps: ObservationAccess | undefined;
 let observationEpoch = 0;
+
+// One open batch per worker store. Keep separate origins independent and
+// preserve enqueue order on a change of site. Each message channel stays open
+// until storage confirms its own event survived validation and eviction.
+interface ReportBatch {
+  origin: string;
+  events: NetworkEvent[];
+  flush: () => void;
+  result: Promise<AppendNetworkEventsResult>;
+}
+const batches = new WeakMap<MonitoringRepository, ReportBatch>();
+
+function saveReport(store: MonitoringRepository, event: NetworkEvent) {
+  let batch = batches.get(store);
+  if (!batch || batch.origin !== event.pageOrigin) {
+    batch?.flush();
+    const events: NetworkEvent[] = [];
+    const append = store.appendNetworkEvents?.bind(store);
+    if (!append) throw new Error("Network storage unavailable");
+    let flush!: () => void;
+    const result = new Promise<void>(resolve => {
+      const timer = setTimeout(() => { flush(); }, 8);
+      flush = () => {
+        clearTimeout(timer);
+        batches.delete(store);
+        resolve();
+      };
+    }).then(() => append(events, Date.now(), true));
+    batch = { origin: event.pageOrigin, events, flush, result };
+    batches.set(store, batch);
+  }
+  batch.events.push(event);
+  if (batch.events.length >= 20) batch.flush();
+  return batch.result;
+}
 
 export function clearObservation(): void {
   observationEpoch++;
@@ -208,27 +244,16 @@ export async function networkMessage(
     return false;
   }
   const eventId = crypto.randomUUID();
-  const result = await store.appendNetworkEvents(
-    [
-      {
-        ...a,
-        eventId,
-        timestamp: received,
-        schemaVersion: 1,
-        tabId: auth.tabId,
-        frameId: sender.frameId,
-        pageOrigin: auth.pageOrigin,
-        isThirdParty: a.destinationOrigin === auth.pageOrigin ? false : "unknown",
-        trustProvenance: "main_world_untrusted_page_telemetry",
-      },
-    ],
-    Date.now(),
-    true,
-  );
+  const result = await saveReport(store, {
+    ...a, eventId, timestamp: received, schemaVersion: 1,
+    tabId: auth.tabId, frameId: sender.frameId, pageOrigin: auth.pageOrigin,
+    isThirdParty: a.destinationOrigin === auth.pageOrigin ? false : "unknown",
+    trustProvenance: "main_world_untrusted_page_telemetry",
+  });
   const saved = result.state.networkEvents.find(
     (event) => event.eventId === eventId,
   );
-  if (result.recordedCount !== 1 || !saved) return false;
+  if (!result.recordedCount || !saved) return false;
   if (pending && pending === observation && epoch === observationEpoch) {
     pending.page(saved, sender.documentId, received);
   }

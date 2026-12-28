@@ -12,6 +12,7 @@ export function useHistory() {
     let current = true;
     let busy = false;
     let queued = false;
+    let refresh: ReturnType<typeof setTimeout> | undefined;
     const read = () => {
       if (!current) return;
       if (busy) {
@@ -42,13 +43,20 @@ export function useHistory() {
         });
     };
     function changed(items: Record<string, chrome.storage.StorageChange>) {
-      if (Object.hasOwn(items, MONITORING_STORAGE_KEY)) read();
+      // Use a fixed window, not a trailing debounce. A busy page must still
+      // update the dashboard even when storage changes never stop.
+      if (!Object.hasOwn(items, MONITORING_STORAGE_KEY) || refresh !== undefined) return;
+      refresh = setTimeout(() => {
+        refresh = undefined;
+        read();
+      }, 100);
     }
     read();
     const timer = setInterval(read, 30000);
     chrome.storage.local.onChanged.addListener(changed);
     return () => {
       current = false;
+      clearTimeout(refresh);
       clearInterval(timer);
       chrome.storage.local.onChanged.removeListener(changed);
     };
