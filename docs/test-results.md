@@ -1,3 +1,11 @@
+# 1.0.2 security and dependency checks
+
+Windows, Node 22.18.0, Chromium 161.0.8219.4. `npm run release:check` passed lint, type checking, the build, 16 package and site cases and four packaged browser suites on the 37-file ZIP. The first matching fetch reached the worker in 4 ms and the first alert appeared within 50 ms. The final unit rerun passed 278 cases in 20 files, including a host access change while a browser annotation was waiting on permission confirmation.
+
+Tests cover missing, throwing and rejected storage restrictions, contradictory page evidence, invalid host patterns and previously excluded frames after worker restart and webRequest removal. The observation fixture preauthorizes two test hosts. A separate headless experiment requesting an additional host stalled at the permission step. Native host approval remains unverified.
+
+Both `npm audit` and `npm audit --omit=dev` reported zero vulnerabilities with fflate 0.8.4, jsdom 29.1.1 and parse5 8.1.1. The lockfile passed an npm CI dry run.
+
 # 1.0.1 evidence and deletion regressions
 
 `npm run release:check` passed lint, type checking, 273 Vitest cases in 20 files, the production build, 15 packaging and website tests and all four packaged Chromium suites. The verified ZIP contained 37 files. The first matching fetch reached the worker in 6 ms and the first alert appeared within 59 ms in this run.

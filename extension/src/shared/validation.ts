@@ -457,6 +457,20 @@ export interface M1PersistedMonitoringState {
 function validEvidence(attempt: Record<string, unknown>): boolean {
   const value = attempt.evidence;
   if (isRecord(value)) {
+    // Apply the same invariants to live reports and saved records. Older
+    // metadata-only events without an evidence object remain readable.
+    if ((attempt.requestApi === "websocket") !== (attempt.method === "SEND") ||
+        (attempt.requestApi === "sendBeacon" && attempt.method !== "POST") ||
+        (attempt.payloadType === "none" && attempt.bodyByteLength !== 0) ||
+        (attempt.requestApi === "xhr" && (attempt.method === "GET" || attempt.method === "HEAD") &&
+          attempt.payloadType !== "none")) return false;
+    if (attempt.inspectionStatus === "inspected_metadata" &&
+        (typeof attempt.payloadType !== "string" ||
+         !["none", "text", "json_like", "url_search_params", "form_data"].includes(attempt.payloadType)))
+      return false;
+    if (value.action !== "unverified" && Array.isArray(attempt.coverageFlags) &&
+        attempt.coverageFlags.some(flag => flag === "wrapper_tampered" || flag === "destination_unverified"))
+      return false;
     const categories: unknown = value.categories;
     if (categories !== undefined) {
       if (!Array.isArray(categories) || categories.length < 1 || categories.length > 3 ||
@@ -468,6 +482,8 @@ function validEvidence(attempt: Record<string, unknown>): boolean {
       if (!Array.isArray(categories) || !Array.isArray(value.editIds) ||
           value.editIds.length !== categories.length ||
           !value.editIds.every((id: unknown) => id === null || isSafeEventId(id))) return false;
+      const known = value.editIds.filter(id => id !== null);
+      if (new Set(known).size !== known.length) return false;
     }
     // Uninspected bodies cannot supply a match or an observed inspection result.
     if (attempt.inspectionStatus !== "inspected_metadata" &&
@@ -556,6 +572,7 @@ export function isNetworkEventStructure(value: unknown): value is NetworkEvent {
   if (value.browserObservation !== undefined && (
     value.browserObservation !== "onBeforeRequest" ||
     !isRecord(value.evidence) || value.evidence.category === "none" ||
+    typeof value.frameId !== "number" || value.frameId < 0 ||
     !["observed", "allowed"].includes(String(value.evidence.action)) ||
     value.requestApi === "websocket" || value.method === "OTHER" ||
     value.method === "SEND" || value.method === "OPTIONS" ||

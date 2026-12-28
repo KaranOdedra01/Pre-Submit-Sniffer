@@ -1,6 +1,7 @@
 import { afterEach, expect, it, vi } from "vitest";
 import { connectNetwork } from "../extension/src/content/network";
 import { plausibleReport } from "../extension/src/shared/policy";
+import { isContentNetworkAttempt } from "../extension/src/shared/validation";
 import type { ContentNetworkAttempt } from "../extension/src/shared/types";
 
 const sample: ContentNetworkAttempt = {
@@ -15,6 +16,23 @@ const sample: ContentNetworkAttempt = {
   timestamp: 1,
   evidence: { category: "email", timing: "before", action: "allowed" },
 };
+
+it("rejects inconsistent page evidence before recording", () => {
+  const observed = { ...sample, evidence: { category: "email", timing: "before", action: "observed" } } as const;
+  expect(plausibleReport(observed, "strict")).toBe(false);
+  expect(plausibleReport(observed, "warn")).toBe(false);
+  expect(plausibleReport(observed, "monitor")).toBe(true);
+  expect(plausibleReport({ ...observed, requestApi: "websocket", method: "SEND" }, "strict")).toBe(true);
+  for (const change of [
+    { method: "SEND" }, { requestApi: "sendBeacon", method: "GET" },
+    { requestApi: "xhr", method: "HEAD" }, { payloadType: "none" },
+    { payloadType: "blob" }, { coverageFlags: ["wrapper_tampered"] },
+    { coverageFlags: ["destination_unverified"] },
+    { evidence: { ...observed.evidence, categories: ["email", "phone"], editIds: ["evt_000001", "evt_000001"] } },
+  ]) expect(isContentNetworkAttempt({ ...observed, ...change })).toBe(false);
+  expect(isContentNetworkAttempt({ ...observed, requestApi: "xhr", method: "GET",
+    payloadType: "none", bodyByteLength: 0 })).toBe(true);
+});
 
 it("checks decisions against the current mode, rule and inspected payload", () => {
   expect(plausibleReport(sample, "monitor", "allow")).toBe(false);

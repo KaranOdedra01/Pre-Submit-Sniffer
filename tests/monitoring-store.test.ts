@@ -189,7 +189,9 @@ describe("optional browser metadata", () => {
     const event = makeNetworkEvent(1, { evidence, browserObservation: "onBeforeRequest" });
     expect(isNetworkEvent(event)).toBe(true);
     for (const override of [{ requestApi: "websocket" }, { evidence: { ...evidence, action: "cancelled" } },
-      { evidence: undefined }, { coverageFlags: ["wrapper_tampered"] }, { browserObservation: "delivered" }])
+      { evidence: undefined }, { frameId: -1 }, { payloadType: "readable_stream" },
+      { coverageFlags: ["destination_unverified"] }, { coverageFlags: ["wrapper_tampered"] },
+      { browserObservation: "delivered" }])
       expect(isNetworkEvent({ ...event, ...override })).toBe(false);
   });
   it("only enriches retained and authorized records without replacing page provenance", async () => {

@@ -1,4 +1,5 @@
 import { describe, expect, it, vi } from "vitest";
+import { clearObservation, startObservation } from "../extension/src/background/network-handler";
 import {
   PermissionsManager,
   checkPersistentOriginSupport,
@@ -180,6 +181,50 @@ it("restricts observation diagnostics and repairs a lost listener without duplic
   }
 });
 
+it("invalidates a pending browser annotation when host access changes during the permission check", async () => {
+  const origin = "https://example.com";
+  const env = makeTestEnv({ grantedOrigins: [origin + "/*"] });
+  const sender = { id: "ext-id-1", tab: makeTab(), frameId: 0, documentId: "document", origin };
+  await handleMonitoringMessage({ type: "FIELD_MONITOR_READY" }, sender, env.deps);
+  let observe!: (details: unknown) => void;
+  let finish!: (granted: boolean) => void;
+  const pending = new Promise<boolean>(resolve => { finish = resolve; });
+  const contains = vi.fn(() => pending);
+  vi.useFakeTimers();
+  vi.stubGlobal("chrome", {
+    storage: { local: { get: () => Promise.resolve({}) } },
+    permissions: { contains },
+    webRequest: { onBeforeRequest: {
+      addListener: (fn: typeof observe) => { observe = fn; },
+      hasListener: () => Boolean(observe), removeListener: vi.fn(),
+    } },
+  });
+  try {
+    expect(startObservation(() => Promise.resolve(env.deps))).toBe(true);
+    const attempt = {
+      eventId: "page_attempt", timestamp: Date.now(), sequence: 1, requestApi: "fetch",
+      method: "POST", destinationOrigin: origin, payloadType: "text", bodyByteLength: 10,
+      inspectionStatus: "inspected_metadata", evidence: { category: "email", categories: ["email"],
+        editIds: ["evt_000001"], timing: "before", action: "observed" },
+    };
+    expect(await networkMessage({ type: "PSS_RECORD", attempt }, sender, env.deps)).toBe(true);
+    observe({ tabId: 10, frameId: 0, documentId: "document", documentLifecycle: "active",
+      initiator: origin, url: origin + "/send", type: "xmlhttprequest", method: "POST" });
+    await vi.advanceTimersByTimeAsync(800);
+    expect(contains).toHaveBeenCalledWith({ permissions: ["webRequest"] });
+    clearObservation();
+    finish(true);
+    await vi.advanceTimersByTimeAsync(0);
+    const state = await env.monitoringStore.getState();
+    expect(state.networkEvents).toHaveLength(1);
+    expect(state.networkEvents[0]?.browserObservation).toBeUndefined();
+  } finally {
+    vi.useRealTimers();
+    resetServiceWorkerListenersForTesting();
+    vi.unstubAllGlobals();
+  }
+});
+
 it("acknowledges only retained attempts and rejects contradictory policy reports", async () => {
   const origin = "https://example.com";
   const env = makeTestEnv({ grantedOrigins: [origin + "/*"] });
@@ -194,14 +239,19 @@ it("acknowledges only retained attempts and rejects contradictory policy reports
       eventId: "page_attempt", timestamp: Date.now(), sequence: 1,
       requestApi: "fetch", method: "POST", destinationOrigin: origin,
       payloadType: "text", bodyByteLength: 10, inspectionStatus: "inspected_metadata",
-      evidence: { category: "email", timing: "before", action: "observed" },
+      evidence: { category: "email", timing: "before", action: "observed",
+        categories: ["email"], editIds: ["evt_000001"] },
     };
+    expect(await networkMessage({type: "PSS_RECORD", attempt: {
+      ...attempt, evidence: {category: "email", timing: "before", action: "observed"},
+    }}, sender, env.deps)).toBe(false);
     const record = (action: string) => networkMessage({
       type: "PSS_RECORD", attempt: { ...attempt, evidence: { ...attempt.evidence, action } },
     }, sender, env.deps);
     expect(await record("cancelled")).toBe(false);
     expect(await record("observed")).toBe(true);
     get.mockResolvedValue({ ["protection:" + origin]: "strict" });
+    expect(await record("observed")).toBe(false);
     expect(await record("allowed")).toBe(false);
     expect(await record("cancelled")).toBe(true);
     const state = await env.monitoringStore.getState();
@@ -359,7 +409,8 @@ describe("Document-scoped monitoring", () => {
         eventId: "page_attempt", timestamp: Date.now(), sequence: 1,
         requestApi: "fetch", method: "POST", destinationOrigin: parent,
         payloadType: "text", bodyByteLength: 10, inspectionStatus: "inspected_metadata",
-        evidence: {category: "email", timing: "before", action: "observed"},
+        evidence: {category: "email", timing: "before", action: "observed",
+          categories: ["email"], editIds: [null]},
       }};
       expect(await networkMessage(report, frame, deps)).toBe(true);
       const saved = await monitoringStore.getState();
@@ -390,6 +441,11 @@ describe("WS2 PermissionsManager, SessionMonitoringStore, and Service Worker Lif
         "https://*/*",
         "https://*.example.com/*",
         "https://example.com/only-path/*",
+          "https://path.example/folder/../*",
+          "https://port.example:443/*",
+          "https://query.example/?",
+          "https://@empty-user.example/*",
+          "https://chromewebstore.google.com./*",
         "https://example.com/*",
         "http://localhost:5173/*",
         "https://app.example:8443/*",

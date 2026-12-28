@@ -1,4 +1,4 @@
-# Pre-Submit Sniffer 1.0.1
+# Pre-Submit Sniffer 1.0.2
 
 **[Visit the live website](https://karanodedra01.github.io/Pre-Submit-Sniffer/)** · [Screenshots](https://karanodedra01.github.io/Pre-Submit-Sniffer/#screenshots) · [Installation guide](https://karanodedra01.github.io/Pre-Submit-Sniffer/#install)
 
@@ -6,7 +6,7 @@ A local-first Chrome Manifest V3 extension that helps you see when websites read
 
 **[Download v1.0.0 for desktop Chrome (ZIP)](https://github.com/KaranOdedra01/Pre-Submit-Sniffer/releases/download/v1.0.0/Pre-Submit-Sniffer-1.0.0.zip)** · [SHA-256 checksum](https://github.com/KaranOdedra01/Pre-Submit-Sniffer/releases/download/v1.0.0/Pre-Submit-Sniffer-1.0.0.zip.sha256) · [Release notes](https://github.com/KaranOdedra01/Pre-Submit-Sniffer/releases/tag/v1.0.0)
 
-The source tree is at **1.0.1**. The published download above is **1.0.0**. Build from source for the fixes to history clearing, inherited request bodies, WebSocket attribution, delayed warning decisions, missing report counts and URL query explanations.
+The source tree is at **1.0.2**. The published download above is **1.0.0**. Build from source for the 1.0.1 history and request fixes plus stricter storage isolation, permission checks and evidence validation. Version 1.0.2 also updates the development tools that parse HTML and package ZIP files.
 
 ### Quick install
 
@@ -56,7 +56,7 @@ Follow these steps to load the extension locally (see the full [18-step illustra
 
 **1. Build or download the extension folder**
 - **GitHub release** — [Download the compiled extension ZIP](https://github.com/KaranOdedra01/Pre-Submit-Sniffer/releases/download/v1.0.0/Pre-Submit-Sniffer-1.0.0.zip), [check its SHA-256 digest](docs/github-publishing.md#build-and-verify) and extract it to a permanent folder.
-- **Source checkout or GitHub Code → Download ZIP** — Extract first, install Node 22, open a terminal beside `package.json` and run `npm ci` followed by `npm run build`. Use `dist/`. The source `extension/` folder lacks compiled scripts.
+- **Source checkout or GitHub Code → Download ZIP** — Extract first, install Node 22.18 or a newer 22.x release, open a terminal beside `package.json` and run `npm ci` followed by `npm run build`. Use `dist/`. The source `extension/` folder lacks compiled scripts.
 - **Standalone GitHub bundle** — If you received a generated `GitHub-Upload-…` folder, use the built `extension/` inside it.
 
 **2. Open `chrome://extensions` and enable Developer mode**
@@ -101,7 +101,7 @@ npm run demo
 
 ## Reproduce the Build & Tests
 
-Requires Node 22 and the committed `package-lock.json`.
+Use Node 22.18 or a newer 22.x release and the committed `package-lock.json`.
 
 ```sh
 npm ci

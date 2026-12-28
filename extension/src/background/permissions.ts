@@ -54,7 +54,7 @@ export function isMonitorableOrigin(pageOrigin: string): boolean {
     return false;
   }
 
-  return !RESTRICTED_WEB_HOSTS.has(parsed.hostname);
+  return !RESTRICTED_WEB_HOSTS.has(parsed.hostname.replace(/\.+$/, ""));
 }
 
 /**
@@ -128,42 +128,10 @@ export function extractSingleOriginsFromPatterns(
   const uniqueOrigins = new Set<string>();
 
   for (const pattern of patterns) {
-    if (
-      pattern === "<all_urls>" ||
-      (pattern.includes("*") && !pattern.endsWith("/*"))
-    ) {
-      continue;
-    }
-
-    const normalizedInput = pattern.endsWith("/*")
-      ? pattern.slice(0, -1)
-      : pattern;
-    if (normalizedInput.includes("*")) {
-      continue;
-    }
-
-    let parsed: URL;
-    try {
-      parsed = new URL(normalizedInput);
-    } catch {
-      continue;
-    }
-
-    if (
-      (parsed.protocol !== "http:" && parsed.protocol !== "https:") ||
-      parsed.port !== "" ||
-      parsed.pathname !== "/" ||
-      parsed.search !== "" ||
-      parsed.hash !== "" ||
-      parsed.username !== "" ||
-      parsed.password !== ""
-    ) {
-      continue;
-    }
-
-    if (supportsPersistentOriginMonitoring(parsed.origin)) {
-      uniqueOrigins.add(parsed.origin);
-    }
+    // Validate the original pattern before URL normalization can erase a
+    // path, an explicit port, credentials or a trailing query delimiter.
+    const origin = pattern.replace(/\/\*?$/, "");
+    if (supportsPersistentOriginMonitoring(origin)) uniqueOrigins.add(origin);
   }
 
   return [...uniqueOrigins];

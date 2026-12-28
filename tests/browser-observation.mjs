@@ -179,6 +179,19 @@ try {
   assert.doesNotMatch(await row.innerText(), /synthetic@|private-path|private-query/);
   const stored = await ui.evaluate(async () => JSON.stringify(await chrome.storage.local.get(null)));
   assert.doesNotMatch(stored, /synthetic(?:\+next)?@|private-query|private-path|other\.invalid/);
+  // Removing browser observation must not grant new hosts or disable the
+  // independently authorized parent. Recheck after the worker has restarted.
+  const grants = await ui.evaluate(() => chrome.permissions.getAll());
+  assert.equal(grants.permissions.includes("webRequest"), false);
+  assert.equal(grants.origins.includes("http://other.invalid/*"), false);
+  assert.ok(grants.origins.includes("http://parent.invalid/*"));
+  await other.goto("http://other.invalid/recheck");
+  await send(other);
+  await send(page, top);
+  await expect.poll(async () => (await history()).length, wait).toBe(7);
+  assert.equal((await history()).at(-1).pageOrigin, "http://parent.invalid");
+  assert.equal((await history()).some(e => e.pageOrigin === "http://other.invalid"), false);
+  assert.equal((await ready()).some(f => f.pageOrigin === "http://other.invalid"), false);
   console.log("Browser observation and authorized cross-origin iframe checks passed");
 } finally {
   await context?.close();

@@ -117,6 +117,49 @@ describe("M0 runtime message validation and service worker handler", () => {
   });
 
   describe("registerServiceWorkerListeners", () => {
+    it.each(["missing", "throw", "reject"])("keeps monitoring off if storage isolation fails (%s)", async failure => {
+      type Listener = (message: unknown, sender: chrome.runtime.MessageSender,
+        reply: (value: unknown) => void) => boolean;
+      let receive!: Listener;
+      let installed!: () => void;
+      let added!: () => void;
+      const get = vi.fn().mockResolvedValue({});
+      const set = vi.fn().mockResolvedValue(undefined);
+      const getAll = vi.fn().mockResolvedValue({ origins: [] });
+      const setAccessLevel = vi.fn(() => {
+        if (failure === "throw") throw new Error("private platform detail");
+        return Promise.reject(new Error("private platform detail"));
+      });
+      const ignore = { addListener: vi.fn() };
+      (globalThis as {chrome?: unknown}).chrome = {
+        runtime: {
+          id: "fixture",
+          onMessage: { addListener: (fn: Listener) => { receive = fn; } },
+          onInstalled: { addListener: (fn: () => void) => { installed = fn; } },
+        },
+        storage: {
+          local: { get, set, ...(failure === "missing" ? {} : { setAccessLevel }) },
+          session: { get: vi.fn().mockResolvedValue({}), set: vi.fn().mockResolvedValue(undefined) },
+        },
+        tabs: { onUpdated: ignore, onRemoved: ignore },
+        permissions: { getAll, onAdded: { addListener: (fn: () => void) => { added = fn; } }, onRemoved: ignore },
+      };
+      registerServiceWorkerListeners();
+      installed();
+      added();
+      const send = (type: string) => new Promise(resolve => {
+        receive({ type }, { id: "fixture", url: "chrome-extension://fixture/popup.html" }, resolve);
+      });
+      expect(await send("PSS_HISTORY")).toBe(false);
+      expect(await send("SYNC_ORIGIN_PERMISSIONS")).toMatchObject({
+        ok: false, message: "Private storage access is unavailable.",
+      });
+      if (failure !== "missing") expect(setAccessLevel).toHaveBeenCalledWith({ accessLevel: "TRUSTED_CONTEXTS" });
+      expect(get).not.toHaveBeenCalled();
+      expect(set).not.toHaveBeenCalled();
+      expect(getAll).not.toHaveBeenCalled();
+    });
+
     afterEach(() => {
       resetServiceWorkerListenersForTesting();
       delete (globalThis as { chrome?: unknown }).chrome;

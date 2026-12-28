@@ -1,5 +1,9 @@
 # Threat model
 
+Version 1.0.2 checks for contradictory methods, inspection states, payload types and reported protection decisions. The worker rejects new matches without isolated edit references. Saved metadata from older versions can lack those references. These checks cannot make a page report trustworthy. A website can still interfere with page instrumentation. The browser marker describes compatible metadata only.
+
+Development dependencies for HTML parsing and ZIP packaging are locked. Release tests check for affected dependency versions, including nested copies. Run `npm audit` for current advisories. These tools run during testing and packaging and are excluded from the extension bundle.
+
 The warning signal carries a page-supplied sequence number. It cannot supply an edit ID. The isolated monitor uses only its own recent trusted edits and drops the snapshot at the next microtask. The signal and reported decision remain untrusted. Network omission counts describe reports the bridge skipped under load and cannot establish how many requests reached a server.
 
 Multiple small Base64 strings could previously multiply JSON traversal work. The matcher now shares one decoded JSON node budget across all fields and query parameters. Exhaustion leaves the attempt unverified and allows native dispatch. A page can deliberately exceed the limits, so absence of a match cannot establish absence of sensitive data.

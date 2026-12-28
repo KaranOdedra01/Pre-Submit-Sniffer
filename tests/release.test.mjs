@@ -6,6 +6,21 @@ import { tmpdir } from "node:os";
 import { archive, collectBundle, validateManifest, version } from "../scripts/release-files.mjs";
 
 const manifest = JSON.parse(readFileSync("dist/manifest.json"));
+test("locked ZIP and HTML tooling exclude the audited advisory ranges", () => {
+  const { packages } = JSON.parse(readFileSync("package-lock.json", "utf8"));
+  // Check nested copies too. These floors cover GHSA-px8p-9vwx-vf98 and
+  // GHSA-wp8c-jm64-5g84, independently of registry access during packaging.
+  for (const [path, pkg] of Object.entries(packages)) {
+    if (!/node_modules\/(fflate|parse5)$/.test(path)) continue;
+    const [major, minor, patch] = pkg.version.split(".").map(Number);
+    assert.match(pkg.version, /^\d+\.\d+\.\d+$/);
+    if (path.endsWith("/fflate")) {
+      assert.ok(major > 0 || minor > 8 || (minor === 8 && patch >= 3), path);
+    } else {
+      assert.ok(major > 8 || (major === 8 && (minor > 1 || (minor === 1 && patch >= 1))), path);
+    }
+  }
+});
 function fixture(t) {
   const dir = mkdtempSync(join(tmpdir(), "pss-package-test-"));
   t.after(() => rmSync(dir, { recursive: true, force: true }));

@@ -33,8 +33,11 @@ export function plausibleReport(a: ContentNetworkAttempt, mode: Mode, rule?: Rul
     return false;
   if (a.coverageFlags?.some((flag) => flag === "wrapper_tampered" || flag === "destination_unverified"))
     return evidence.action === "unverified";
-  if (evidence.action !== "allowed" && evidence.action !== "cancelled") return true;
-  if (mode === "monitor") return false;
+  if (evidence.action === "unverified") return true;
+  const requiresDecision = mode !== "monitor" && evidence.category !== "none" &&
+    a.requestApi !== "websocket" && ["GET", "HEAD", "POST", "PUT", "PATCH", "DELETE"].includes(a.method);
+  if (evidence.action === "observed") return !requiresDecision;
+  if (!requiresDecision) return false;
   if (rule) return evidence.action === (rule === "allow" ? "allowed" : "cancelled");
   return mode === "warn" || evidence.action === "cancelled";
 }

@@ -12,6 +12,8 @@ For privacy questions use [project support](https://github.com/KaranOdedra01/Pre
 
 ## Processing and local storage details
 
+If Chrome cannot confirm the local storage restriction, the worker declines new monitoring requests, stops browser observation and asks previously active documents to stop. This does not delete existing history. The worker checks storage access again when it starts again.
+
 To prevent queued edits from restoring cleared history, the extension keeps a deletion time in browser session storage. Clearing one site associates that time with its origin. Clearing all history replaces those site entries with one global time. These markers disappear when the browser session ends and are excluded from reports. A warning temporarily retains edit references while you decide. No extra copy of a form value is saved.
 
 Navigation recovery uses existing session readiness records. Rechecks carry a fixed command and are addressed to previous documents. No new history fields, site permissions or diagnostic logs are added. Readiness retries never replay a website request.

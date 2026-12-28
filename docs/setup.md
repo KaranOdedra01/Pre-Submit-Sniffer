@@ -4,7 +4,7 @@ Use Chrome on a computer. The images show Windows and Chrome for Testing. In the
 
 ## Download and extract
 
-**1.** Use a maintainer-provided versioned ZIP when available. The pictured Code → Download ZIP menu on the source repository downloads source. For that route, install Node 22, extract the repository, and run `npm ci` then `npm run build` from the folder with `package.json`.
+**1.** Use a maintainer-provided versioned ZIP when available. The pictured Code → Download ZIP menu on the source repository downloads source. For that route, install Node 22.18 or a newer 22.x release, extract the repository, and run `npm ci` then `npm run build` from the folder with `package.json`.
 
 ![Download and extract — download](setup/download.png)
 

@@ -1,5 +1,11 @@
 # Architecture
 
+## Worker startup and permission changes in 1.0.2
+
+The worker registers wake-up listeners synchronously. History requests, installation and grant reconciliation, badge setup, preference refreshes and browser correlation wait for Chrome to confirm trusted-only local storage access. On failure the worker disables observation and uses session readiness records to request that existing monitors stop. Basic extension status and tab cleanup remain available.
+
+Permission removal invalidates pending comparisons. An in-memory counter also invalidates asynchronous checks already past the comparison timer. Network reports with a match must carry isolated-world edit references for each category. A null entry still means several edits could fit. These references do not establish delivery or prove the page's claim.
+
 ## History and warning decisions in 1.0.1
 
 The serialized monitoring store writes deletion times to session storage before clearing local history. It filters incoming field records by capture time and network records by worker receipt time. The global cutoff applies to all sites. A site cutoff applies only to its own origin. Events in the same millisecond as a clear are discarded conservatively.

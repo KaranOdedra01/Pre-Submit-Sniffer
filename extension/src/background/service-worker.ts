@@ -1053,8 +1053,22 @@ export function registerServiceWorkerListeners(): void {
   listenersRegistered = true;
   const local: Partial<chrome.storage.LocalStorageArea> | undefined =
     (globalThis as { chrome?: { storage?: { local?: Partial<chrome.storage.LocalStorageArea> } } }).chrome?.storage?.local;
-  const restricted = local?.setAccessLevel?.({ accessLevel: "TRUSTED_CONTEXTS" })
-    .then(() => true, () => false) ?? Promise.resolve(false);
+  // Register wake-up listeners synchronously. Their history work waits until
+  // Chrome confirms that content scripts cannot read local storage.
+  const restricted = (async () => {
+    try {
+      if (!local?.setAccessLevel) return false;
+      await local.setAccessLevel({ accessLevel: "TRUSTED_CONTEXTS" });
+      return true;
+    } catch {
+      return false;
+    }
+  })();
+  const privateDeps = async () => await restricted ? getOrCreateRuntimeDeps() : undefined;
+  function withPrivateStorage(work: (deps: MonitoringServiceDeps) => Promise<void>) {
+    const deps = getOrCreateRuntimeDeps();
+    if (deps) void restricted.then(ok => ok ? work(deps) : undefined).catch(() => undefined);
+  }
   // Never forward storage change values. Each authorized document requests
   // its own validated settings snapshot using Chrome sender attribution.
   local?.onChanged?.addListener((changes) => {
@@ -1064,9 +1078,8 @@ export function registerServiceWorkerListeners(): void {
     }
     const keys = Object.keys(changes);
     if (!keys.some((k) => k.startsWith("ui-") || isPolicyKey(k))) return;
-    const deps = getOrCreateRuntimeDeps();
-    if (!deps) return;
-    void deps.sessionStore.getState().then(({ readyNetworkFrames }) => {
+    withPrivateStorage(async deps => {
+      const { readyNetworkFrames } = await deps.sessionStore.getState();
       for (const { tabId, pageOrigin, documentId } of readyNetworkFrames) {
         if (!documentId) continue;
         if (keys.some((k) => k.startsWith("ui-") || k === policyKey(pageOrigin) ||
@@ -1074,7 +1087,7 @@ export function registerServiceWorkerListeners(): void {
           void chrome.tabs.sendMessage(tabId, "PSS_REFRESH", { documentId }).catch(() => undefined);
         }
       }
-    }).catch(() => undefined);
+    });
   });
 
   runtime.onMessage.addListener(
@@ -1170,30 +1183,33 @@ export function registerServiceWorkerListeners(): void {
   }
 
   const runtimePartial = runtime as Partial<typeof chrome.runtime>;
-  if (chromeApi.action && chromeApi.storage) registerBadge(chromeApi.action,chromeApi.storage.local);
-  runtimePartial.onInstalled?.addListener(() => {
-    const deps = getOrCreateRuntimeDeps();
-    if (deps) {
-      void handleExtensionInstalled(deps).catch(() => undefined);
+  void restricted.then(ok => {
+    if (!ok) {
+      stopObservation();
+      const deps = getOrCreateRuntimeDeps();
+      if (deps) return stopReadyTabs(deps);
+    } else if (chromeApi.action && chromeApi.storage) {
+      registerBadge(chromeApi.action, chromeApi.storage.local);
     }
+  }).catch(() => undefined);
+  runtimePartial.onInstalled?.addListener(() => {
+    withPrivateStorage(handleExtensionInstalled);
   });
 
-  startObservation(getOrCreateRuntimeDeps);
+  startObservation(privateDeps);
   chromeApi.permissions?.onAdded.addListener((grant?: chrome.permissions.Permissions) => {
-    if (grant?.permissions?.includes("webRequest")) startObservation(getOrCreateRuntimeDeps);
-    const deps = getOrCreateRuntimeDeps();
-    if (deps) {
-      void syncAndReconcilePermissions(deps).catch(() => undefined);
-    }
+    withPrivateStorage(async deps => {
+      if (grant?.permissions?.includes("webRequest") &&
+          await chrome.permissions.contains({ permissions: ["webRequest"] }).catch(() => false))
+        startObservation(privateDeps);
+      await syncAndReconcilePermissions(deps);
+    });
   });
 
   chromeApi.permissions?.onRemoved.addListener((grant?: chrome.permissions.Permissions) => {
     if (grant?.permissions?.includes("webRequest")) stopObservation();
     else clearObservation();
-    const deps = getOrCreateRuntimeDeps();
-    if (deps) {
-      void syncAndReconcilePermissions(deps).catch(() => undefined);
-    }
+    withPrivateStorage(syncAndReconcilePermissions);
   });
 
   chromeApi.tabs?.onRemoved.addListener((tabId: number) => {

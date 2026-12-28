@@ -11,9 +11,13 @@ import {
 
 let observation: RequestCorrelation | undefined;
 let receivedMetadata = false;
-let resolveRuntimeDeps: (() => MonitoringServiceDeps | undefined) | undefined;
+type ObservationAccess = () => Promise<MonitoringServiceDeps | undefined>;
+let resolveRuntimeDeps: ObservationAccess | undefined;
+let observationEpoch = 0;
 
 export function clearObservation(): void {
+  observationEpoch++;
+  receivedMetadata = false;
   observation?.clear();
 }
 
@@ -39,7 +43,7 @@ export function stopObservation(): void {
 
 // Called synchronously at worker startup and retried on grants and UI checks.
 export function startObservation(
-  getDeps: () => MonitoringServiceDeps | undefined = resolveRuntimeDeps ?? (() => undefined),
+  getDeps: ObservationAccess = resolveRuntimeDeps ?? (() => Promise.resolve(undefined)),
 ): boolean {
   resolveRuntimeDeps = getDeps;
   try {
@@ -61,13 +65,14 @@ export function startObservation(
 
 function registerObservation(
   listener: typeof chrome.webRequest.onBeforeRequest,
-  getDeps: () => MonitoringServiceDeps | undefined,
+  getDeps: ObservationAccess,
 ): void {
   const pending = new RequestCorrelation((id, scope) => {
-    const deps = getDeps();
-    if (!deps) return;
+    const epoch = observationEpoch;
     const { tabId, frameId, pageOrigin, documentId } = scope;
     void (async () => {
+      const deps = await getDeps();
+      if (!deps || epoch !== observationEpoch || observation !== pending) return;
       if (
         deps.monitoringStore instanceof ChromeStorageMonitoringStore &&
         (await deps.sessionStore.hasReadyNetworkFrame?.(
@@ -80,7 +85,7 @@ function registerObservation(
       ) {
         await deps.monitoringStore.observeExistingRequest(
           id,
-          () => observation === pending,
+          () => observation === pending && epoch === observationEpoch,
         );
       }
     })().catch(() => undefined);
@@ -97,17 +102,18 @@ function onBrowserRequest(details: chrome.webRequest.WebRequestBodyDetails): voi
   const pending = observation;
   if (!scope || !pending) return;
   const { tabId, frameId, pageOrigin, documentId } = scope;
-  const store = resolveRuntimeDeps?.()?.sessionStore;
-  if (!store) return;
+  const epoch = observationEpoch;
   void pending
     .browser(
       scope,
-      () =>
-        store.hasReadyNetworkFrame?.(tabId, frameId, pageOrigin, documentId) ??
-        Promise.resolve(false),
+      async () => {
+        const deps = await resolveRuntimeDeps?.();
+        if (!deps || epoch !== observationEpoch || pending !== observation) return false;
+        return deps.sessionStore.hasReadyNetworkFrame?.(tabId, frameId, pageOrigin, documentId) ?? false;
+      },
     )
     .then((ready) => {
-      if (ready && pending === observation) receivedMetadata = true;
+      if (ready && pending === observation && epoch === observationEpoch) receivedMetadata = true;
     })
     .catch(() => undefined);
 }
@@ -120,6 +126,7 @@ export async function networkMessage(
   const store = deps.monitoringStore;
   const received = Date.now();
   const pending = observation;
+  const epoch = observationEpoch;
   if (isExtensionUiSender(sender, deps.runtimeId)) {
     if (message.type === "PSS_OBSERVATION_STATUS") {
       if (!(await chrome.permissions.contains({ permissions: ["webRequest"] }))) {
@@ -180,6 +187,8 @@ export async function networkMessage(
   if (
     message.type !== "PSS_RECORD" ||
     !isContentNetworkAttempt(a) ||
+    !a.evidence ||
+    (a.evidence.category !== "none" && !a.evidence.editIds) ||
     !store.appendNetworkEvents
   ) {
     return false;
@@ -220,7 +229,7 @@ export async function networkMessage(
     (event) => event.eventId === eventId,
   );
   if (result.recordedCount !== 1 || !saved) return false;
-  if (pending && pending === observation) {
+  if (pending && pending === observation && epoch === observationEpoch) {
     pending.page(saved, sender.documentId, received);
   }
   return true;
