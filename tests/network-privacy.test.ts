@@ -123,6 +123,12 @@ it("reserves room for matches during bursts and recovers after failed sends", as
   expect(saved).toHaveLength(baseline + 1440);
   check();
   expect(health).toBe("Coverage reduced");
+  window.dispatchEvent(new CustomEvent("pss:degraded", { detail: "xhr,arbitrary-page-text" }));
+  check();
+  expect(health).toBe("Coverage reduced");
+  window.dispatchEvent(new CustomEvent("pss:degraded", { detail: "websocket,xhr" }));
+  check();
+  expect(health).toBe("Coverage reduced:xhr,websocket");
 });
 
 it("requires a recent category, rejects replays and bounds sustained activity", async () => {

@@ -1,3 +1,4 @@
+import { coverageApis } from "./shared/coverage";
 import { watchSetting } from "./shared/storage-reads";
 import { toNetworkDestinationOrigin } from "./security/redaction";
 import { RECOVERY_KEY } from "./storage/monitoring-store";
@@ -293,6 +294,7 @@ export function SitePanel({
     if (typeof chrome === "undefined" || !("storage" in chrome)) return;
     return watchSetting(RECOVERY_KEY, (v) => { setRecovered(v === true); }, () => undefined);
   }, []);
+  const [affected, setAffected] = useState("");
   const [health, setHealth] = useState<keyof typeof requestHealth>("Starting");
   useEffect(() => {
     if (
@@ -318,6 +320,14 @@ export function SitePanel({
           (v) => {
             if (request !== generation) return;
             pending = false;
+            const prefix = "Coverage reduced:";
+            const list = typeof v === "string" && v.startsWith(prefix)
+              ? coverageApis(v.slice(prefix.length)) : "";
+            setAffected(list);
+            if (list) {
+              setHealth("Coverage reduced");
+              return;
+            }
             setHealth(typeof v === "string" && Object.hasOwn(requestHealth, v)
               ? v as keyof typeof requestHealth : "Unavailable");
           },
@@ -356,6 +366,11 @@ export function SitePanel({
       {active && <p className="network-health">
         <i className={ready ? "ok" : ""} />
         {t(requestHealth[health])}
+        {health === "Coverage reduced" && affected && (
+          <strong> {affected.split(",").map(api =>
+            api === "xhr" ? "XHR" : api === "websocket" ? "WebSocket" : api
+          ).join(", ")}</strong>
+        )}
       </p>}
       {error ? (
         <p>{t("History unavailable")}</p>

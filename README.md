@@ -1,4 +1,4 @@
-# Pre-Submit Sniffer 1.2.0
+# Pre-Submit Sniffer 1.3.0
 
 **[Visit the live website](https://karanodedra01.github.io/Pre-Submit-Sniffer/)** · [Screenshots](https://karanodedra01.github.io/Pre-Submit-Sniffer/#screenshots) · [Installation guide](https://karanodedra01.github.io/Pre-Submit-Sniffer/#install)
 
@@ -6,7 +6,7 @@ A local-first Chrome Manifest V3 extension that helps you see when websites read
 
 **[Download v1.0.0 for desktop Chrome (ZIP)](https://github.com/KaranOdedra01/Pre-Submit-Sniffer/releases/download/v1.0.0/Pre-Submit-Sniffer-1.0.0.zip)** · [SHA-256 checksum](https://github.com/KaranOdedra01/Pre-Submit-Sniffer/releases/download/v1.0.0/Pre-Submit-Sniffer-1.0.0.zip.sha256) · [Release notes](https://github.com/KaranOdedra01/Pre-Submit-Sniffer/releases/tag/v1.0.0)
 
-The source tree is at **1.2.0**. The published download above is **1.0.0**. Build from source for the latest fixes and match details. In **Live activity**, expand a request to see where the page reported each match, including URL queries, request bodies and WebSocket messages. A Base64 label means the matcher decoded a string before comparing it. Browser evidence remains a separate metadata check. See the [coverage limits](docs/detection-limitations.md).
+The source tree is at **1.3.0**. The published download above is **1.0.0**. Build from source for the latest fixes and match details. If request checks stop, the popup lists affected APIs when available. Reload the page and activate monitoring again. In **Live activity**, expand a request to see where the page reported each match, including URL queries, request bodies and WebSocket messages. A Base64 label means the matcher decoded a string before comparing it. Browser evidence remains a separate metadata check. See the [coverage limits](docs/detection-limitations.md).
 
 ### Quick install
 

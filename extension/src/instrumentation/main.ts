@@ -57,6 +57,7 @@ function start() {
       }
       mode = detail;
       active = true;
+      checkCoverage();
       e.preventDefault();
     }
   }
@@ -200,11 +201,16 @@ function start() {
     now: Date.now,
     onAttempt: report,
   };
-  const fetchHandle = installFetchMonitor(options);
-  const xhr = installXhrMonitor(options);
-  const beacon = installBeaconMonitor(options);
+  // A page-defined getter can throw before an installer reaches its assignment.
+  function safely<T>(install: () => T): T | undefined {
+    try { return install(); } catch { return undefined; }
+  }
+  const fetchHandle = safely(() => installFetchMonitor(options));
+  const xhr = safely(() => installXhrMonitor(options));
+  const beacon = safely(() => installBeaconMonitor(options));
+  const socket = safely(() => WebSocket.prototype);
   // eslint-disable-next-line @typescript-eslint/unbound-method -- Reflect.apply restores the caller's receiver
-  const original = WebSocket.prototype.send;
+  const original = safely(() => socket?.send);
   const wrapped = function (
     this: WebSocket,
     ...args: Parameters<WebSocket["send"]>
@@ -234,29 +240,40 @@ function start() {
     } catch {
       /* Keep the native call intact. */
     }
-    Reflect.apply(original, this, args);
+    if (original) Reflect.apply(original, this, args);
   };
   try {
-    WebSocket.prototype.send = wrapped;
+    if (socket && typeof original === "function") socket.send = wrapped;
+    else changed.add("websocket");
   } catch {
     changed.add("websocket");
   }
   const fetchCheck = createTamperDetector({
     globalRef: globalThis,
-    expectedFetch: fetchHandle.wrappedFetch,
+    expectedFetch: fetchHandle?.wrappedFetch,
   });
   const xhrCheck = createTamperDetector({
     globalRef: globalThis,
-    expectedXhrOpen: xhr.wrappedOpen,
-    expectedXhrSend: xhr.wrappedSend,
-    xhrPrototype: xhr.xhrPrototype,
+    expectedXhrOpen: xhr?.wrappedOpen,
+    expectedXhrSend: xhr?.wrappedSend,
+    xhrPrototype: xhr?.xhrPrototype,
   });
   const beaconCheck = createTamperDetector({
     globalRef: globalThis,
-    expectedSendBeacon: beacon.wrappedSendBeacon,
-    navigatorInstance: beacon.navigatorInstance,
-    navigatorPrototype: beacon.navigatorPrototype,
+    expectedSendBeacon: beacon?.wrappedSendBeacon,
+    navigatorInstance: beacon?.navigatorInstance,
+    navigatorPrototype: beacon?.navigatorPrototype,
   });
+  function checkCoverage() {
+    if (!fetchHandle?.wrappedFetch || fetchCheck.isTampered()) changed.add("fetch");
+    if (!xhr?.wrappedOpen || !xhr.wrappedSend || xhrCheck.isTampered()) changed.add("xhr");
+    if (!beacon?.wrappedSendBeacon || beaconCheck.isTampered()) changed.add("sendBeacon");
+    if (!socket || !safely(() => WebSocket.prototype === socket && socket.send === wrapped))
+      changed.add("websocket");
+    if (changed.size) nativeDispatchEvent(new NativeCustomEvent("pss:degraded", {
+      detail: [...changed].join(","),
+    }));
+  }
   window.addEventListener("pss:prompt-language", setPromptLanguage);
   window.addEventListener("pss:configure", configure);
   window.addEventListener("input", input, true);
@@ -265,17 +282,7 @@ function start() {
     reads.prune();
     pruneFields(Date.now());
     pruneRoots();
-    if (!fetchHandle.wrappedFetch || fetchCheck.isTampered()) changed.add("fetch");
-    if (!xhr.wrappedOpen || !xhr.wrappedSend || xhrCheck.isTampered())
-      changed.add("xhr");
-    if (!beacon.wrappedSendBeacon || beaconCheck.isTampered())
-      changed.add("sendBeacon");
-    try {
-      if (WebSocket.prototype.send !== wrapped) changed.add("websocket");
-    } catch {
-      changed.add("websocket");
-    }
-    if (changed.size) nativeDispatchEvent(new NativeEvent("pss:degraded"));
+    checkCoverage();
   }, 1000);
   window.addEventListener(
     "pss:dispose",
@@ -289,11 +296,12 @@ function start() {
       window.removeEventListener("submit", submit, true);
       window.removeEventListener("pss:prompt-language", setPromptLanguage);
       window.removeEventListener("pss:configure", configure);
-      fetchHandle.uninstall();
-      xhr.uninstall();
-      beacon.uninstall();
-      if (WebSocket.prototype.send === wrapped)
-        WebSocket.prototype.send = original;
+      fetchHandle?.uninstall();
+      xhr?.uninstall();
+      beacon?.uninstall();
+      safely(() => {
+        if (socket && original && socket.send === wrapped) socket.send = original;
+      });
     },
     { once: true },
   );

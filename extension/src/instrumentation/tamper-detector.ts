@@ -30,6 +30,7 @@ export function createTamperDetector(targets: TamperTargets): TamperDetector {
         }
 
         if (targets.xhrPrototype !== undefined) {
+          if (targets.globalRef.XMLHttpRequest.prototype !== targets.xhrPrototype) return true;
           const protoRecord = targets.xhrPrototype as {
             open?: unknown;
             send?: unknown;
@@ -59,8 +60,8 @@ export function createTamperDetector(targets: TamperTargets): TamperDetector {
               ? (targets.navigatorInstance as { sendBeacon?: unknown })
                   .sendBeacon
               : undefined;
-          const currentBeacon = currentProtoBeacon ?? currentInstanceBeacon;
-          if (currentBeacon !== targets.expectedSendBeacon) {
+          if ((targets.navigatorInstance !== undefined && currentInstanceBeacon !== targets.expectedSendBeacon) ||
+              (currentProtoBeacon !== undefined && currentProtoBeacon !== targets.expectedSendBeacon)) {
             return true;
           }
         }

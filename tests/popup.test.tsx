@@ -144,6 +144,8 @@ describe("M1 WS4 Popup Controls and Privacy", () => {
 
   it.each([
     ["Queue full, attempts omitted", "High traffic."],
+    ["Coverage reduced:fetch,sendBeacon,websocket", "fetch, sendBeacon, WebSocket"],
+    ["Coverage reduced:xhr,unexpected synthetic", "No response from request checks."],
     ["Coverage reduced", "Some request checks stopped."],
     ["Recording unavailable", "Recording failed."],
     ["unexpected synthetic value", "No response from request checks."],

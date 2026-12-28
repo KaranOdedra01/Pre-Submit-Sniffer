@@ -1,5 +1,9 @@
 # Architecture
 
+## Request coverage in 1.3.0
+
+The page installs the four request monitors independently. XHR needs both open and send. Partial installation disables the wrapper and attempts to restore the original methods. The monitor checks wrapper identity during configuration and every second thereafter. It retains detected gaps for that installation. The isolated script and popup both validate the bounded list of API names. The popup polls the top frame. Disposal invalidates a configured session. These diagnostics do not add stored fields or permissions.
+
 ## Match provenance and attribution in 1.2.0
 
 The matcher compares whole scalars from the body and query separately. It shares the existing Base64 traversal budget across both. Each category has a deduplicated list of locations in the optional `evidence.sources` array, aligned with `categories` and isolated-world `editIds`. The primary category and card-first ordering are unchanged. A source describes where the page reported a candidate match. It does not identify a script or resolve duplicate edits.

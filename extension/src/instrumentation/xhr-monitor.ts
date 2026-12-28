@@ -195,10 +195,22 @@ export function installXhrMonitor(
     XHR_WRAPPER_SYMBOL
   ] = true;
 
+  function uninstall() {
+    active = false;
+    // A page may lock just one method. Restore only wrappers we still own.
+    try {
+      if (xhrProto?.open === wrappedOpen) xhrProto.open = originalOpen;
+    } catch { /* A frozen wrapper stays passive. */ }
+    try {
+      if (xhrProto?.send === wrappedSend) xhrProto.send = originalSend;
+    } catch { /* A frozen wrapper stays passive. */ }
+  }
   try {
     xhrProto.open = wrappedOpen;
     xhrProto.send = wrappedSend;
+    if (xhrProto.open !== wrappedOpen || xhrProto.send !== wrappedSend) throw new Error();
   } catch {
+    uninstall();
     return {
       wrappedOpen: undefined,
       wrappedSend: undefined,
@@ -211,18 +223,6 @@ export function installXhrMonitor(
     wrappedOpen,
     wrappedSend,
     xhrPrototype: xhrProto,
-    uninstall: () => {
-      active = false;
-      try {
-        if (xhrProto.open === wrappedOpen) {
-          xhrProto.open = originalOpen;
-        }
-        if (xhrProto.send === wrappedSend) {
-          xhrProto.send = originalSend;
-        }
-      } catch {
-        // Ignore frozen XHR prototype; wrappers stay passive pass-through.
-      }
-    },
+    uninstall,
   };
 }

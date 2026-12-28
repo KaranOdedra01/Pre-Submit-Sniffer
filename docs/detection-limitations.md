@@ -1,5 +1,11 @@
 # Detection coverage
 
+## Troubleshooting in 1.3.0
+
+The popup can name fetch, XHR, sendBeacon and WebSocket when installation fails or a periodic check finds a changed method. A navigator instance override or a changed XHR or WebSocket prototype can also trigger a warning. Unaffected monitors can keep reporting. A changed wrapper that still forwards calls can produce unverified evidence. A bypass can produce no report at all.
+
+Reload and reactivate to start a new check. The popup describes the top frame only. Background timer throttling can delay warnings, temporary replacements can escape checks and the page can interfere with the checks themselves. The warning does not identify the responsible script.
+
 ## Interpreting matches in 1.2.0
 
 Email comparisons ignore capitalization in the domain only. The part before the @ sign remains case-sensitive. Phone matching rejects IPv4-shaped addresses with four valid octets, repeated punctuation and malformed parentheses. Unusual phone formatting can therefore be missed.

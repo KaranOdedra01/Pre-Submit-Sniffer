@@ -1,3 +1,4 @@
+import { coverageApis } from "../shared/coverage";
 import { languageOf, type Language } from "../shared/language";
 import { createPrivacyAlerts } from "./privacy-alert";
 import { isContentNetworkAttempt } from "../shared/validation";
@@ -30,6 +31,7 @@ export function connectNetwork(findEdit: (category: string) => string | null | u
   let sequence = 0;
   let pending = 0;
   let degraded = false;
+  let affected = "";
   let lastOmission = -Infinity;
   let omitted = 0;
   let omissionTimer: ReturnType<typeof setTimeout> | undefined;
@@ -113,7 +115,7 @@ export function connectNetwork(findEdit: (category: string) => string | null | u
       ) {
         health = "Page hooks reported ready";
       }
-      reply(health);
+      reply(health === "Coverage reduced" && affected ? health + ":" + affected : health);
     }
     if (message === "PSS_REFRESH" && started) void refresh();
   }
@@ -145,9 +147,16 @@ export function connectNetwork(findEdit: (category: string) => string | null | u
       { signal },
     );
   }
+  window.addEventListener("pss:dispose", () => {
+    if (!configured) return;
+    configured = false;
+    health = "Unavailable";
+  }, { signal });
   window.addEventListener(
     "pss:degraded",
-    () => {
+    (event) => {
+      if (!started) return;
+      affected = coverageApis((event as CustomEvent<unknown>).detail) || affected;
       degraded = true;
       health = "Coverage reduced";
     },

@@ -1,3 +1,13 @@
+# 1.3.0 website compatibility and coverage
+
+With Node 22.18.0, `npm run release:check` passed lint, type checking, 290 Vitest cases in 20 files, production build, 16 release and website tests, all four packaged Chromium suites and verification of 37 ZIP entries. `npm audit` found zero known vulnerabilities. In the final run the first matching fetch reached the worker in 4 ms and the alert appeared within 136 ms including polling. These are single observations.
+
+The initial browser run left a simulated beacon override in place during a native delivery check. The corrected test verifies that pausing preserves the override and removes the fixture before checking native server delivery. Both checks passed on the full rerun.
+
+On Windows, the controlled compatibility checks passed in Chromium 161.0.8219.4, Chrome 159.0.8154.113 and Edge 159.0.4402.78. Each browser ran a normal page and a second page with read-only XHR send, a throwing sendBeacon getter and no WebSocket constructor. On both pages the local server received the expected synthetic fetch and history recorded an email match without the value. The second page showed all three affected APIs, preserved the original XHR open method and reported unavailable checks after disposal.
+
+The Chromium live run (`npm run test:compatibility -- chromium --live`) checked the Selenium web form, Wikipedia search and the project privacy policy on GitHub. Activation, top-frame readiness and the relevant focus or content checks passed. No form data was entered or submitted on the live sites. These spot checks do not measure detection rates on third-party sites.
+
 # 1.2.0 detection and attribution
 
 On Windows with Node 22.18.0 and Chromium 161.0.8219.4, `npm run release:check` passed lint, type checking, 288 Vitest cases across 20 files, production build, 16 release and website tests and all four packaged browser suites. The package verifier checked 37 ZIP entries. `npm audit` reported zero known vulnerabilities.

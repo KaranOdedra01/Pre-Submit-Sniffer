@@ -1,4 +1,4 @@
-/* global chrome, document */
+/* global chrome, document, window, XMLHttpRequest */
 import { createServer } from "node:http";
 import { chromium, expect } from "@playwright/test";
 import { resolve } from "node:path";
@@ -36,7 +36,7 @@ try {
   }
   await manager.close();
   const {id} = await client.send("Extensions.loadUnpacked", {path: resolve(process.env.PSS_TEST_EXTENSION || "dist")});
-  const page = context.pages()[0];
+  const regular = context.pages()[0];
   const ui = await context.newPage();
   const sites = live ? [
     ["https://www.selenium.dev/selenium/web/web-form.html", "input[name=my-text]"],
@@ -44,11 +44,21 @@ try {
     ["https://github.com/KaranOdedra01/Pre-Submit-Sniffer/blob/main/docs/privacy-policy.md", "article"],
   ] : [];
   sites.unshift(["http://127.0.0.1:" + server.address().port, "input"]);
-  for (const [url, selector] of sites) {
+  sites.splice(1, 0, [sites[0][0] + "/limited", "input", true]);
+  for (const [url, selector, limited] of sites) {
+    const page = limited ? await context.newPage() : regular;
     const origin = new URL(url).origin;
     console.log("Checking", origin);
     const response = await page.goto(url, {waitUntil: "domcontentloaded"});
     assert(response.ok() && new URL(page.url()).origin === origin);
+    if (limited) await page.evaluate(() => {
+      window.savedOpen = XMLHttpRequest.prototype.open;
+      Object.defineProperty(XMLHttpRequest.prototype, "send", { writable: false });
+      Object.defineProperty(window, "WebSocket", { value: undefined });
+      Object.defineProperty(window.Navigator.prototype, "sendBeacon", {
+        get() { throw new Error("fixture"); },
+      });
+    });
     const element = page.locator(selector).first();
     await expect(element).toBeVisible();
     const before = await element.evaluate(el => [el.tagName, el.disabled, el.value?.length]);
@@ -60,7 +70,7 @@ try {
     await ui.goto("chrome-extension://" + id + "/popup.html");
     await ui.getByText("Activate on this tab").click({timeout: 6000});
     await expect(ui.getByText("Monitoring Active", {exact:true})).toBeVisible();
-    await expect(ui.locator(".network-health")).toContainText("Checking requests");
+    await expect(ui.locator(".network-health")).toContainText(limited ? "XHR, sendBeacon, WebSocket" : "Checking requests");
     await expect(element).toBeVisible();
     assert.deepEqual(await element.evaluate(el => [el.tagName, el.disabled, el.value?.length]), before);
     if (selector !== "article") {
@@ -69,21 +79,27 @@ try {
     } else await expect(element).toContainText("Privacy and data controls");
     const history = () => ui.evaluate(() => chrome.runtime.sendMessage({type:"PSS_HISTORY"}));
     if (selector === "input") {
-      assert.equal(page.url(), origin + "/");
+      assert.equal(page.url(), origin + (limited ? "/limited" : "/"));
       const synthetic = "compatible@example.invalid";
       await element.fill(synthetic);
       const result = await page.evaluate(async () => {
         const body = JSON.stringify({contact: document.querySelector("input").value});
         return (await fetch("/check", {method: "POST", body})).text();
       });
-      assert.equal(result, "1");
-      await expect.poll(async () => (await history()).networkEvents.some(e =>
+      assert.equal(result, limited ? "2" : "1");
+      await expect.poll(async () => (await history()).networkEvents.filter(e =>
         e.pageOrigin === origin && e.destinationOrigin === origin &&
-        e.evidence?.category === "email" && e.evidence.action === "observed")).toBe(true);
+        e.evidence?.category === "email" && e.evidence.action === "observed").length).toBe(limited ? 2 : 1);
       assert(!JSON.stringify(await history()).includes(synthetic));
     }
     assert((await history()).networkEvents.every(e => e.evidence?.action !== "cancelled"));
-    console.log("Passed", origin);
+    if (limited) {
+      assert(await page.evaluate(() => XMLHttpRequest.prototype.open === window.savedOpen));
+      await page.evaluate(() => window.dispatchEvent(new Event("pss:dispose")));
+      await expect(ui.locator(".network-health")).toContainText("No response from request checks.");
+      await page.close();
+    }
+    console.log("Passed", origin, limited ? "restricted APIs and disposal" : "");
   }
 } finally {
   server.close();

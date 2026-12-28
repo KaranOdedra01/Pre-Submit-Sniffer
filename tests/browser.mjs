@@ -776,8 +776,13 @@ try {
   await page.evaluate(() => {
     const previous = window.fetch;
     window.fetch = (...args) => previous(...args);
+    Object.defineProperty(navigator, "sendBeacon", {
+      configurable: true, value: () => false,
+    });
   });
   await ui.getByText(/Some request checks stopped/).waitFor({ timeout: 6000 });
+  await ui.locator(".network-health").getByText("fetch, sendBeacon").waitFor({ timeout: 6000 });
+  assert.equal(await page.evaluate(() => navigator.sendBeacon("/unused")), false);
   await page.evaluate(() => fetch("/tamper", { method: "POST", body: "metadata" }));
   await waitForCount(17);
   assert.ok(
@@ -875,7 +880,13 @@ try {
   await ui.getByText("Pause this site").click();
   await ui.getByText("Resume this site").waitFor({ timeout: 5000 });
   await expect.poll(alertText).toBe("");
-  await page.evaluate(() => navigator.sendBeacon("/paused", "unrelated"));
+  // Pausing must leave the page-owned override untouched. Remove the fixture
+  // before testing delivery through the browser's native method.
+  assert.equal(await page.evaluate(() => navigator.sendBeacon("/unused")), false);
+  await page.evaluate(() => {
+    Reflect.deleteProperty(navigator, "sendBeacon");
+    navigator.sendBeacon("/paused", "unrelated");
+  });
   await expect.poll(() => hits.includes("/paused")).toBe(true);
   await page.waitForTimeout(250);
   await waitForCount(17);
