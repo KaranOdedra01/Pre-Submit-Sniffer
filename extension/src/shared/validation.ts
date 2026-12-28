@@ -478,6 +478,25 @@ function validEvidence(attempt: Record<string, unknown>): boolean {
           !categories.every((c: unknown) => c === "email" || c === "phone" || c === "card") ||
           (categories.includes("card") && value.category !== "card")) return false;
     }
+    if (value.sources !== undefined) {
+      if (!Array.isArray(categories) || !Array.isArray(value.sources) ||
+          categories.length !== value.sources.length) return false;
+      const socket = attempt.requestApi === "websocket";
+      const hasBody = attempt.payloadType !== "none" && attempt.bodyByteLength !== 0;
+      for (const sources of value.sources) {
+        if (!Array.isArray(sources) || !sources.length || sources.length > 4 ||
+            new Set(sources).size !== sources.length) return false;
+        for (const source of sources) {
+          if (source === "query" || source === "query_base64") {
+            if (socket) return false;
+          } else if (source === "message" || source === "message_base64") {
+            if (!socket || !hasBody) return false;
+          } else if (source === "body" || source === "body_base64") {
+            if (socket || !hasBody) return false;
+          } else return false;
+        }
+      }
+    }
     if (value.editIds !== undefined) {
       if (!Array.isArray(categories) || !Array.isArray(value.editIds) ||
           value.editIds.length !== categories.length ||
@@ -508,7 +527,7 @@ function validEvidence(attempt: Record<string, unknown>): boolean {
   return (
     value === undefined ||
     (isRecord(value) &&
-      hasOnlyAllowedKeys(value, new Set(["category", "categories", "editIds", "timing", "action"])) &&
+      hasOnlyAllowedKeys(value, new Set(["category", "categories", "sources", "editIds", "timing", "action"])) &&
       typeof value.category === "string" &&
       ["email", "phone", "card", "none"].includes(value.category) &&
       typeof value.timing === "string" &&

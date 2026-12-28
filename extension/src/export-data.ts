@@ -95,6 +95,7 @@ export function summarizeReport(
           destinationOrigin,
           requestApi,
           method,
+          payloadType,
           inspectionStatus,
           evidence,
         } = e;
@@ -104,11 +105,13 @@ export function summarizeReport(
           destinationOrigin,
           requestApi,
           method,
+          payloadType,
           inspectionStatus,
           ...(e.browserObservation ? { browserObservation: e.browserObservation } : {}),
           evidence: evidence && {
             category: evidence.category,
-          ...(evidence.categories ? { categories: evidence.categories } : {}),
+            ...(evidence.categories ? { categories: evidence.categories } : {}),
+            ...(evidence.sources ? { sources: evidence.sources } : {}),
             timing: evidence.timing,
             action: evidence.action,
           },

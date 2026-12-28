@@ -1,5 +1,13 @@
 # Detection coverage
 
+## Interpreting matches in 1.2.0
+
+Email comparisons ignore capitalization in the domain only. The part before the @ sign remains case-sensitive. Phone matching rejects IPv4-shaped addresses with four valid octets, repeated punctuation and malformed parentheses. Unusual phone formatting can therefore be missed.
+
+The investigation lists each category's reported locations. A match can occur in more than one location. Base64 identifies a successful one-layer decoding step. A body label describes the supported representation seen by the wrapper. No HTTP header or content type is required. The WebSocket label applies only to the outgoing message.
+
+Older records and records that would exceed the 1,024-byte event limit with source labels can lack location details. Missing labels do not imply a missing match. Slow authorization, a worker restart or competing requests may still prevent independent metadata attribution.
+
 History updates can appear slightly after the underlying page activity. Network reports wait briefly for other reports from the same site and the dashboard groups rapid changes. Browser scheduling can extend these delays. Closing the browser or terminating a worker before a write completes can lose pending reports. A delayed history update does not delay the page-level protection decision.
 
 ## Frame navigation and browser compatibility

@@ -1,4 +1,12 @@
 {
+  "Page-reported match locations": {"hi":"पेज के अनुसार मिलान के स्थान","gu":"પેજ મુજબ મેળ મળેલાં સ્થાન"},
+  "This report did not record match locations.": {"hi":"इस रिपोर्ट में मिलान के स्थान दर्ज नहीं हुए।","gu":"આ અહેવાલમાં મેળ મળેલાં સ્થાન નોંધાયાં નથી."},
+  "URL query": {"hi":"URL क्वेरी","gu":"URL ક્વેરી"},
+  "WebSocket message": {"hi":"WebSocket संदेश","gu":"WebSocket સંદેશ"},
+  "JSON body": {"hi":"JSON सामग्री","gu":"JSON સામગ્રી"},
+  "Form data": {"hi":"फ़ॉर्म डेटा","gu":"ફોર્મ ડેટા"},
+  "URL-encoded body": {"hi":"URL-एन्कोड की गई सामग्री","gu":"URL-એન્કોડ કરેલી સામગ્રી"},
+  "Request body": {"hi":"अनुरोध की सामग्री","gu":"વિનંતીની સામગ્રી"},
   "Service worker asleep or unavailable": {"hi":"सेवा वर्कर उपलब्ध नहीं है","gu":"સર્વિસ વર્કર ઉપલબ્ધ નથી"},
   "Received an unexpected response from the service worker.": {"hi":"सेवा वर्कर से अनपेक्षित जवाब मिला।","gu":"સર્વિસ વર્કર તરફથી અણધાર્યો જવાબ મળ્યો."},
   "Chrome extension runtime API is unavailable.": {"hi":"Chrome एक्सटेंशन रनटाइम उपलब्ध नहीं है।","gu":"Chrome એક્સ્ટેન્શન રનટાઇમ ઉપલબ્ધ નથી."},

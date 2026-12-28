@@ -182,6 +182,7 @@ export async function checkProtection(page, popup, hits, site, other) {
   assert.equal(await send("/mixed", body), "AbortError");
   const mixed = await nextAttempt();
   assert.deepEqual(mixed.evidence.categories, ["card", "email", "phone"]);
+  assert.deepEqual(mixed.evidence.sources, [["body"], ["body"], ["body"]]);
   assert.equal(mixed.evidence.category, "card");
   assert.equal(mixed.evidence.editIds[1], null);
   assert.equal(mixed.evidence.action, "cancelled");
@@ -194,6 +195,12 @@ export async function checkProtection(page, popup, hits, site, other) {
   assert.equal(await send("/not-mixed", "prefix" + card), 200);
   assert.equal((await nextAttempt()).evidence.category, "none");
   assert.ok(!hits.includes("/mixed") && hits.includes("/not-mixed"));
+  const encoded = Buffer.from("other@EXAMPLE.invalid").toString("base64");
+  assert.equal(await send("/combined?x=" + encodeURIComponent(encoded), card), "AbortError");
+  const combined = await nextAttempt();
+  assert.deepEqual(combined.evidence.categories, ["card", "email"]);
+  assert.deepEqual(combined.evidence.sources, [["body"], ["query_base64"]]);
+  assert.ok(!hits.includes("/combined") && !JSON.stringify(combined).includes(encoded));
   const nested = new URLSearchParams({ data: JSON.stringify({ details: [card] }) }).toString();
   assert.equal(await send("/nested", nested), "AbortError");
   assert.equal((await nextAttempt()).evidence.category, "card");
@@ -303,11 +310,13 @@ export async function checkProtection(page, popup, hits, site, other) {
   const query = await nextAttempt();
   assert.equal(query.payloadType, "none");
   assert.equal(query.evidence.category, "email");
+  assert.deepEqual(query.evidence.sources, [["query"]]);
   const dashboard = await page.context().newPage();
   await dashboard.goto(new URL("dashboard.html", popup.url()).href);
   const row = dashboard.locator(".activity-row").filter({hasText:"fetch"}).first();
   await row.locator("summary").click({timeout: 5000});
   await expect(row.locator(".investigation")).toContainText("match in the URL query");
+  await expect(row.locator(".evidence-sources")).toContainText("Email · URL query");
   await dashboard.close();
   console.log("Deletion, inherited body, socket attribution, delayed warning, omission count and URL evidence passed");
 }

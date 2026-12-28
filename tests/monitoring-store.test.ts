@@ -216,6 +216,27 @@ describe("optional browser metadata", () => {
     }
     expect(notify).toHaveBeenCalledTimes(2);
   });
+  it("uses receipt time on slow writes and discards failed, ambiguous or invalidated pairs", async () => {
+    vi.useFakeTimers();
+    for (const outcome of ["saved", "failed", "revoked", "ambiguous"]) {
+      const notify = vi.fn();
+      const pending = new RequestCorrelation(notify);
+      const scope = reduceRequest(request);
+      if (!scope) throw Error("missing request");
+      let finish!: (saved: boolean) => void;
+      const retained = new Promise<boolean>(resolve => { finish = resolve; });
+      pending.add(scope);
+      pending.page(makeNetworkEvent(1, { evidence }), scope.documentId, Date.now(), retained);
+      if (outcome === "ambiguous")
+        pending.page(makeNetworkEvent(2), scope.documentId, Date.now());
+      vi.advanceTimersByTime(1500);
+      expect(notify).not.toHaveBeenCalled();
+      if (outcome === "revoked") pending.clear();
+      finish(outcome !== "failed");
+      await Promise.resolve();
+      expect(notify).toHaveBeenCalledTimes(outcome === "saved" ? 1 : 0);
+    }
+  });
   it("rejects page-supplied browser evidence and incompatible persisted evidence", () => {
     const attempt = { evidence, eventId: "net_000001", requestApi: "fetch", method: "POST",
       destinationOrigin: "https://collector.example", payloadType: "text", bodyByteLength: 5,
@@ -1285,6 +1306,7 @@ describe("Privacy report exports", () => {
       timestamp: end - 1,
       destinationOrigin: "https://www.google-analytics.com",
       evidence: { category: "email", categories: ["email", "phone"],
+        sources: [["body"], ["query_base64"]],
         editIds: ["evt_000001", null], timing: "before", action: "cancelled" },
     }),
     makeNetworkEvent(4, { timestamp: end, destinationOrigin: null }),
@@ -1312,6 +1334,8 @@ describe("Privacy report exports", () => {
     });
     expect(data.trackers[0]?.name).toBe("Google Analytics");
     expect(JSON.stringify(data)).toContain('"categories":["email","phone"]');
+    expect(JSON.stringify(data)).toContain('"sources":[["body"],["query_base64"]]');
+    expect(JSON.stringify(data)).toContain('"payloadType":"json_like"');
     expect(JSON.stringify(data)).not.toMatch(
       /tabId|frameId|eventId|fieldId|sequence|editIds|evt_000001/,
     );

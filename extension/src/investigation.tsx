@@ -1,9 +1,19 @@
 import { locale, t } from "./i18n";
 import { explanation, inspectionNote } from "./history";
-import type { FieldEvent, NetworkEvent } from "./shared/types";
+import type { FieldEvent, MatchSource, NetworkEvent } from "./shared/types";
 import { resolveEdits, type Link } from "./edit-links";
 
 const labels = { email: "Email", phone: "Phone number", card: "Possible card number" } as const;
+
+function locationLabel(source: MatchSource, event: NetworkEvent) {
+  const location = source.startsWith("query") ? t("URL query")
+    : source.startsWith("message") ? t("WebSocket message")
+    : event.payloadType === "json_like" ? t("JSON body")
+    : event.payloadType === "form_data" ? t("Form data")
+    : event.payloadType === "url_search_params" ? t("URL-encoded body")
+    : t("Request body");
+  return source.endsWith("_base64") ? location + " (Base64)" : location;
+}
 
 function confidence(event: NetworkEvent, links: Link[]) {
   if (!event.evidence || event.evidence.action === "unverified" ||
@@ -67,6 +77,15 @@ export function Investigation({ event, edits, advanced }: {
       <dl className="evidence-sources">
         <div><dt>{t("Field attribution")}</dt><dd>{confidence(event, links)}</dd></div>
         <div><dt>{t("Page report")}</dt><dd>{inspectionNote(event)}</dd></div>
+        {links.length > 0 && <div>
+          <dt>{t("Page-reported match locations")}</dt>
+          <dd>{event.evidence?.sources
+            ? links.map(({ kind }, index) => (
+              <p key={kind}><b>{t(labels[kind])}</b> · {event.evidence?.sources?.[index]
+                ?.map(source => locationLabel(source, event)).join(", ")}</p>
+            ))
+            : t("This report did not record match locations.")}</dd>
+        </div>}
         <div><dt>{t("Browser evidence")}</dt><dd>{event.browserObservation
           ? <>
               {t("Chrome observed matching request metadata. The page reported the field match. Delivery is unknown.")}

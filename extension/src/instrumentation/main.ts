@@ -10,7 +10,7 @@ import {
   extractSafeDestinationOrigin,
 } from "./payload-classifier";
 import { createTamperDetector } from "./tamper-detector";
-import { classify, matchCategories, type Candidate } from "./match";
+import { classify, matchDetails, type Candidate } from "./match";
 import { matchingType } from "../shared/field-context";
 import { isMode, type Mode } from "../shared/policy";
 import type { ContentNetworkAttempt, MatchEvidence } from "../shared/types";
@@ -127,9 +127,10 @@ function start() {
   function report(attempt: ContentNetworkAttempt, body: unknown, query?: string) {
     const now = Date.now();
     pruneFields(now);
-    const result = attempt.inspectionStatus !== "inspected_metadata" ? null
-      : attempt.payloadType === "none" && !query ? []
-      : matchCategories(body, fields.values(), now, query);
+    const details = attempt.inspectionStatus !== "inspected_metadata" ? null
+      : attempt.payloadType === "none" && !query ? { categories: [], sources: [] }
+      : matchDetails(body, fields.values(), now, query, attempt.requestApi === "websocket");
+    const result = details?.categories ?? null;
     const category = result?.[0] ?? "none";
     const degraded = changed.has(attempt.requestApi);
     let action: MatchEvidence["action"] =
@@ -170,7 +171,7 @@ function start() {
     }
     const evidence: MatchEvidence = {
       category,
-      ...(result?.length ? { categories: result } : {}),
+      ...(details?.categories.length ? { categories: details.categories, sources: details.sources } : {}),
       action,
       timing:
         category !== "none" ? "before" : sawSubmit ? "submit_seen" : "unknown",

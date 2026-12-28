@@ -1,8 +1,8 @@
 import { isMode, isRule, plausibleReport, policyKey, ruleKey } from "../shared/policy.js";
 import { sitePreferences } from "../shared/storage-reads.js";
-import { isContentNetworkAttempt } from "../shared/validation.js";
+import { getSerializedUtf8Bytes, isContentNetworkAttempt } from "../shared/validation.js";
 import { ChromeStorageMonitoringStore, type AppendNetworkEventsResult, type MonitoringRepository } from "../storage/monitoring-store.js";
-import type { NetworkEvent } from "../shared/types.js";
+import { MAX_NETWORK_EVENT_BYTES, type NetworkEvent } from "../shared/types.js";
 import { reduceRequest, RequestCorrelation } from "./observation.js";
 import {
   authorizeContentSender,
@@ -244,18 +244,23 @@ export async function networkMessage(
     return false;
   }
   const eventId = crypto.randomUUID();
-  const result = await saveReport(store, {
+  let event: NetworkEvent = {
     ...a, eventId, timestamp: received, schemaVersion: 1,
     tabId: auth.tabId, frameId: sender.frameId, pageOrigin: auth.pageOrigin,
     isThirdParty: a.destinationOrigin === auth.pageOrigin ? false : "unknown",
     trustProvenance: "main_world_untrusted_page_telemetry",
-  });
-  const saved = result.state.networkEvents.find(
-    (event) => event.eventId === eventId,
-  );
-  if (!result.recordedCount || !saved) return false;
-  if (pending && pending === observation && epoch === observationEpoch) {
-    pending.page(saved, sender.documentId, received);
+  };
+  if (event.evidence?.sources && getSerializedUtf8Bytes(event) > MAX_NETWORK_EVENT_BYTES) {
+    // Keep otherwise valid reports under the existing limit on long origins.
+    const evidence = { ...event.evidence };
+    delete evidence.sources;
+    event = { ...event, evidence };
   }
-  return true;
+  const retained = saveReport(store, event).then(result =>
+    result.recordedCount > 0 && result.state.networkEvents.some(item => item.eventId === eventId),
+  );
+  if (pending && pending === observation && epoch === observationEpoch) {
+    pending.page(event, sender.documentId, received, retained);
+  }
+  return retained;
 }

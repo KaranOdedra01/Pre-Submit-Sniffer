@@ -1,3 +1,11 @@
+# 1.2.0 detection and attribution
+
+On Windows with Node 22.18.0 and Chromium 161.0.8219.4, `npm run release:check` passed lint, type checking, 288 Vitest cases across 20 files, production build, 16 release and website tests and all four packaged browser suites. The package verifier checked 37 ZIP entries. `npm audit` reported zero known vulnerabilities.
+
+Across 12 synthetic payload representations, each set produced three correct matches (email, phone and card) and six correct negatives (prefixed and expired values). The 108 checks had no false positives, missed matches or unsupported inputs. This sample does not measure accuracy on arbitrary websites.
+
+In Chromium, a mixed POST attributed a card to the body and a Base64 email to the query. Strict mode prevented the test server from receiving it. The first matching fetch in the release run reached the worker in 4 ms and the alert appeared within 120 ms including polling. These are single observations. Unit tests simulate a 1,500 ms write and check that failed writes, ambiguous pairs and permission revocation withhold browser attribution.
+
 # 1.1.0 storage and sustained traffic
 
 `npm run release:check` passed lint, type checking, 283 Vitest cases across 20 files, production build, 16 release and site tests, and all four packaged Chromium suites. The ZIP contained 37 files. In the final run the first matching fetch reached the worker in 9 ms and the browser test observed the first alert within 134 ms including polling. These single measurements do not establish a typical latency.

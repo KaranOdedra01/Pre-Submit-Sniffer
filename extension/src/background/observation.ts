@@ -28,7 +28,7 @@ export function reduceRequest(d: RequestDetails): Scope | undefined {
 
 interface Group {
   browser?: Scope;
-  page?: { eventId: string; timestamp: number; eligible: boolean };
+  page?: { eventId: string; timestamp: number; eligible: boolean; retained: Promise<boolean> | undefined };
   ambiguous: boolean;
   timer: ReturnType<typeof setTimeout>;
 }
@@ -86,7 +86,7 @@ export class RequestCorrelation {
     }
   }
 
-  page(event: NetworkEvent, documentId: string, timestamp: number) {
+  page(event: NetworkEvent, documentId: string, timestamp: number, retained?: Promise<boolean>) {
     if (!event.destinationOrigin || event.requestApi === "websocket") return;
     const eligible = Boolean(
       event.evidence &&
@@ -101,10 +101,10 @@ export class RequestCorrelation {
     this.add({ tabId: event.tabId, frameId: event.frameId, documentId,
       pageOrigin: event.pageOrigin, destinationOrigin: event.destinationOrigin,
       method: event.method, resource: event.requestApi === "sendBeacon" ? "ping" : "xmlhttprequest",
-      timestamp }, event.eventId, eligible);
+      timestamp }, event.eventId, eligible, retained);
   }
 
-  add(scope: Scope, eventId?: string, eligible = true) {
+  add(scope: Scope, eventId?: string, eligible = true, retained?: Promise<boolean>) {
     const now = Date.now();
     if (now < this.suspendedUntil || Math.abs(now - scope.timestamp) > 750) return;
     const { tabId, frameId, documentId, pageOrigin, destinationOrigin, method, resource } = scope;
@@ -117,13 +117,23 @@ export class RequestCorrelation {
     }
     const group: Group = { ambiguous: false, ...previous, timer: setTimeout(() => {
       this.groups.delete(key);
-      if (!group.ambiguous && group.page?.eligible && group.browser &&
-          Math.abs(group.page.timestamp - group.browser.timestamp) <= 750)
-        this.annotate(group.page.eventId, group.browser);
+      const { page, browser } = group;
+      if (group.ambiguous || !page?.eligible || !browser ||
+          Math.abs(page.timestamp - browser.timestamp) > 750) return;
+      // Compare receipt times independently of write latency. Permission
+      // changes and overload also invalidate pairs waiting for a slow write.
+      if (!page.retained) {
+        this.annotate(page.eventId, browser);
+        return;
+      }
+      const generation = this.generation;
+      void page.retained.then(saved => {
+        if (saved && generation === this.generation) this.annotate(page.eventId, browser);
+      }, () => undefined);
     }, 750) };
     if (eventId !== undefined) {
       if (group.page) group.ambiguous = true;
-      group.page = { eventId, timestamp: scope.timestamp, eligible };
+      group.page = { eventId, timestamp: scope.timestamp, eligible, retained };
     } else {
       if (group.browser) group.ambiguous = true;
       group.browser = scope;

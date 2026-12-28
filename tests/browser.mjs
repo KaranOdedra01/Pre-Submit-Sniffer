@@ -417,6 +417,9 @@ try {
   await alerts.check();
   await ui.getByText("Settings and history").click();
   const initial = (await history()).networkEvents;
+  assert.deepEqual(initial.map(e => e.evidence.sources), [
+    [["body"]], [["body"]], [["body"]], [["message"]],
+  ]);
   assert.deepEqual(
     initial.map((e) => e.requestApi),
     ["fetch", "xhr", "sendBeacon", "websocket"],

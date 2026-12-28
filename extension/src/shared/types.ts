@@ -228,9 +228,12 @@ export type NetworkTrustProvenance = "main_world_untrusted_page_telemetry";
  * queries, credentials, and browser attribution fields.
  */
 export type MatchCategory = "email" | "phone" | "card";
+export type MatchSource = "body" | "query" | "message" | "body_base64" | "query_base64" | "message_base64";
 export interface MatchEvidence {
   readonly category: MatchCategory | "none";
   readonly categories?: readonly MatchCategory[];
+  // Parallel to categories. Older reports lack location metadata.
+  readonly sources?: readonly (readonly MatchSource[])[];
   // Assigned only in the isolated world. Null means multiple plausible edits.
   readonly editIds?: readonly (string | null)[];
   readonly timing: "before" | "submit_seen" | "unknown";

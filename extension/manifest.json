@@ -1,7 +1,7 @@
 {
   "manifest_version": 3,
   "name": "Pre-Submit Sniffer",
-  "version": "1.1.0",
+  "version": "1.2.0",
   "description": "See when supported requests match recent form input before submission. Review evidence locally and optionally stop eligible calls.",
   "action": {
     "default_title": "Pre-Submit Sniffer",

@@ -42,6 +42,18 @@ const linked: NetworkEvent = { ...e, timestamp: 15200, browserObservation: "onBe
   evidence: { category: "email", categories: ["email"], editIds: [edit.eventId],
     action: "observed", timing: "before" } };
 
+it("shows the reported location per category without attributing a source to legacy events", () => {
+  const event: NetworkEvent = { ...e, payloadType: "json_like", evidence: {
+    category: "email", timing: "before", action: "observed", categories: ["email", "phone"],
+    sources: [["body", "query_base64"], ["query"]],
+  }};
+  const { container, rerender } = render(<ActivityRow event={event} />);
+  expect(container).toHaveTextContent("Email · JSON body, URL query (Base64)");
+  expect(container).toHaveTextContent("Phone number · URL query");
+  rerender(<ActivityRow event={e} />);
+  expect(container).toHaveTextContent("This report did not record match locations.");
+});
+
 it("splits retained attempts at the midpoint and separates inspection from corroboration", () => {
   const calls: NetworkEvent[] = [
     { ...e, timestamp: 99 }, { ...e, timestamp: 100 },

@@ -1,8 +1,14 @@
 # Architecture
 
+## Match provenance and attribution in 1.2.0
+
+The matcher compares whole scalars from the body and query separately. It shares the existing Base64 traversal budget across both. Each category has a deduplicated list of locations in the optional `evidence.sources` array, aligned with `categories` and isolated-world `editIds`. The primary category and card-first ordering are unchanged. A source describes where the page reported a candidate match. It does not identify a script or resolve duplicate edits.
+
+After authorization and policy checks, the worker enters the page report into the comparison window using its original receipt time. A candidate pair must survive the quiet interval and the page event must be retained before annotation. Clearing comparisons invalidates outstanding confirmations. The worker still checks readiness, permissions, consent and retention before adding the browser marker.
+
 ## Storage and refresh behavior in 1.1.0
 
-The worker groups validated network reports from one page origin for up to 8 ms of scheduled time or 20 reports. An origin change flushes the current group. The worker checks each sender, document and policy before grouping. It assigns timestamps at receipt and checks consent and deletion cutoffs inside the serialized storage operation. Each caller checks its own event ID in the retained result before acknowledging the report or submitting it for browser correlation.
+The worker groups validated network reports from one page origin for up to 8 ms of scheduled time or 20 reports. An origin change flushes the current group. The worker checks each sender, document and policy before grouping. It assigns timestamps at receipt and checks consent and deletion cutoffs inside the serialized storage operation. Each caller checks its own event ID in the retained result before acknowledging the report.
 
 Overlapping consent and session reads can share unfinished work. Another queued operation invalidates the shared lookup. Successful and failed reads release the reference on settlement. No completed authorization result is cached. Duplicate batches and unchanged origin lists skip writes when the snapshot needs no repairs, eviction or expiry cleanup.
 

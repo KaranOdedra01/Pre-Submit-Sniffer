@@ -1,5 +1,5 @@
 import { afterEach, it, expect, vi } from "vitest";
-import { classify, match, matchCategories } from "../extension/src/instrumentation/match";
+import { classify, match, matchCategories, matchDetails } from "../extension/src/instrumentation/match";
 import { matchingType } from "../extension/src/shared/field-context";
 import { isContentNetworkAttempt } from "../extension/src/shared/validation";
 
@@ -11,6 +11,50 @@ const candidates = [
   classify("tel", phone, 0),
   classify("cc-number", card, 0),
 ].filter((c) => c !== null);
+
+it("keeps locations per category across repeated, mixed and encoded values", () => {
+  const body = JSON.stringify({ a: [email, email, btoa(card)], b: card });
+  const query = "?" + new URLSearchParams({ e: btoa(email), n: phone }).toString();
+  const result = matchDetails(body, candidates, 100, query);
+  expect(result).toEqual({
+    categories: ["card", "email", "phone"],
+    sources: [["body", "body_base64"], ["body", "query_base64"], ["query"]],
+  });
+  expect(matchDetails(JSON.stringify([card, btoa(card), email]), candidates, 100, query)).toEqual(result);
+  expect(matchDetails(body, candidates, 15000, query)).toEqual({ categories: [], sources: [] });
+  expect(matchDetails(body, candidates, 100, "?broken=%7B")).toBeNull();
+  expect(matchDetails(btoa(email), candidates, 100, query, true)).toEqual({
+    categories: ["email"], sources: [["message_base64"]],
+  });
+});
+
+it("normalizes only the email domain and excludes phone lookalikes", () => {
+  const active = classify("email", "Person@EXAMPLE.invalid", 0);
+  if (!active) throw Error("missing email");
+  expect(match("Person@example.INVALID", [active], 1)).toBe("email");
+  expect(match("person@example.invalid", [active], 1)).toBe("none");
+  const local = classify("tel", "192168100200", 0);
+  if (!local) throw Error("missing phone");
+  for (const lookalike of ["192.168.100.200", "(192168100200", "192--168100200", "192168)100200"]) {
+    expect(classify("tel", lookalike, 0)).toBeNull();
+    expect(match(lookalike, [local], 1)).toBe("none");
+  }
+  expect(match("(192) 168-100200", [local], 1)).toBe("phone");
+});
+
+it("rejects incompatible or unbounded location claims and reads old reports", () => {
+  const evidence = { category: "email", categories: ["email"], timing: "before", action: "observed" };
+  const a = { eventId: "page_attempt", requestApi: "fetch", method: "GET", timestamp: 1, sequence: 1,
+    payloadType: "none", bodyByteLength: 0, inspectionStatus: "inspected_metadata",
+    destinationOrigin: "https://example.invalid", evidence };
+  expect(isContentNetworkAttempt(a)).toBe(true);
+  expect(isContentNetworkAttempt({ ...a, evidence: { ...evidence, sources: [["query"]] } })).toBe(true);
+  for (const sources of [[], [[]], [["body"]], [["query", "query"]], [["query"], ["query"]],
+    [["message"]], [[email]], [[{query: email}]], ["query"]])
+    expect(isContentNetworkAttempt({ ...a, evidence: { ...evidence, sources } })).toBe(false);
+  expect(isContentNetworkAttempt({ ...a, requestApi: "websocket", method: "SEND", payloadType: "text",
+    bodyByteLength: 10, evidence: { ...evidence, sources: [["query"]] } })).toBe(false);
+});
 
 it("matches all three categories once in any edit order and keeps card priority", () => {
   const form = new FormData();

@@ -1,4 +1,4 @@
-import type { MatchCategory, MatchEvidence } from "../shared/types";
+import type { MatchCategory, MatchEvidence, MatchSource } from "../shared/types";
 
 type Category = MatchEvidence["category"];
 export interface Candidate {
@@ -27,8 +27,16 @@ function normalizedCard(text: string): string | null {
 // Preserve grouped telephone punctuation but avoid signed amounts and decimals.
 function normalizedNumber(text: string): string | null {
   if (text.length > 254 || !/^\+?[\d(][\d ().-]*[\d)]$/.test(text) ||
-      /^\+?\d+\.\d+$/.test(text)) return null;
+      /^\+?\d+\.\d+$/.test(text) || /[.-]\s*[.-]/.test(text)) return null;
+  if (/^\d{1,3}(?:\.\d{1,3}){3}$/.test(text) &&
+      text.split(".").every(octet => Number(octet) <= 255)) return null;
+  if (/[()]/.test(text) && !/^[^()]*\(\d+\)[^()]*$/.test(text)) return null;
   return text.replace(/[ ().-]/g, "");
+}
+
+function normalizedEmail(text: string) {
+  const at = text.lastIndexOf("@");
+  return at < 0 ? text : text.slice(0, at + 1) + text.slice(at + 1).toLowerCase();
 }
 
 export function classify(
@@ -40,7 +48,7 @@ export function classify(
   if (text.length > 254) return null;
   const expires = now + 15000;
   if (type === "email" && /^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(text))
-    return { category: "email", value: text, expires };
+    return { category: "email", value: normalizedEmail(text), expires };
   const value = type === "cc-number" ? normalizedCard(text) : normalizedNumber(text);
   if (!value) return null;
   if (type === "tel" && /^\+?[0-9]{10,15}$/.test(value))
@@ -174,45 +182,62 @@ function queryScalars(query?: string): string[] | null {
   return collectValues(paramValues.call(new NativeURLSearchParams(query.slice(1))));
 }
 
-export function matchCategories(
+export function matchDetails(
   body: unknown,
   candidates: Iterable<Candidate>,
   now: number,
   query?: string,
-): MatchCategory[] | null {
+  socket = false,
+): { categories: MatchCategory[]; sources: MatchSource[][] } | null {
   try {
     const bodyValues = body === undefined || body === null ? [] : scalars(body);
     if (!bodyValues) return null;
-    const queryValues = queryScalars(query);
+    const queryValues = socket ? [] : queryScalars(query);
     if (!queryValues) return null;
-    const combined = [...bodyValues, ...queryValues];
-    const expanded = [...combined];
-    // A single budget for all Base64 JSON documents across body and query.
-    const decodedBudget = { nodes: 256 };
-    for (const v of combined) {
-      const decoded = tryDecodeBase64(v);
-      if (decoded === undefined) continue;
-      if (!/^\s*[{"[]/.test(decoded)) expanded.push(decoded);
-      else {
-        const parsed = collectValues([decoded], true, decodedBudget);
-        if (!parsed) return null;
-        expanded.push(...parsed);
+    const active = new Map<MatchCategory, Set<string>>();
+    for (const candidate of candidates) {
+      if (now >= candidate.expires) continue;
+      const values = active.get(candidate.category) ?? new Set<string>();
+      values.add(candidate.value);
+      active.set(candidate.category, values);
+    }
+    const found = new Map<MatchCategory, Set<MatchSource>>();
+    function compare(raw: string, source: MatchSource) {
+      const text = raw.trim();
+      if (text.length > 254) return;
+      for (const [category, values] of active) {
+        const value = category === "email" ? normalizedEmail(text)
+          : category === "card" ? normalizedCard(text) : normalizedNumber(text);
+        if (!value || !values.has(value)) continue;
+        const sources = found.get(category) ?? new Set<MatchSource>();
+        sources.add(source);
+        found.set(category, sources);
       }
     }
-    const strings = new Set(expanded.map((v) => v.trim()));
-    const numbers = new Set([...strings].map(normalizedNumber));
-    const cards = new Set([...strings].map(normalizedCard));
-    const found = new Set<MatchCategory>();
-    for (const c of candidates) {
-      const values = c.category === "email" ? strings : c.category === "card" ? cards : numbers;
-      if (now < c.expires && values.has(c.value))
-        found.add(c.category);
+    // A single budget for all Base64 JSON documents across body and query.
+    const decodedBudget = { nodes: 256 };
+    for (const [values, source] of [[bodyValues, socket ? "message" : "body"], [queryValues, "query"]] as const) {
+      for (const raw of values) {
+        compare(raw, source);
+        const decoded = tryDecodeBase64(raw);
+        if (decoded === undefined) continue;
+        const parsed = /^\s*[{"[]/.test(decoded) ? collectValues([decoded], true, decodedBudget) : [decoded];
+        if (!parsed) return null;
+        for (const scalar of parsed) compare(scalar, `${source}_base64`);
+      }
     }
-    // Preserve the primary category for older views and prioritize card risk.
-    return (["card", "email", "phone"] as const).filter((c) => found.has(c));
+    const categories = (["card", "email", "phone"] as const).filter(c => found.has(c));
+    // Stable ordering even when a JSON object changes property order.
+    return { categories, sources: categories.map(c => [...(found.get(c) ?? [])].sort()) };
   } catch {
     return null;
   }
+}
+
+export function matchCategories(
+  body: unknown, candidates: Iterable<Candidate>, now: number, query?: string,
+): MatchCategory[] | null {
+  return matchDetails(body, candidates, now, query)?.categories ?? null;
 }
 
 export function match(
