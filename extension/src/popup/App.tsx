@@ -609,6 +609,7 @@ function ReadyPopupView({
   const droppedCount = history
     ? history.droppedEventCount + history.droppedNetworkEventCount
     : summary.droppedEventCount;
+  const losses = history ?? summary;
   const tabId = activeTab.tabId;
   const isOriginEligible = currentOrigin !== null && !activeTab.incognito;
   const isOriginPaused =
@@ -726,6 +727,12 @@ function ReadyPopupView({
               {droppedCount}
             </dd>
           </div>
+          {!!losses.capacityEvictions && <div className="flex justify-between px-3 py-2">
+            <dt>{t("Removed for space")}</dt><dd>{losses.capacityEvictions}</dd>
+          </div>}
+          {!!losses.legacyNetworkLoss && <div className="flex justify-between px-3 py-2">
+            <dt>{t("Older combined losses")}</dt><dd>{losses.legacyNetworkLoss}</dd>
+          </div>}
           {latest !== null && (
             <div className="flex items-center justify-between gap-2 px-3 py-2">
               <dt className="text-slate-600">{t("Last action")}</dt>

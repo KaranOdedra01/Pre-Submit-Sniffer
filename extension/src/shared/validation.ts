@@ -126,6 +126,8 @@ const PERSISTED_STATE_KEYS: ReadonlySet<string> = new Set([
   "maxNetworkEvents",
   "networkEvents",
   "droppedNetworkEventCount",
+  "capacityEvictions",
+  "legacyNetworkLoss",
 ]);
 
 const CONTENT_NETWORK_ATTEMPT_KEYS: ReadonlySet<string> = new Set([
@@ -184,6 +186,8 @@ const MONITORING_STATE_SUMMARY_KEYS: ReadonlySet<string> = new Set([
   "originEventCount",
   "droppedEventCount",
   "latestOriginEvent",
+  "capacityEvictions",
+  "legacyNetworkLoss",
   "pausedOrigins",
   "authorizedOrigins",
 ]);
@@ -359,7 +363,34 @@ export function isContentFieldBatchMessage(
   );
 }
 
+// Cache successful origin checks only within a single snapshot. Page and
+// network origins have different permitted schemes and must stay separate.
+class SnapshotOrigins {
+  private pages = new Set<string>();
+  private destinations = new Set<string>();
+
+  page(value: string) {
+    if (this.pages.has(value)) return true;
+    if (!isNormalizedPageOrigin(value)) return false;
+    this.pages.add(value);
+    return true;
+  }
+
+  destination(value: unknown) {
+    if (value === null) return true;
+    if (typeof value !== "string") return false;
+    if (this.destinations.has(value)) return true;
+    if (!isValidDestinationOrigin(value)) return false;
+    this.destinations.add(value);
+    return true;
+  }
+}
+
 export function isFieldEvent(value: unknown): value is FieldEvent {
+  return validField(value);
+}
+
+function validField(value: unknown, origins?: SnapshotOrigins): value is FieldEvent {
   if (!isRecord(value) || !hasOnlyAllowedKeys(value, FIELD_EVENT_KEYS)) {
     return false;
   }
@@ -392,7 +423,7 @@ export function isFieldEvent(value: unknown): value is FieldEvent {
     Number.isInteger(frameId) &&
     frameId >= -1 &&
     typeof value["pageOrigin"] === "string" &&
-    isNormalizedPageOrigin(value["pageOrigin"])
+    (origins ? origins.page(value["pageOrigin"]) : isNormalizedPageOrigin(value["pageOrigin"]))
   );
 }
 
@@ -421,7 +452,7 @@ function isRecordedLimitationEntry(
   );
 }
 
-function hasValidPersistedBaseFields(value: Record<string, unknown>): boolean {
+function hasValidPersistedBaseFields(value: Record<string, unknown>, origins?: SnapshotOrigins): boolean {
   const retentionMs = value["retentionMs"];
   const maxEvents = value["maxEvents"];
   const events = value["events"];
@@ -438,7 +469,7 @@ function hasValidPersistedBaseFields(value: Record<string, unknown>): boolean {
     maxEvents <= MONITORING_MAX_EVENTS &&
     Array.isArray(events) &&
     events.length <= maxEvents &&
-    events.every(isFieldEvent)
+    events.every(event => validField(event, origins))
   );
 }
 
@@ -574,6 +605,10 @@ export function isContentNetworkAttempt(
 }
 
 export function isNetworkEventStructure(value: unknown): value is NetworkEvent {
+  return validNetworkStructure(value);
+}
+
+function validNetworkStructure(value: unknown, origins?: SnapshotOrigins): value is NetworkEvent {
   if (!isRecord(value) || !hasOnlyAllowedKeys(value, NETWORK_EVENT_KEYS)) {
     return false;
   }
@@ -612,7 +647,7 @@ export function isNetworkEventStructure(value: unknown): value is NetworkEvent {
     NETWORK_API_TYPES.has(value["requestApi"]) &&
     typeof value["method"] === "string" &&
     NETWORK_HTTP_METHODS.has(value["method"]) &&
-    isValidDestinationOrigin(value["destinationOrigin"]) &&
+    (origins ? origins.destination(value["destinationOrigin"]) : isValidDestinationOrigin(value["destinationOrigin"])) &&
     typeof value["payloadType"] === "string" &&
     NETWORK_PAYLOAD_TYPES.has(value["payloadType"]) &&
     isValidBodyByteLength(value["bodyByteLength"]) &&
@@ -628,13 +663,17 @@ export function isNetworkEventStructure(value: unknown): value is NetworkEvent {
     Number.isInteger(frameId) &&
     frameId >= -1 &&
     typeof value["pageOrigin"] === "string" &&
-    isNormalizedPageOrigin(value["pageOrigin"])
+    (origins ? origins.page(value["pageOrigin"]) : isNormalizedPageOrigin(value["pageOrigin"]))
   );
 }
 
 export function isNetworkEvent(value: unknown): value is NetworkEvent {
+  return validNetworkEvent(value);
+}
+
+function validNetworkEvent(value: unknown, origins?: SnapshotOrigins): value is NetworkEvent {
   return (
-    isNetworkEventStructure(value) &&
+    validNetworkStructure(value, origins) &&
     getSerializedUtf8Bytes(value) <= MAX_NETWORK_EVENT_BYTES
   );
 }
@@ -669,6 +708,11 @@ export function isM1PersistedMonitoringState(
   );
 }
 
+function validLossCounts(value: Record<string, unknown>) {
+  return ["capacityEvictions", "legacyNetworkLoss"].every(key =>
+    value[key] === undefined || (isNonNegativeFiniteNumber(value[key]) && Number.isSafeInteger(value[key])));
+}
+
 export function isPersistedMonitoringState(
   value: unknown,
 ): value is PersistedMonitoringState {
@@ -676,6 +720,7 @@ export function isPersistedMonitoringState(
     return false;
   }
 
+  const origins = new SnapshotOrigins();
   const droppedEventCount = value["droppedEventCount"];
   const recordedLimitations = value["recordedLimitations"];
   const maxNetworkEvents = value["maxNetworkEvents"];
@@ -683,7 +728,7 @@ export function isPersistedMonitoringState(
   const droppedNetworkEventCount = value["droppedNetworkEventCount"];
 
   return (
-    hasValidPersistedBaseFields(value) &&
+    hasValidPersistedBaseFields(value, origins) &&
     isNonNegativeFiniteNumber(droppedEventCount) &&
     Number.isInteger(droppedEventCount) &&
     Array.isArray(recordedLimitations) &&
@@ -693,7 +738,8 @@ export function isPersistedMonitoringState(
     maxNetworkEvents <= MONITORING_MAX_NETWORK_EVENTS &&
     Array.isArray(networkEvents) &&
     networkEvents.length <= maxNetworkEvents &&
-    networkEvents.every(isNetworkEvent) &&
+    networkEvents.every(event => validNetworkEvent(event, origins)) &&
+    validLossCounts(value) &&
     isNonNegativeFiniteNumber(droppedNetworkEventCount) &&
     Number.isInteger(droppedNetworkEventCount)
   );
@@ -753,6 +799,7 @@ export function recoverPartialPersistedMonitoringState(
     maxNetworkEvents = rawMaxNetworkEvents;
   }
 
+  if (!validLossCounts(value)) return null;
   const rawDroppedNetworkCount = value["droppedNetworkEventCount"];
   let droppedNetworkEventCount = 0;
   if (rawDroppedNetworkCount !== undefined) {
@@ -762,7 +809,7 @@ export function recoverPartialPersistedMonitoringState(
     ) {
       return null;
     }
-    droppedNetworkEventCount = rawDroppedNetworkCount;
+    if (value.capacityEvictions !== undefined) droppedNetworkEventCount = rawDroppedNetworkCount;
   }
 
   const rawNetworkEvents = value["networkEvents"];
@@ -788,6 +835,9 @@ export function recoverPartialPersistedMonitoringState(
     recordedLimitations,
     maxNetworkEvents,
     networkEvents,
+    capacityEvictions: Number(value.capacityEvictions ?? 0),
+    legacyNetworkLoss: Number(value.legacyNetworkLoss ??
+      (value.capacityEvictions === undefined ? rawDroppedNetworkCount ?? 0 : 0)),
     droppedNetworkEventCount,
   };
 }
@@ -910,6 +960,7 @@ function isMonitoringStateSummary(
     Number.isInteger(value["totalEventCount"]) &&
     isNonNegativeFiniteNumber(value["originEventCount"]) &&
     Number.isInteger(value["originEventCount"]) &&
+    validLossCounts(value) &&
     isNonNegativeFiniteNumber(value["droppedEventCount"]) &&
     Number.isInteger(value["droppedEventCount"]) &&
     isOriginArray(value["pausedOrigins"]) &&

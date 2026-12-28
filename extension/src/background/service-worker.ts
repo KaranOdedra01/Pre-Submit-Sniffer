@@ -203,7 +203,9 @@ async function buildMonitoringStateSummary(
     originEventCount:
       originEvents.length +
       state.networkEvents.filter((e) => e.pageOrigin === currentOrigin).length,
-    droppedEventCount: state.droppedEventCount,
+    droppedEventCount: state.droppedEventCount + state.droppedNetworkEventCount,
+    capacityEvictions: state.capacityEvictions ?? 0,
+    legacyNetworkLoss: state.legacyNetworkLoss ?? 0,
     latestOriginEvent,
     pausedOrigins: state.pausedOrigins,
     authorizedOrigins: state.authorizedOrigins,

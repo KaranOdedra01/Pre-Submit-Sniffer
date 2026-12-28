@@ -3,6 +3,12 @@
 <p align="center"><strong>See when a website tries to send form data before you press Submit.</strong></p>
 <p align="center">Chrome desktop · v{{version}} · English · हिन्दी · ગુજરાતી</p>
 
+## Changes in {{version}}
+
+The extension now handles unusual URL whitespace more accurately and leaves detectable invalid fetch calls to Chrome. Request details distinguish locked bodies from unread streams. History separates missed reports from records removed for space. No new permissions are required.
+
+[Release notes and upgrade steps](docs/release-{{version}}.md)
+
 ## Install in Chrome
 
 <details>

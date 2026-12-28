@@ -210,7 +210,8 @@ it("bounds storage work across eight simulated hours of network bursts", async (
     expect(sessionReads).toHaveBeenCalledTimes(96 * 2);
     const state = await env.monitoringStore.getState();
     expect(state.networkEvents).toHaveLength(500);
-    expect(state.droppedNetworkEventCount).toBe(1420);
+    expect(state.capacityEvictions).toBe(1420);
+    expect(state.droppedNetworkEventCount).toBe(0);
     expect(state.networkEvents.map(e => e.sequence)).toEqual(
       Array.from({length: 500}, (_, i) => 1421 + i));
     const delayed = report();

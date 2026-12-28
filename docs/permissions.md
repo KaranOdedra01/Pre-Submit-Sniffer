@@ -1,6 +1,8 @@
 # Permissions and injection
 
-0.22.0 makes no permission changes. The popup checks the refreshed origin, access mode and active status before announcing that persistent monitoring is on. Removal feedback checks both the Chrome result and the refreshed authorized origins. In the dashboard, permission changes wait for Chrome and recheck the grant. **Recheck status** only inspects existing access and retries a missing listener when authorized.
+Version 1.3.1 keeps activeTab, scripting and storage. Browser observation and host access remain optional. Upgrading from 1.3.0 adds no permissions.
+
+The popup checks the refreshed origin, access mode and active status before announcing that persistent monitoring is on. Removal feedback checks both the Chrome result and the refreshed authorized origins. In the dashboard, permission changes wait for Chrome and recheck the grant. **Recheck status** only inspects existing access and retries a missing listener when authorized.
 
 0.21.0 adds optional `webRequest`. Required permissions and site access remain unchanged. The dashboard requests or removes this permission after a click and reads the grant from Chrome. The browser may require a full restart after the first grant. The grant does not establish that any request was visible.
 

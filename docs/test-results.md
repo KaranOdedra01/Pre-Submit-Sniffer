@@ -1,3 +1,12 @@
+# 1.3.1 request accuracy and history accounting
+
+On Windows with Node 22.18.0, `npm run release:check` passed ESLint, TypeScript, 294 Vitest cases across 20 files, the production build, 16 release and website tests, and all four suites against the extracted release ZIP.
+
+- Chromium 161.0.8219.4 verified destination and local server path for a URL starting with a nonbreaking space, native rejection of invalid fetch calls in Monitor, Warn and Strict, and locked Request handling. The first matching fetch reached the worker in 4 ms and the alert appeared within 123 ms in this run.
+- Browser tests covered worker reload, stale tabs, history clearing, site permissions, authorized frames, metadata observation, localized prompts, exports and a dashboard with 1,000 records. Chrome 159.0.8154.113 and Edge 159.0.4402.78 passed the normal and restricted loopback compatibility scenarios. No public sites were tested for this patch.
+- Storage tests inserted 501 field events and 501 network events. Both histories retained 500 records, with two capacity evictions and zero capture failures. A legacy total survived restart and expiry, then reset on global clearing.
+- All 37 extension files in the standalone GitHub folder matched the release ZIP byte for byte. The ZIP passed its integrity check and matched its SHA-256 companion. Verification was local to Windows. Cross-platform CI and publication remain separate.
+
 # 1.3.0 website compatibility and coverage
 
 With Node 22.18.0, `npm run release:check` passed lint, type checking, 290 Vitest cases in 20 files, production build, 16 release and website tests, all four packaged Chromium suites and verification of 37 ZIP entries. `npm audit` found zero known vulnerabilities. In the final run the first matching fetch reached the worker in 4 ms and the alert appeared within 136 ms including polling. These are single observations.

@@ -1,6 +1,6 @@
 import { summarizeReport } from "../extension/src/export-data";
 import { reduceRequest, RequestCorrelation } from "../extension/src/background/observation";
-import { isContentNetworkAttempt, isNetworkEvent } from "../extension/src/shared/validation";
+import { isContentNetworkAttempt, isNetworkEvent, isPersistedMonitoringState } from "../extension/src/shared/validation";
 import { summarizeWeek } from "../extension/src/week";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { normalizeContentInteractionsFromSender } from "../extension/src/shared/field-event-normalizer.js";
@@ -88,6 +88,40 @@ function makeNetworkEvent(
 }
 
 describe("storage work under load", () => {
+  it("keeps destination and page validation separate within each snapshot", async () => {
+    const store = new ChromeStorageMonitoringStore(createMemoryStorage());
+    const state = await store.getState();
+    const socket = "wss://collector.example";
+    const first = makeNetworkEvent(1, { destinationOrigin: socket });
+    expect(isPersistedMonitoringState({ ...state, networkEvents: [first] })).toBe(true);
+    expect(isPersistedMonitoringState({ ...state, networkEvents: [
+      first, makeNetworkEvent(2, { pageOrigin: socket }),
+    ] })).toBe(false);
+    expect(isPersistedMonitoringState({ ...state, capacityEvictions: -1 })).toBe(false);
+    expect(isPersistedMonitoringState({ ...state, legacyNetworkLoss: 1.5 })).toBe(false);
+  });
+
+  it("separates both FIFO limits from legacy totals, capture failures and expiry", async () => {
+    const local = createMemoryStorage();
+    const store = new ChromeStorageMonitoringStore(local);
+    const now = 1_700_000_001_000;
+    const initial = await store.getState(now);
+    local.rawData.set(MONITORING_STORAGE_KEY, { ...initial, capacityEvictions: undefined,
+      legacyNetworkLoss: undefined, droppedNetworkEventCount: 7 });
+    await store.appendEvents(Array.from({length: 501}, (_, i) => makeFieldEvent(i + 1)), now);
+    const { state } = await store.appendNetworkEvents(
+      Array.from({length: 501}, (_, i) => makeNetworkEvent(i + 1)), now);
+    expect(state.events).toHaveLength(500);
+    expect(state.networkEvents).toHaveLength(500);
+    expect(state).toMatchObject({ capacityEvictions: 2, legacyNetworkLoss: 7,
+      droppedEventCount: 0, droppedNetworkEventCount: 0 });
+    const restarted = new ChromeStorageMonitoringStore(local);
+    expect(await restarted.getState(now + state.retentionMs + 1)).toMatchObject({
+      events: [], networkEvents: [], capacityEvictions: 2, legacyNetworkLoss: 7 });
+    expect((await restarted.clearAllHistory(now + state.retentionMs + 2)).state)
+      .toMatchObject({ capacityEvictions: 0, legacyNetworkLoss: 0 });
+  });
+
   it("skips duplicate and unchanged writes without skipping retention", async () => {
     const local = createMemoryStorage();
     const store = new ChromeStorageMonitoringStore(local);
@@ -274,6 +308,8 @@ describe("WS1 ChromeStorageMonitoringStore", () => {
     const initial = await emptyStore.getState(1_700_000_000_000);
 
     expect(initial).toEqual({
+      capacityEvictions: 0,
+      legacyNetworkLoss: 0,
       schemaVersion: 1,
       globalEnabled: true,
       pausedOrigins: [],
@@ -853,7 +889,7 @@ describe("WS1 ChromeStorageMonitoringStore", () => {
     expect(appended.state.networkEvents).toHaveLength(500);
     expect(appended.state.networkEvents[0]?.eventId).toBe("net_000021");
     expect(appended.state.networkEvents[499]?.eventId).toBe("net_000520");
-    expect(appended.state.droppedNetworkEventCount).toBe(20);
+    expect(appended.state.capacityEvictions).toBe(20);
     // M1 events, pauses, grants, and limitations stay completely untouched
     expect(appended.state.events).toHaveLength(1);
     expect(appended.state.events[0]?.eventId).toBe("evt_000001");
@@ -968,17 +1004,17 @@ describe("WS1 ChromeStorageMonitoringStore", () => {
       typeof value === "object" && value !== null && "networkEvents" in value).length;
     stringify.mockRestore();
     expect(fullSnapshots).toBeLessThanOrEqual(6);
-    const dropped = result.state.droppedNetworkEventCount;
+    const dropped = result.state.capacityEvictions ?? 0;
     expect(dropped).toBeGreaterThan(250);
     expect(result.state.networkEvents).toEqual(largeNetBatch.slice(dropped));
-    expect(getSerializedUtf8Bytes({ ...result.state, droppedNetworkEventCount: dropped - 1,
+    expect(getSerializedUtf8Bytes({ ...result.state, capacityEvictions: dropped - 1,
       networkEvents: largeNetBatch.slice(dropped - 1) })).toBeGreaterThan(MAX_PERSISTED_STATE_BYTES);
 
     expect(getSerializedUtf8Bytes(result.state)).toBeLessThanOrEqual(
       MAX_PERSISTED_STATE_BYTES,
     );
     expect(result.state.networkEvents.length).toBeLessThan(400);
-    expect(result.state.droppedNetworkEventCount).toBeGreaterThan(0);
+    expect(result.state.capacityEvictions).toBeGreaterThan(0);
     // Must keep newest networkEvents (FIFO eviction)
     expect(
       result.state.networkEvents[result.state.networkEvents.length - 1]
@@ -1110,7 +1146,7 @@ describe("WS1 ChromeStorageMonitoringStore", () => {
     );
     expect(finalState.networkEvents.length).toBeGreaterThan(0);
     expect(finalState.networkEvents.length).toBeLessThan(300);
-    expect(finalState.droppedNetworkEventCount).toBeGreaterThan(0);
+    expect(finalState.capacityEvictions).toBeGreaterThan(0);
 
     // When non-M2 state alone exceeds 1 MiB, M1 mutation still succeeds with networkEvents cleared
     const oversizedM1Origins = Array.from(
@@ -1146,7 +1182,7 @@ describe("WS1 ChromeStorageMonitoringStore", () => {
     ]);
     expect(updatedM1.events).toHaveLength(1);
     expect(updatedM1.networkEvents).toEqual([]);
-    expect(updatedM1.droppedNetworkEventCount).toBe(1);
+    expect(updatedM1.capacityEvictions).toBe(1);
   });
 
   it("recovers valid M1 data from partially migrated M1/M2 storage while rejecting unsafe records", async () => {

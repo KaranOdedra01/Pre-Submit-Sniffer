@@ -1,3 +1,4 @@
+import { HistoryLosses } from "./history-losses";
 import { compareRequests } from "./request-comparison";
 import { ComparisonPanel } from "./comparison-panel";
 import { TrackerLabel, TrackerSummary } from "./tracker";
@@ -270,10 +271,7 @@ export function SiteReport({
                 "A form action alone does not mean data was sent. The extension can miss requests and page reports can be wrong.",
               )}
             </p>
-            {(history.droppedEventCount > 0 ||
-              history.droppedNetworkEventCount > 0) && (
-              <p>{t("Some records were dropped across all sites.")}</p>
-            )}
+            <HistoryLosses history={history} />
           </section>
         </aside>
       </div>

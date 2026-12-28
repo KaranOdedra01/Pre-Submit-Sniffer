@@ -1,5 +1,7 @@
 # Pre-Submit Sniffer setup in pictures
 
+For a 1.3.1 upgrade, keep the same installation folder, replace its contents with the new compiled files, click Reload on the extension card and refresh open tabs. Check that the card shows 1.3.1.
+
 Use Chrome on a computer. The images show Windows and Chrome for Testing. In the extension, open **Guide → Setup in pictures** for the instructions in English, हिन्दी or ગુજરાતી. Click any screenshot to see it at full size.
 
 ## Download and extract

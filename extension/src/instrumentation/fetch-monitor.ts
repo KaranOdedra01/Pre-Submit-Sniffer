@@ -91,9 +91,9 @@ function extractRequestBodyMetadata(
           inspectionStatus: "inspected_metadata",
         };
       }
-      let locked = false;
+      let locked = natives.streamLockedGetter?.call(stream) ?? false;
       if (natives.requestBodyUsedGetter !== undefined) {
-        locked = natives.requestBodyUsedGetter.call(input);
+        locked ||= natives.requestBodyUsedGetter.call(input);
       }
       return {
         payloadType: "readable_stream",
@@ -216,6 +216,12 @@ export function installFetchMonitor(
         const method = opaque
           ? "OTHER"
           : extractFetchMethod(input, snapshot, options.natives);
+        // Preserve native validation and rejection instead of prompting for
+        // calls that cannot be dispatched. Never clone or read a Request.
+        const rawMethod = methodInfo.value;
+        const invalidMethod = typeof rawMethod === "string" &&
+          (!/^[!#$%&'*+.^_`|~0-9A-Za-z-]+$/.test(rawMethod) ||
+            /^(CONNECT|TRACE|TRACK)$/i.test(rawMethod));
         const payload = opaque
           ? ({
               payloadType: "unsupported",
@@ -224,37 +230,42 @@ export function installFetchMonitor(
             } as const)
           : extractRequestBodyMetadata(input, snapshot, options.natives);
 
-        const flags: NetworkCoverageFlag[] = [];
-        if (dest.destinationUnverified) {
-          flags.push("destination_unverified");
-        }
+        const forbidsBody = method === "GET" || method === "HEAD";
+        const invalid = invalidMethod || (forbidsBody && !opaque &&
+          (body != null || payload.payloadType === "readable_stream"));
+        if (!invalid) {
+          const flags: NetworkCoverageFlag[] = [];
+          if (dest.destinationUnverified) {
+            flags.push("destination_unverified");
+          }
 
-        const attempt: ContentNetworkAttempt = {
-          eventId: options.nextEventId(),
-          requestApi: "fetch",
-          method,
-          destinationOrigin: dest.destinationOrigin,
-          payloadType: payload.payloadType,
-          bodyByteLength: payload.bodyByteLength,
-          inspectionStatus:
-            dest.opaqueScheme &&
-            payload.inspectionStatus === "inspected_metadata"
-              ? "uninspected_opaque"
-              : payload.inspectionStatus,
-          ...(flags.length > 0 ? { coverageFlags: flags } : {}),
-          timestamp: options.now(),
-          sequence: options.nextSequence(),
-        };
-        if (options.onAttempt(attempt, body, dest.query)) {
-          const abortError = NativeDOMException
-            ? new NativeDOMException(
-                "Cancelled by Pre-Submit Sniffer",
-                "AbortError",
-              )
-            : Object.assign(new Error("Cancelled by Pre-Submit Sniffer"), {
-                name: "AbortError",
-              });
-          return Promise.reject(abortError);
+          const attempt: ContentNetworkAttempt = {
+            eventId: options.nextEventId(),
+            requestApi: "fetch",
+            method,
+            destinationOrigin: dest.destinationOrigin,
+            payloadType: payload.payloadType,
+            bodyByteLength: payload.bodyByteLength,
+            inspectionStatus:
+              dest.opaqueScheme &&
+              payload.inspectionStatus === "inspected_metadata"
+                ? "uninspected_opaque"
+                : payload.inspectionStatus,
+            ...(flags.length > 0 ? { coverageFlags: flags } : {}),
+            timestamp: options.now(),
+            sequence: options.nextSequence(),
+          };
+          if (options.onAttempt(attempt, body, dest.query)) {
+            const abortError = NativeDOMException
+              ? new NativeDOMException(
+                  "Cancelled by Pre-Submit Sniffer",
+                  "AbortError",
+                )
+              : Object.assign(new Error("Cancelled by Pre-Submit Sniffer"), {
+                  name: "AbortError",
+                });
+            return Promise.reject(abortError);
+          }
         }
       } catch {
         // Fail open: instrumentation must never block or throw into native fetch().

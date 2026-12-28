@@ -1,5 +1,11 @@
 # Architecture
 
+## Request and history handling in 1.3.1
+
+The captured URL constructor resolves the original target against the document base. Fetch skips enforcement for detectable invalid method tokens, forbidden methods and GET or HEAD bodies. The native call runs once with its original arguments. Request inspection uses both the stream lock and prior-use getters without reading the body.
+
+Each validated snapshot keeps separate sets of checked page and destination origins. They expire when validation returns. ASCII byte counts use string length, with UTF-8 encoding for other text. The first read of an older profile moves combined network losses to legacyNetworkLoss. New capacityEvictions count records displaced by either history limit or by the combined byte limit. Capture failures retain separate field and network counters.
+
 ## Request coverage in 1.3.0
 
 The page installs the four request monitors independently. XHR needs both open and send. Partial installation disables the wrapper and attempts to restore the original methods. The monitor checks wrapper identity during configuration and every second thereafter. It retains detected gaps for that installation. The isolated script and popup both validate the bounded list of API names. The popup polls the top frame. Disposal invalidates a configured session. These diagnostics do not add stored fields or permissions.
@@ -80,7 +86,7 @@ The isolated bridge reserves the last four of 20 pending messages and the last t
 
 The optional Chrome listener shares a pending readiness lookup across requests with the same tab, frame, document and origin. The result is discarded on settlement. Clearing the correlation buffer invalidates outstanding results. More than 128 simultaneous pending observations clears pending correlation and suspends new comparisons for 1.5 seconds. Final annotation still checks readiness, permission and storage consent.
 
-Storage measures the serialized history once before trimming. Eviction subtracts each removed event's UTF-8 size and comma, adjusts for the dropped counter's digit count and verifies the final serialized size. It retains the largest newest suffix that fits. Field history and settings keep their existing priority.
+Storage measures the serialized history once before trimming. Eviction subtracts each removed event's UTF-8 size and comma, adjusts for the capacity counter's digit count and verifies the final serialized size. It retains the largest newest suffix that fits. Field history and settings keep their existing priority.
 
 ## Payload inspection in 0.23.0
 

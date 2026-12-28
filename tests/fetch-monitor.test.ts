@@ -1,3 +1,4 @@
+// @vitest-environment node
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { installFetchMonitor } from "../extension/src/instrumentation/fetch-monitor";
 import { installXhrMonitor } from "../extension/src/instrumentation/xhr-monitor";
@@ -38,6 +39,39 @@ describe("installFetchMonitor", () => {
     cleanups.push(handle.uninstall);
     return { globalMock, nativeFetch };
   }
+
+  it("uses native URL whitespace rules and skips invalid fetch calls", async () => {
+    const attempts: ContentNetworkAttempt[] = [];
+    const { globalMock, nativeFetch } = setup(a => { attempts.push(a); return false; });
+    for (const method of ["GET", "HEAD", "", " POST ", "TRACE"]) {
+      await globalMock.fetch("/test", { method, body: "sample" });
+    }
+    await globalMock.fetch(new Request("https://shop.example/", {
+      method: "POST", body: "sample",
+    }), { method: "GET" });
+    expect(nativeFetch).toHaveBeenCalledTimes(6);
+    expect(attempts).toHaveLength(0);
+    for (const url of ["/path", " https://other.example", "\u00a0https://other.example", "?q=test"]) {
+      await globalMock.fetch(url);
+      expect(attempts.at(-1)?.destinationOrigin).toBe(new URL(url, "https://shop.example").origin);
+    }
+  });
+
+  it("reports locked, released and consumed requests without changing their state", async () => {
+    const statuses: string[] = [];
+    const { globalMock } = setup(a => { statuses.push(a.inspectionStatus); return false; });
+    const req = new Request("https://shop.example/", { method: "POST", body: "sample" });
+    if (!req.body) throw new Error("Expected a request body");
+    const reader = req.body.getReader();
+    await globalMock.fetch(req);
+    expect(req.bodyUsed).toBe(false);
+    expect(req.body.locked).toBe(true);
+    reader.releaseLock();
+    await globalMock.fetch(req);
+    expect(await req.text()).toBe("sample");
+    await globalMock.fetch(req);
+    expect(statuses).toEqual(["uninspected_locked", "uninspected_stream", "uninspected_locked"]);
+  });
 
   it("handles non-object init values without skipping attempt telemetry", async () => {
     const attempts: ContentNetworkAttempt[] = [];

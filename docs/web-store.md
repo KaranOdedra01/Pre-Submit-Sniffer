@@ -1,5 +1,7 @@
 # Chrome Web Store review materials
 
+For 1.3.1, select Pre-Submit-Sniffer-1.3.1.zip with manifest.json at its root. Review the new history counters and the unchanged permissions before submission.
+
 This is a review worksheet. No publication or approval is implied.
 
 ## Submission fields

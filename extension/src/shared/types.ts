@@ -156,6 +156,8 @@ export interface PersistedMonitoringState {
   readonly maxNetworkEvents: number;
   readonly networkEvents: readonly NetworkEvent[];
   readonly droppedNetworkEventCount: number;
+  readonly capacityEvictions?: number;
+  readonly legacyNetworkLoss?: number;
 }
 
 export interface TemporaryTabAuthorization {
@@ -289,6 +291,8 @@ export interface MonitoringStateSummary {
   readonly totalEventCount: number;
   readonly originEventCount: number;
   readonly droppedEventCount: number;
+  readonly capacityEvictions?: number;
+  readonly legacyNetworkLoss?: number;
   readonly latestOriginEvent: FieldEvent | null;
   readonly pausedOrigins: readonly string[];
   readonly authorizedOrigins: readonly string[];

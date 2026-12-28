@@ -1,5 +1,7 @@
 # Threat model
 
+Version 1.3.1 preserves the original URL string during resolution. This reduces discrepancies in rule selection. Page telemetry remains untrusted. Validation reuses only successfully checked origins within one snapshot and checks page and destination schemes independently.
+
 A page can suppress, trigger or forge coverage and disposal events. The popup accepts only known API identifiers and never renders arbitrary page explanations. API replacement may reflect a legitimate framework or polyfill. The extension leaves replacements alone. A successful identity check cannot detect all bypasses or establish that a wrapper installed before activation is native.
 
 Match locations are untrusted page claims. The bridge and stored event validator accept only bounded lists of known locations aligned with the reported categories. They reject duplicates, incompatible request types and body claims for empty bodies. Browser metadata cannot verify a payload location. A possible browser match waits for a retained report and remains subject to permission and document checks even if storage is slow.

@@ -175,10 +175,8 @@ export function normalizeHttpMethod(
   if (typeof rawMethod !== "string") {
     return "OTHER";
   }
-  const upper = rawMethod.trim().toUpperCase();
-  if (upper.length === 0) {
-    return fallback;
-  }
+  const upper = rawMethod.toUpperCase();
+  if (!/^[A-Za-z]+$/.test(rawMethod)) return "OTHER";
   return ALLOWED_METHODS.has(upper as NetworkHttpMethod)
     ? (upper as NetworkHttpMethod)
     : "OTHER";
@@ -247,11 +245,11 @@ export function extractSafeDestinationOrigin(
   }
 
   try {
-    const trimmed = candidateUrl.trim();
+    // Let the URL parser decide which whitespace belongs to the path.
     const parsed =
       baseOrigin !== null
-        ? new natives.URLCtor(trimmed, baseOrigin)
-        : new natives.URLCtor(trimmed);
+        ? new natives.URLCtor(candidateUrl, baseOrigin)
+        : new natives.URLCtor(candidateUrl);
 
     const destinationOrigin = toNetworkDestinationOrigin(parsed.href);
     if (destinationOrigin === null) {

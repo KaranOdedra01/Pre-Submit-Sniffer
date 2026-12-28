@@ -136,6 +136,8 @@ export function createDefaultMonitoringState(): PersistedMonitoringState {
     recordedLimitations: [],
     maxNetworkEvents: MONITORING_MAX_NETWORK_EVENTS,
     networkEvents: [],
+    capacityEvictions: 0,
+    legacyNetworkLoss: 0,
     droppedNetworkEventCount: 0,
   };
 }
@@ -179,7 +181,7 @@ function enforceCombinedStateByteLimit(
   }
 
   const networkEvents = candidateState.networkEvents;
-  let droppedNetworkEventCount = candidateState.droppedNetworkEventCount;
+  let capacityEvictions = candidateState.capacityEvictions ?? 0;
 
   // Combined byte eviction may drop only M2 networkEvents (FIFO), never M1 events or settings.
   // Account for each removed JSON element, its comma and counter growth.
@@ -188,11 +190,11 @@ function enforceCombinedStateByteLimit(
   for (const event of networkEvents) {
     removed++;
     bytes -= getSerializedUtf8Bytes(event) + (removed < networkEvents.length ? 1 : 0);
-    const previousDigits = String(droppedNetworkEventCount).length;
-    droppedNetworkEventCount += 1;
-    bytes += String(droppedNetworkEventCount).length - previousDigits;
+    const previousDigits = String(capacityEvictions).length;
+    capacityEvictions += 1;
+    bytes += String(capacityEvictions).length - previousDigits;
     if (bytes > MAX_PERSISTED_STATE_BYTES) continue;
-    const state = { ...candidateState, networkEvents: networkEvents.slice(removed), droppedNetworkEventCount };
+    const state = { ...candidateState, networkEvents: networkEvents.slice(removed), capacityEvictions };
     if (getSerializedUtf8Bytes(state) <= MAX_PERSISTED_STATE_BYTES) return { ok: true, state };
   }
 
@@ -217,8 +219,8 @@ function boundStateForM1Mutation(
   return {
     ...candidate,
     networkEvents: [],
-    droppedNetworkEventCount:
-      candidate.droppedNetworkEventCount + candidate.networkEvents.length,
+    capacityEvictions:
+      (candidate.capacityEvictions ?? 0) + candidate.networkEvents.length,
   };
 }
 
@@ -368,6 +370,14 @@ export class ChromeStorageMonitoringStore implements MonitoringRepository {
       }
     }
 
+    // Earlier profiles combined missed requests and FIFO eviction. Preserve
+    // the total separately rather than guessing how to split it.
+    if (baseState.capacityEvictions === undefined) {
+      baseState = { ...baseState, capacityEvictions: 0,
+        legacyNetworkLoss: baseState.droppedNetworkEventCount, droppedNetworkEventCount: 0 };
+      migrated = true;
+    }
+
     // Legacy profiles migrate on first read. A disagreement must never restore
     // permission to monitor. Only an explicit user action can resume it.
     if (saved !== undefined && (!consent ||
@@ -409,8 +419,8 @@ export class ChromeStorageMonitoringStore implements MonitoringRepository {
       networkFifoEvicted > 0
         ? retainedNetworkEvents.slice(networkFifoEvicted)
         : retainedNetworkEvents;
-    const nextDroppedNetworkCount =
-      baseState.droppedNetworkEventCount +
+    const nextEvictions =
+      (baseState.capacityEvictions ?? 0) + retainedEvents.length - boundedEvents.length +
       networkFifoEvicted;
 
     const retainedLimitations = pruneExpiredLimitations(
@@ -422,7 +432,7 @@ export class ChromeStorageMonitoringStore implements MonitoringRepository {
       migrated ||
       boundedEvents.length !== baseState.events.length ||
       boundedNetworkEvents.length !== baseState.networkEvents.length ||
-      nextDroppedNetworkCount !== baseState.droppedNetworkEventCount ||
+      nextEvictions !== baseState.capacityEvictions ||
       retainedLimitations.length !== baseState.recordedLimitations.length;
 
     const candidateState: PersistedMonitoringState = changed
@@ -430,7 +440,7 @@ export class ChromeStorageMonitoringStore implements MonitoringRepository {
           ...baseState,
           events: boundedEvents,
           networkEvents: boundedNetworkEvents,
-          droppedNetworkEventCount: nextDroppedNetworkCount,
+          capacityEvictions: nextEvictions,
           recordedLimitations: retainedLimitations,
         }
       : baseState;
@@ -448,8 +458,8 @@ export class ChromeStorageMonitoringStore implements MonitoringRepository {
         state: {
           ...candidateState,
           networkEvents: [],
-          droppedNetworkEventCount:
-            candidateState.droppedNetworkEventCount +
+          capacityEvictions:
+            (candidateState.capacityEvictions ?? 0) +
             candidateState.networkEvents.length,
         },
         changed: true,
@@ -462,8 +472,7 @@ export class ChromeStorageMonitoringStore implements MonitoringRepository {
         changed ||
         byteBounded.state.networkEvents.length !==
           candidateState.networkEvents.length ||
-        byteBounded.state.droppedNetworkEventCount !==
-          candidateState.droppedNetworkEventCount,
+        byteBounded.state.capacityEvictions !== candidateState.capacityEvictions,
     };
   }
 
@@ -555,6 +564,7 @@ export class ChromeStorageMonitoringStore implements MonitoringRepository {
       const nextState = boundStateForM1Mutation({
         ...state,
         events: fifoBounded,
+        capacityEvictions: (state.capacityEvictions ?? 0) + combined.length - fifoBounded.length,
       });
       await this.writeState(nextState);
 
@@ -650,10 +660,8 @@ export class ChromeStorageMonitoringStore implements MonitoringRepository {
       const candidateState: PersistedMonitoringState = {
         ...state,
         networkEvents: fifoBounded,
-        droppedNetworkEventCount:
-          state.droppedNetworkEventCount +
-          droppedOversizedCount +
-          fifoEvictedCount,
+        droppedNetworkEventCount: state.droppedNetworkEventCount + droppedOversizedCount,
+        capacityEvictions: (state.capacityEvictions ?? 0) + fifoEvictedCount,
       };
 
       const byteBounded = enforceCombinedStateByteLimit(candidateState);
@@ -867,6 +875,8 @@ export class ChromeStorageMonitoringStore implements MonitoringRepository {
         ...state,
         events: [],
         droppedEventCount: 0,
+        capacityEvictions: 0,
+        legacyNetworkLoss: 0,
         networkEvents: [],
         droppedNetworkEventCount: 0,
       });

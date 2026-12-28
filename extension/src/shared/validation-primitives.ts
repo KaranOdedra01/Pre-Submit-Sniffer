@@ -145,7 +145,8 @@ export const NETWORK_COVERAGE_FLAGS: ReadonlySet<string> =
 const utf8Encoder = new TextEncoder();
 
 export function getUtf8ByteLength(value: string): number {
-  return utf8Encoder.encode(value).byteLength;
+  // Serialized event metadata is usually ASCII. Avoid a byte array per event.
+  return /^[\p{ASCII}]*$/u.test(value) ? value.length : utf8Encoder.encode(value).byteLength;
 }
 
 export function getSerializedUtf8Bytes(value: unknown): number {

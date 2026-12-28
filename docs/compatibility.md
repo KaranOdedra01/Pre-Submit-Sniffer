@@ -1,5 +1,7 @@
 # Browser compatibility checks
 
+The 1.3.1 controlled cases cover a leading nonbreaking space with two loopback origins, invalid fetch calls across all three modes, and a locked Request stream. See [test results](test-results.md) for run details.
+
 Build with `npm run build` and install Playwright Chromium as described in the README. The release suite runs a loopback form in a disposable Chromium profile. It uses a restrictive content security policy and an email text field with a [trailing passkey hint](https://developer.mozilla.org/en-US/docs/Web/HTML/Reference/Attributes/autocomplete). It checks a single server receipt, same-origin observed email evidence and absence of the synthetic string from history.
 
 For optional public-page checks, use a machine with the corresponding browsers installed. Close any unrelated work in the test environment. The commands use fresh headless profiles, temporary developer mode and the local build. They never open your existing browser profile.

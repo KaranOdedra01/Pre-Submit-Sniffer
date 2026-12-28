@@ -39,6 +39,33 @@ export async function checkProtection(page, popup, hits, site, other) {
     }
   }, [path, body]);
 
+  async function invalidCalls(value) {
+    const failures = await page.evaluate(body => Promise.all(
+      ["GET", "HEAD", "", " POST "].map(method =>
+        fetch("/invalid-fetch", {method, body}).then(() => "sent", error => error.name)),
+    ), value);
+    assert.deepEqual(failures, Array(4).fill("TypeError"));
+    assert.ok(!hits.includes("/invalid-fetch"));
+  }
+  await invalidCalls(edited);
+  const spaced = "\u00a0" + other + "/whitespace";
+  assert.equal(await send(spaced, "sample"), 200);
+  assert.equal((await nextAttempt()).destinationOrigin, site);
+  assert.ok(hits.includes(new URL(spaced, site).pathname));
+
+  const locked = await page.evaluate(async () => {
+    const request = new Request("/locked", { method: "POST", body: "fixture" });
+    const reader = request.body.getReader();
+    try {
+      return await fetch(request).then(() => "sent", error => error.name);
+    } finally {
+      reader.releaseLock();
+    }
+  });
+  assert.equal(locked, "TypeError");
+  assert.equal((await nextAttempt()).inspectionStatus, "uninspected_locked");
+  assert.ok(!hits.includes("/locked"));
+
   // An application can override values() even though native fetch never calls it.
   for (const kind of ["params", "form"]) {
     const outcome = await page.evaluate(async (type) => {
@@ -120,6 +147,7 @@ export async function checkProtection(page, popup, hits, site, other) {
     return ws;
   }, edited);
   await page.locator("#standalone").fill(edited);
+  await invalidCalls(edited);
   await socket.evaluate(ws => ws.send("ping"));
   const ping = await nextAttempt();
   assert.equal(ping.requestApi, "websocket");
@@ -271,6 +299,7 @@ export async function checkProtection(page, popup, hits, site, other) {
   ));
   const delayed = "delayed@example.invalid";
   await page.locator("#standalone").fill(delayed);
+  await invalidCalls(delayed);
   const dialog = page.waitForEvent("dialog", {timeout: 5000});
   const pending = send("/delayed", delayed);
   const warning = await dialog;

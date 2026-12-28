@@ -14,6 +14,8 @@ For privacy questions use [project support](https://github.com/KaranOdedra01/Pre
 
 For each matching category the extension can save where a match was reported and whether comparison used Base64 decoding. Detailed JSON exports include these labels and the payload type. They omit edit identifiers, field names, parameter keys, raw queries, encoded strings and decoded values. Daily totals omit the per-event details.
 
+History includes aggregate counts across all sites. Missed actions count reports the extension could not record. Removed for space counts records displaced by storage limits. Older combined losses preserve previous request totals whose causes cannot be separated. Expiration and manual deletion do not add to these counts. Clearing all history resets the totals. Clearing a single site preserves them.
+
 During bursts, the worker briefly groups sanitized request reports from the same page origin before saving. This does not change what is stored, how long history is retained or which sites are monitored. History clearing still applies to older reports that are waiting to be saved.
 
 If Chrome cannot confirm the local storage restriction, the worker declines new monitoring requests, stops browser observation and asks previously active documents to stop. This does not delete existing history. The worker checks storage access again when it starts again.

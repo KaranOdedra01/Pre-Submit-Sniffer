@@ -1,12 +1,21 @@
-# Pre-Submit Sniffer 1.3.0
+# Pre-Submit Sniffer 1.3.1
 
 **[Visit the live website](https://karanodedra01.github.io/Pre-Submit-Sniffer/)** · [Screenshots](https://karanodedra01.github.io/Pre-Submit-Sniffer/#screenshots) · [Installation guide](https://karanodedra01.github.io/Pre-Submit-Sniffer/#install)
 
 A local-first Chrome Manifest V3 extension that helps you see when websites read sensitive form fields or attempt to send matching data before you intentionally submit a form. Page telemetry is best-effort and server delivery remains unverified.
 
-**[Download v1.0.0 for desktop Chrome (ZIP)](https://github.com/KaranOdedra01/Pre-Submit-Sniffer/releases/download/v1.0.0/Pre-Submit-Sniffer-1.0.0.zip)** · [SHA-256 checksum](https://github.com/KaranOdedra01/Pre-Submit-Sniffer/releases/download/v1.0.0/Pre-Submit-Sniffer-1.0.0.zip.sha256) · [Release notes](https://github.com/KaranOdedra01/Pre-Submit-Sniffer/releases/tag/v1.0.0)
+**[Download v1.3.1 for desktop Chrome (ZIP)](https://github.com/KaranOdedra01/Pre-Submit-Sniffer/releases/download/v1.3.1/Pre-Submit-Sniffer-1.3.1.zip)** · [SHA-256 checksum](https://github.com/KaranOdedra01/Pre-Submit-Sniffer/releases/download/v1.3.1/Pre-Submit-Sniffer-1.3.1.zip.sha256) · [Release notes](https://github.com/KaranOdedra01/Pre-Submit-Sniffer/releases/tag/v1.3.1)
 
-The source tree is at **1.3.0**. The published download above is **1.0.0**. Build from source for the latest fixes and match details. If request checks stop, the popup lists affected APIs when available. Reload the page and activate monitoring again. In **Live activity**, expand a request to see where the page reported each match, including URL queries, request bodies and WebSocket messages. A Base64 label means the matcher decoded a string before comparing it. Browser evidence remains a separate metadata check. See the [coverage limits](docs/detection-limitations.md).
+## Changes in 1.3.1
+
+- Destination checks now resolve unusual whitespace the same way as the URL parser. Detectable invalid fetch calls go to the browser without a warning or cancellation.
+- Request details distinguish a locked or previously used body from an unread stream.
+- **Missed actions** and **Removed for space** separate capture gaps from storage limits. Older combined request totals remain visible until you clear all history.
+- History validation reuses origin checks within each read. This update adds no permissions.
+
+See the [release notes](docs/release-1.3.1.md) and [test results](docs/test-results.md). The versioned links above target the GitHub release. If the assets are unavailable, use the source build instructions below.
+
+If request checks stop, the popup lists affected APIs when available. Reload the page and activate monitoring again. In **Live activity**, expand a request to see where the page reported each match, including URL queries, request bodies and WebSocket messages. A Base64 label means the matcher decoded a string before comparing it. Browser evidence remains a separate metadata check. See the [coverage limits](docs/detection-limitations.md).
 
 ### Quick install
 
@@ -24,13 +33,13 @@ This GitHub release has not been reviewed by the Chrome Web Store. Updates are m
 
 See the [privacy policy](docs/privacy-policy.md), [browser test scope](docs/compatibility.md) and [coverage limits](docs/detection-limitations.md).
 
-Version 0.34.0 handles a trailing `webauthn` hint on supported autocomplete fields. The extension does not inspect passkeys. See the [compatibility checks](docs/compatibility.md) for the distinction between public-page checks and controlled transmission tests.
+Supported fields can include a trailing `webauthn` autocomplete hint. Passkeys remain outside the monitoring scope. See the [compatibility checks](docs/compatibility.md) for the distinction between public-page checks and controlled transmission tests.
 
-Version 0.33.0 adds package checks for unexpected manifest fields and embedded content, plus a [Windows and Linux archive comparison](docs/github-publishing.md).
+The release pipeline checks for unexpected manifest fields and embedded content. CI also runs a [Windows and Linux archive comparison](docs/github-publishing.md).
 
-Version 0.32.0 recognizes Base64-encoded JSON strings as well as objects and arrays. Card comparisons accept digits grouped with spaces or hyphens. See the [coverage limits](docs/detection-limitations.md) and [synthetic results](docs/test-results.md).
+The matcher recognizes Base64-encoded JSON strings as well as objects and arrays. Card comparisons accept digits grouped with spaces or hyphens. See the [coverage limits](docs/detection-limitations.md) and [synthetic results](docs/test-results.md).
 
-Version 0.31.0 rechecks previously active documents after iframe navigation. Embedded frames still need permission for their own origins. If Chrome clears temporary access during navigation, reopen the popup and activate the tab again. Automated release checks use Playwright Chromium on Windows and Linux. Other browsers have not been certified.
+The extension rechecks previously active documents after iframe navigation. Embedded frames still need permission for their own origins. If Chrome clears temporary access during navigation, reopen the popup and activate the tab again. Automated release checks use Playwright Chromium on Windows and Linux. Other browsers have not been certified.
 
 1. Open **Guide** and try the simulated playground without granting site access. Use synthetic data.
 2. On a regular website, open the extension before typing. **Not started** means you can choose **Activate on this tab**. For future visits, review the address pattern under **Settings and history** before choosing **Always monitor this site**. Sites on non-default ports require per-tab activation.
@@ -55,7 +64,7 @@ If paused, check both the site and global settings. If authorized but unavailabl
 Follow these steps to load the extension locally (see the full [18-step illustrated guide](docs/setup.md) for download/extract and offline practice screenshots):
 
 **1. Build or download the extension folder**
-- **GitHub release** — [Download the compiled extension ZIP](https://github.com/KaranOdedra01/Pre-Submit-Sniffer/releases/download/v1.0.0/Pre-Submit-Sniffer-1.0.0.zip), [check its SHA-256 digest](docs/github-publishing.md#build-and-verify) and extract it to a permanent folder.
+- **GitHub release** — [Download the compiled extension ZIP](https://github.com/KaranOdedra01/Pre-Submit-Sniffer/releases/download/v1.3.1/Pre-Submit-Sniffer-1.3.1.zip), [check its SHA-256 digest](docs/github-publishing.md#build-and-verify) and extract it to a permanent folder.
 - **Source checkout or GitHub Code → Download ZIP** — Extract first, install Node 22.18 or a newer 22.x release, open a terminal beside `package.json` and run `npm ci` followed by `npm run build`. Use `dist/`. The source `extension/` folder lacks compiled scripts.
 - **Standalone GitHub bundle** — If you received a generated `GitHub-Upload-…` folder, use the built `extension/` inside it.
 

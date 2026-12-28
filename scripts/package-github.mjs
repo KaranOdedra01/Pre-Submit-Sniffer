@@ -31,6 +31,7 @@ for (const name of [
   "learning.png",
   "export.png",
   "privacy-policy.md",
+  "release-" + version + ".md",
   "tracker-list.md",
   "detection-limitations.md",
 ]) {

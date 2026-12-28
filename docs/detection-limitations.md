@@ -1,6 +1,6 @@
 # Detection coverage
 
-## Troubleshooting in 1.3.0
+## Troubleshooting in 1.3.1
 
 The popup can name fetch, XHR, sendBeacon and WebSocket when installation fails or a periodic check finds a changed method. A navigator instance override or a changed XHR or WebSocket prototype can also trigger a warning. Unaffected monitors can keep reporting. A changed wrapper that still forwards calls can produce unverified evidence. A bypass can produce no report at all.
 
@@ -60,6 +60,8 @@ The dashboard range counts retained activity matching the chosen filters. Page s
 | Other frames | A persistent grant for the frame origin and a document handshake are required. Temporary top-frame grants exclude child frames. | Chromium tested with two preauthorized synthetic hosts and an unauthorized sibling. |
 | Optional Chrome observation | HTTP(S) fetch and XHR share the xmlhttprequest class. Beacon uses ping. Both hosts need access. Only compatible metadata for inspected matches is annotated. | Passive only. No WebSocket frames, headers, bodies, preflight correlation or delivery verification. |
 | Closed shadow roots, workers, native channels, saved APIs | May be invisible | None |
+
+The fetch monitor leaves known invalid methods and detectable GET or HEAD calls with a body to native validation without prompting. It does not try to reproduce every browser validation rule. The URL parser receives the original string, including nonbreaking spaces. A locked or previously consumed Request body is marked separately from an unread, unlocked stream.
 
 When a fetch inherits a Request body, including with a null body override, the stream stays unread and the report remains unverified. A bodyless request can still match a supported URL query.
 

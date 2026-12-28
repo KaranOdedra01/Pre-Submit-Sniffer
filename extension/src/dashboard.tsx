@@ -1,3 +1,4 @@
+import { HistoryLosses } from "./history-losses";
 import type { NetworkEvent } from "./shared/types";
 import { policyKeys, isPolicyKey } from "./shared/storage-reads";
 import { ExportReport } from "./export-report";
@@ -604,13 +605,7 @@ export function Dashboard() {
                 </PageWindow>
                 <p className="foot">
                   {t("Select a row to see what happened. Times are local.")}{" "}
-                  {history.droppedNetworkEventCount > 0 && (
-                    <>
-                      {t("Some request reports are missing (")}
-                      {history.droppedNetworkEventCount}{" "}
-                      {t("across all sites).")}
-                    </>
-                  )}
+                  <HistoryLosses history={history} />
                 </p>
               </section>
               <aside>
