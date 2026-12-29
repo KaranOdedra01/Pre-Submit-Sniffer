@@ -17,6 +17,14 @@ const server = createServer((req, res) => {
       '<iframe src="http://child.invalid"></iframe><iframe src="http://other.invalid"></iframe>' : ""));
 });
 await new Promise(r => server.listen(0, "127.0.0.1", r));
+// The dashboard needs the worker to serve history before it renders permission status.
+async function waitForWorker(profile) {
+  const isWorker = worker => worker.url().endsWith("/service-worker.js");
+  if (!profile.serviceWorkers().some(isWorker)) {
+    await profile.waitForEvent("serviceworker", { predicate: isWorker, timeout: 10000 });
+  }
+}
+
 let context;
 try {
   await cp(dist, fixture, { recursive: true });
@@ -34,6 +42,7 @@ try {
       "--host-resolver-rules=MAP *.invalid 127.0.0.1:" + server.address().port],
   });
   context = await launch();
+  await waitForWorker(context);
   const client = await context.browser().newBrowserCDPSession();
   const {id} = (await client.send("Extensions.getExtensions")).extensions[0];
   let ui = await context.newPage();
@@ -46,6 +55,7 @@ try {
   // A fresh Chrome profile may start sending webRequest events only after restart.
   await context.close();
   context = await launch();
+  await waitForWorker(context);
   ui = await context.newPage();
   await ui.goto("chrome-extension://" + id + "/dashboard.html");
   assert.equal(await permission(), true);
