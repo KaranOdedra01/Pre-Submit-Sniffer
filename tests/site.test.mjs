@@ -1,3 +1,4 @@
+import { runInContext } from "node:vm";
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
@@ -82,4 +83,48 @@ test("project crawler files point to the one canonical landing page", () => {
   assert.deepEqual(read("site/sitemap.txt").trimEnd().split(/\r?\n/), [url]);
   const rules = read("site/robots.txt").split(/\r?\n/).filter(Boolean);
   assert.deepEqual(rules, ["User-agent: *", "Allow: " + new URL(url).pathname, "Sitemap: " + sitemap]);
+});
+
+test("homepage keeps the diagram and demo local and defers gallery images", () => {
+  for (const el of doc.querySelectorAll('img[src],script[src],link[rel="stylesheet"],link[rel="preload"]')) {
+    const asset = new URL(el.src || el.href);
+    assert(asset.href.startsWith(url));
+    assert(readFileSync("site/" + asset.href.slice(url.length)).length);
+  }
+  assert.equal(doc.querySelectorAll("figure img[loading=lazy][width][height]").length, 3);
+  assert.equal(doc.querySelectorAll("form,iframe,video").length, 0);
+  for (const link of doc.querySelectorAll('a[href^="#"]')) assert(doc.querySelector(link.hash));
+  assert.match(read("site/style.css"), /prefers-reduced-motion/);
+});
+
+test("visitors can try every mode, resolve a warning, pause motion and dismiss navigation", () => {
+  const dom = new JSDOM(read("site/index.html"), {url, runScripts:"outside-only"});
+  const {window} = dom;
+  try {
+    window.matchMedia = () => ({ matches:true, addEventListener() {} });
+    runInContext(read("site/motion.js"), dom.getInternalVMContext());
+    const find = selector => window.document.querySelector(selector);
+    find(".menu").click();
+    assert.equal(find(".menu").getAttribute("aria-expanded"), "true");
+    window.document.dispatchEvent(new window.KeyboardEvent("keydown", {key:"Escape"}));
+    assert.equal(find(".menu").getAttribute("aria-expanded"), "false");
+    find(".motion").click();
+    assert(find("html").classList.contains("still"));
+    find(".motion").click();
+    assert(!find("html").classList.contains("still"));
+    for (const choice of ["cancel", "allow"]) {
+      find("[data-mode=warn]").click();
+      assert(!find(".decision").hidden);
+      find("button[value=" + choice + "]").click();
+      assert(find(".decision").hidden);
+      assert(find(".outcome").textContent.includes(choice));
+    }
+    find("[data-mode=strict]").click();
+    assert.match(find(".outcome").textContent, /stop/);
+    find("[data-mode=monitor]").click();
+    assert.match(find(".outcome").textContent, /observed/);
+    assert.equal(window.document.querySelectorAll("[aria-pressed=true]").length, 1);
+  } finally {
+    window.close();
+  }
 });
