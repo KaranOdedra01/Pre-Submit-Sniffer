@@ -4,7 +4,7 @@
 
 A local-first Chrome Manifest V3 extension that helps you see when websites read sensitive form fields or attempt to send matching data before you intentionally submit a form. Page telemetry is best-effort and server delivery remains unverified.
 
-**Version 1.3.2 is a submission build.** Use the source build below or the verified 1.3.2 ZIP. The [previous public release](https://github.com/KaranOdedra01/Pre-Submit-Sniffer/releases/tag/v1.3.1) has different privacy and storage behavior.
+**[Download v1.3.2 for desktop Chrome (ZIP)](https://github.com/KaranOdedra01/Pre-Submit-Sniffer/releases/download/v1.3.2/Pre-Submit-Sniffer-1.3.2.zip)** · [SHA-256 checksum](https://github.com/KaranOdedra01/Pre-Submit-Sniffer/releases/download/v1.3.2/Pre-Submit-Sniffer-1.3.2.zip.sha256) · [GitHub release](https://github.com/KaranOdedra01/Pre-Submit-Sniffer/releases/tag/v1.3.2)
 
 ## Changes in 1.3.2
 

@@ -41,7 +41,13 @@ test("canonical URL, software metadata and README agree with the page", () => {
   assert.equal(app.description, meta("description"));
   assert.equal(app.image, meta("og:image"));
   assert.equal(app.screenshot, doc.querySelector("figure img").src);
-  assert.equal(app.downloadUrl, doc.querySelector(".primary").href);
+  const downloads = [...doc.querySelectorAll("a.primary")];
+  assert.equal(downloads.length, 2);
+  for (const link of downloads) assert.equal(link.href, app.downloadUrl);
+  assert(doc.querySelector('a[href="' + app.downloadUrl + '.sha256"]'));
+  assert(doc.querySelector('a[href$="/releases/tag/v' + app.softwareVersion + '"]'));
+  assert(doc.querySelector('footer a[href$="/blob/main/docs/privacy-policy.md"]'));
+  assert(read("docs/privacy-policy.md").includes("Limited Use"));
   assert(app.downloadUrl.endsWith("/Pre-Submit-Sniffer-" + app.softwareVersion + ".zip"));
   const readme = read("README.md");
   for (const fragment of ["", "#screenshots", "#install"]) {
