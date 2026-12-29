@@ -26,6 +26,10 @@ Keep the existing folder path. Replace its contents with the verified build and 
 
 ## Updating the landing page
 
+In Settings > Pages, keep the source set to GitHub Actions. The github-pages environment permits only the gh-pages branch. The subtree push places `site/.github/workflows/pages.yml` at `.github/workflows/pages.yml` on that branch. Each push there runs **Deploy Pages**. Only the deploy job receives Pages and identity token write access.
+
+When updating action pins, check the nested upload-artifact runtime as well as checkout and deploy-pages. Review both jobs for warnings after deployment.
+
 The [public website](https://karanodedra01.github.io/Pre-Submit-Sniffer/) is served from the root of `gh-pages`. Edit `site/` on `main`. For a new version, update both download buttons, the checksum and release links, the version label and the SoftwareApplication JSON in `site/index.html`. If the branding changes, render `scripts/social-preview.html` at 1200 × 630 CSS pixels and device scale 1 to replace `site/social-preview.png`.
 
 Run `node --test tests/site.test.mjs` and `npm run release:check`. After committing the verified files and pushing main, run `git subtree push --prefix site origin gh-pages`. Confirm the Pages deployment succeeded, then check the live preview image, download and sitemap. Social platforms may cache previews.
