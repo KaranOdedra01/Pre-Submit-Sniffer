@@ -1040,15 +1040,21 @@ try {
   await ui.getByRole("button", { name: "Hide summary" }).click();
   await ui.getByLabel("Keep history").selectOption("1");
   await expect.poll(async () => (await history()).retentionMs).toBe(3600000);
-  const download = ui.waitForEvent("download", { timeout: 5000 });
   await ui.getByRole("button", { name: "Save report" }).click();
   await expect(ui.getByLabel(/Daily totals only/)).toBeChecked();
   await ui.getByLabel(/Daily totals only/).uncheck();
   await ui.getByLabel("Include individual events in JSON").check();
-  await ui.getByText("Download JSON").click();
-  const report = await download;
+  // Start listening only once export options are ready. Background tabs may
+  // throttle rendering while the report dialog is being configured.
+  async function downloadJson() {
+    const [file] = await Promise.all([
+      ui.waitForEvent("download", { timeout: 15000 }),
+      ui.getByText("Download JSON").click({ timeout: 10000 }),
+    ]);
+    return file.createReadStream();
+  }
+  const stream = await downloadJson();
   await ui.getByRole("button", { name: "Close", exact: true }).click();
-  const stream = await report.createReadStream();
   let text = "";
   for await (const chunk of stream) text += chunk.toString();
   assert.ok(
@@ -1207,10 +1213,8 @@ try {
   await ui.getByLabel("From date").fill("");
   await expect(ui.getByText("Download JSON")).toBeDisabled();
   await ui.getByRole("button", { name: "Today", exact: true }).click();
-  const summaryDownload = ui.waitForEvent("download");
-  await ui.getByText("Download JSON").click();
   let summaryText = "";
-  for await (const chunk of await (await summaryDownload).createReadStream())
+  for await (const chunk of await downloadJson())
     summaryText += chunk.toString();
   const summary = JSON.parse(summaryText);
   assert.equal(summary.events, undefined);
@@ -1245,10 +1249,8 @@ try {
   await expect(ui.getByLabel("Include individual events in JSON")).toBeDisabled();
   await expect(preview).not.toContainText("Google Analytics");
   await expect(preview).not.toContainText("shop.example");
-  const reducedDownload = ui.waitForEvent("download");
-  await ui.getByText("Download JSON").click();
   let reducedText = "";
-  for await (const chunk of await (await reducedDownload).createReadStream())
+  for await (const chunk of await downloadJson())
     reducedText += chunk.toString();
   const reduced = JSON.parse(reducedText);
   assert.deepEqual(reduced.totals, summary.totals);
