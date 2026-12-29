@@ -15,7 +15,7 @@ export function badgeText(value: unknown, now = Date.now()): string {
 // One global count. The badge never contains an origin or field category.
 export function registerBadge(
   action: typeof chrome.action,
-  local: chrome.storage.LocalStorageArea,
+  local: chrome.storage.SessionStorageArea,
 ) {
   let revision = 0;
   function paint(value: unknown) {

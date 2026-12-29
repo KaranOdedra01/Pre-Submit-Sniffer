@@ -17,7 +17,7 @@ if (process.argv.includes("--test")) {
       mkdirSync(dirname(path), { recursive: true });
       writeFileSync(path, data);
     }
-    for (const suite of ["compatibility", "browser", "browser-observation", "dashboard"]) {
+    for (const suite of ["compatibility", "browser", "browser-observation", "dashboard", "store-privacy"]) {
       const result = spawnSync(process.execPath, ["tests/" + suite + ".mjs"], {
         stdio: "inherit", env: { ...process.env, PSS_TEST_EXTENSION: dir },
       });

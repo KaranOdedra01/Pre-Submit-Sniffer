@@ -1,3 +1,4 @@
+import { credentialField } from "../shared/field-context";
 import common from "../shared/alert-messages.json";
 import { languageOf, translate, type Language } from "../shared/language";
 import { createReadMonitor } from "./read-monitor";
@@ -75,7 +76,7 @@ function start() {
   }
   function pruneFields(now: number) {
     for (const [field, c] of fields) {
-      if (!field.isConnected || field.type === "password" || now >= c.expires) {
+      if (!field.isConnected || credentialField(field) || now >= c.expires) {
         fields.delete(field);
       }
     }
@@ -86,7 +87,7 @@ function start() {
     if (!(field instanceof HTMLInputElement)) return;
     reads.forget(field);
     fields.delete(field);
-    if (field.type === "password") return;
+    if (credentialField(field)) return;
     const type = matchingType(field);
     if (!type) return;
     const now = Date.now();

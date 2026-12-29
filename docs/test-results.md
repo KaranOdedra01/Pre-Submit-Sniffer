@@ -1,3 +1,28 @@
+# 1.3.2 Chrome Web Store preparation
+
+Local Windows verification on 29 December 2026 with Node 22.18.0. The lint, strict TypeScript, Vitest, build and release checks passed. The packaged browser phase was interrupted and restarted with `node scripts/package-release.mjs --test` on the same final build.
+
+| Check | Result |
+| --- | --- |
+| Unit and component tests | 300 passed in 20 files, including credential hints, control changes, interrupted migration, permission removal, history expiration, pause and deletion behavior. |
+| Release and website checks | 17 passed. Includes Store image sizes, policy and guide checks, manifest restrictions, archive contents and repeatability. |
+| Chrome 159.0.8154.113, Edge 159.0.4402.78 and Chromium 161.0.8219.4 | All three passed normal and restricted API loopback tests and optional live checks on the Selenium test form, Wikipedia and the published GitHub privacy article. Public pages received no test form submissions. The article check verifies readability of the existing public version. |
+| Dependency audit | npm reported zero known vulnerabilities. A clean npm installation warned that esbuild's postinstall script has no explicit allowScripts rule. The clean build succeeded without changing script permissions. |
+| Screenshots | Four 1280 × 800 Store captures, 440 × 280 tile, padded 128 × 128 icon and a four-step in-product guide. The dashboard test caught a duplicate editor after switching origins. The fix remounts site controls together and the regression test checks for one destination input and one Add rule button. |
+
+## Verified artifact
+
+All five packaged browser suites passed. The final ZIP contains 23 files and is 363,874 bytes. A separate clean installation and build from the Git index produced an identical archive. All entries passed CRC validation and matched the standalone extension folder byte for byte. The SHA-256 companion and the computed digest agree.
+
+`309d16f6db325df3ab198742b2f7d77760d60473cf1c96ccd09c0559c239e44a`
+
+## Scope and limits
+
+- Chromium used synthetic data and isolated profiles. The main suite exercises keyboard dismissal, disclosure, credential exclusion, unmatched diagnostics, Monitor, Warn, Strict, server receipts, deletion, session reload, localization, accessible controls, reports, JSON and print output. Responsive layouts and a dashboard with 1,000 events have separate coverage.
+- The observation fixture adds two synthetic host grants to a temporary copy of the manifest. It checks authorized frames, exclusion of an unapproved frame and removal of optional browser observation. Site grant revocation is tested with mocked permission events. A separate attempt to automate the optional host prompt stalled in headless Chrome. Verify native grant, denial and removal manually in a Store-installed profile.
+- The restart test seeds legacy-shaped keys and values in a temporary profile and launches Chromium three times. It checks migration, global pause after a site pause and the absence of the test origins in extension storage. This is an API-level check. It cannot establish physical erasure of backups or behavior of an actual Store update.
+- The [submission worksheet](web-store.md) lists the remaining publisher and account checks. The new policy must be published and verified signed out. Cross-platform CI, Store upload, review and real Store installation are separate steps.
+
 # 1.3.1 request accuracy and history accounting
 
 On Windows with Node 22.18.0, `npm run release:check` passed ESLint, TypeScript, 294 Vitest cases across 20 files, the production build, 16 release and website tests, and all four suites against the extracted release ZIP.

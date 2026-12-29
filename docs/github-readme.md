@@ -5,7 +5,7 @@
 
 ## Changes in {{version}}
 
-The extension now handles unusual URL whitespace more accurately and leaves detectable invalid fetch calls to Chrome. Request details distinguish locked bodies from unread streams. History separates missed reports from records removed for space. No new permissions are required.
+History, site modes and rules now last at most one browser session. Updating removes older local evidence and pauses monitoring when legacy data is detected. Review Chrome grants before resuming. Recognized password and one-time-code controls are skipped. Unmatched request history requires a separate choice per site and session. No additional permissions are required.
 
 [Release notes and upgrade steps](docs/release-{{version}}.md)
 
@@ -58,7 +58,7 @@ A script reading a field does not prove it sent the value. A matching request do
 
 ### Privacy and permissions
 
-Activation uses temporary tab access and local scripts. Persistent access is optional per site. Local storage holds settings and limited event metadata. History defaults to 24 hours. Clear it under **Your history**. Review addresses and times before sharing an export.
+Activation uses temporary tab access and local scripts. Persistent access is optional per site. The page monitor can inspect private request text. Activity expires on access after 24 hours by default or at session end. Exports default to daily totals and must be deleted separately. Clear it under **Your history**. Review addresses and times before sharing an export.
 
 [Privacy policy](docs/privacy-policy.md) · [Detection limits](docs/detection-limitations.md) · [Tracker list](docs/tracker-list.md)
 

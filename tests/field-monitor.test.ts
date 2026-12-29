@@ -1,4 +1,5 @@
 // @vitest-environment jsdom
+import { credentialField, matchingType } from "../extension/src/shared/field-context";
 import fs from "node:fs";
 import path from "node:path";
 import { afterEach, describe, expect, it, vi } from "vitest";
@@ -197,8 +198,8 @@ describe("WS3 Content Field Monitor, DOM Observer, and Message Bridge", () => {
     ) as Array<{ interactions: ContentFieldInteraction[] }>;
     const recorded = batches.flatMap((b) => b.interactions);
 
-    // Focus/input on email, password, textarea, select, contenteditable, plus ONE form-level submit (8 total)
-    expect(recorded).toHaveLength(8);
+    // Password events are excluded; retain ordinary interactions and one submit.
+    expect(recorded).toHaveLength(6);
     expect(recorded.filter((e) => e.eventType === "submit")).toEqual([
       expect.objectContaining({
         controlKind: "form",
@@ -209,10 +210,7 @@ describe("WS3 Content Field Monitor, DOM Observer, and Message Bridge", () => {
     ]);
 
     const passwordEvents = recorded.filter((e) => e.fieldType === "password");
-    expect(passwordEvents.map((e) => e.sensitivityHint)).toEqual([
-      "password",
-      "password",
-    ]);
+    expect(passwordEvents).toHaveLength(0);
 
     const serialized = JSON.stringify(sentMessages);
     expect(serialized).not.toContain("email-input");
@@ -1442,5 +1440,29 @@ describe("WS3 Content Field Monitor, DOM Observer, and Message Bridge", () => {
     };
     window.dispatchEvent(persistedEvent);
     expect(start).toHaveBeenCalledTimes(1);
+  });
+});
+
+describe("credential control exclusions", () => {
+  it.each(["one-time-code", "current-password", "new-password", "section-signin ONE-TIME-CODE webauthn"])(
+    "excludes %s even on an otherwise supported input",
+    autocomplete => {
+      const field = document.createElement("input");
+      field.type = "tel";
+      field.setAttribute("autocomplete", autocomplete);
+      expect(credentialField(field)).toBe(true);
+      expect(matchingType(field)).toBeNull();
+    },
+  );
+
+  it("rechecks a control when its type or purpose changes", () => {
+    const field = document.createElement("input");
+    field.setAttribute("autocomplete", "email webauthn");
+    expect(matchingType(field)).toBe("email");
+    field.type = "password";
+    expect(matchingType(field)).toBeNull();
+    field.type = "email";
+    field.setAttribute("autocomplete", "new-password");
+    expect(matchingType(field)).toBeNull();
   });
 });

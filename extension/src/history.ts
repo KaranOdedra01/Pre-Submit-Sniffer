@@ -8,7 +8,7 @@ export function useHistory() {
   const [history, setHistory] = useState<PersistedMonitoringState>();
   const [error, setError] = useState(false);
   useEffect(() => {
-    if (typeof chrome === "undefined" || !("storage" in chrome)) return;
+    if (typeof chrome === "undefined" || !("storage" in chrome) || !("session" in chrome.storage)) return;
     let current = true;
     let busy = false;
     let queued = false;
@@ -53,12 +53,12 @@ export function useHistory() {
     }
     read();
     const timer = setInterval(read, 30000);
-    chrome.storage.local.onChanged.addListener(changed);
+    chrome.storage.session.onChanged.addListener(changed);
     return () => {
       current = false;
       clearTimeout(refresh);
       clearInterval(timer);
-      chrome.storage.local.onChanged.removeListener(changed);
+      chrome.storage.session.onChanged.removeListener(changed);
     };
   }, []);
   return { history, error };

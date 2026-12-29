@@ -37,7 +37,7 @@ try {
       inspectionStatus: "inspected_metadata", trustProvenance: "main_world_untrusted_page_telemetry",
       evidence: {category: "email", timing: "before", action: i % 4 ? "observed" : "cancelled"},
     }));
-    await chrome.storage.local.set({pss_m1_state_v1: state});
+    await chrome.storage.session.set({pss_m1_state_v1: state});
   });
   const feed = page.locator("#activity-feed");
   const rows = feed.locator(".activity-row");
@@ -68,6 +68,7 @@ try {
   await expect(range).toHaveText("Showing 1–25 / 125");
   await next.click();
   await page.getByRole("button", { name: "Save report", exact: true }).click();
+  await page.getByLabel(/Daily totals only/).uncheck();
   await page.getByLabel("Include individual events in JSON").check();
   const download = page.waitForEvent("download");
   await page.getByText("Download JSON").click();
@@ -138,7 +139,7 @@ try {
   await expect(range).toHaveText("Showing 1–1 / 1");
   await page.evaluate(async () => {
     const state = await chrome.runtime.sendMessage({type:"PSS_HISTORY"});
-    await chrome.storage.local.set({pss_m1_state_v1:{...state, networkEvents:[]}});
+    await chrome.storage.session.set({pss_m1_state_v1:{...state, networkEvents:[]}});
   });
   await expect(range).toHaveText("Showing 0–0 / 0");
   await feed.getByRole("button", { name:"Reset filters" }).click();

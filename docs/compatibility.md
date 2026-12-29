@@ -1,5 +1,9 @@
 # Browser compatibility checks
 
+## Version 1.3.2
+
+The packaged browser checks include repeated launches of Chromium with the same temporary profile. Synthetic legacy history and site keys must disappear, global review must survive restart, and session-only choices must clear. Incognito is disabled. The bundled guide covers activation in three languages. Manual installation is documented separately in [setup](setup.md).
+
 The 1.3.1 controlled cases cover a leading nonbreaking space with two loopback origins, invalid fetch calls across all three modes, and a locked Request stream. See [test results](test-results.md) for run details.
 
 Build with `npm run build` and install Playwright Chromium as described in the README. The release suite runs a loopback form in a disposable Chromium profile. It uses a restrictive content security policy and an email text field with a [trailing passkey hint](https://developer.mozilla.org/en-US/docs/Web/HTML/Reference/Attributes/autocomplete). It checks a single server receipt, same-origin observed email evidence and absence of the synthetic string from history.

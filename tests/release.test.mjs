@@ -34,13 +34,32 @@ test("store listing matches the manifest and has the review assets", () => {
     ...manifest.optional_permissions, "https://github.com/KaranOdedra01/Pre-Submit-Sniffer/blob/main/docs/privacy-policy.md"])
     assert(listing.includes(value), "Store listing missing " + value);
   for (const [path, width, height] of [["docs/store/dashboard.png", 1280, 800],
+    ["docs/store/investigation.png", 1280, 800], ["docs/store/flow.png", 1280, 800],
+    ["docs/store/controls.png", 1280, 800],
+    ["docs/store/icon-128.png", 128, 128],
     ["docs/store/tile.png", 440, 280], ["dist/icons/icon-128.png", 128, 128]]) {
     const png = readFileSync(path);
     assert.equal(png.subarray(0, 8).toString("hex"), "89504e470d0a1a0a");
     assert.equal(png.readUInt32BE(16), width);
     assert.equal(png.readUInt32BE(20), height);
+    if (path === "docs/store/icon-128.png") assert.equal(png[25], 6, "Store icon needs alpha");
     if (width > 128) assert.equal(png[25], 2, "Use RGB without alpha for " + path);
   }
+});
+
+test("store policy, disclosure translations and guide are present", () => {
+  const policy = readFileSync("docs/privacy-policy.md", "utf8");
+  for (const phrase of [version, "Limited Use", "Karan Odedra", "mailto:", "unmatched", "browser restart"])
+    assert(policy.includes(phrase), "Policy missing " + phrase);
+  const messages = JSON.parse(readFileSync("extension/src/messages.json", "utf8"));
+  for (const prefix of ["We compare email", "Field activity, matches", "Close without activating",
+    "Include unmatched requests", "Chrome supplies request URLs", "Resuming covers all"]) {
+    const key = Object.keys(messages).find(k => k.startsWith(prefix));
+    for (const lang of ["hi", "gu"]) assert(messages[key]?.[lang]?.trim(), prefix + " in " + lang);
+  }
+  const guide = readFileSync("dist/setup/index.html", "utf8");
+  assert.match(guide, /Activate on this tab/);
+  assert.doesNotMatch(guide, /Developer mode|Load unpacked|Download ZIP/);
 });
 
 test("produces repeatable ZIPs with a root manifest, bundled entry points and notices", () => {

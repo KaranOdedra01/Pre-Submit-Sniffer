@@ -21,7 +21,8 @@ import {
   ChromeStorageMonitoringStore,
   CONSENT_KEY,
   MONITORING_STORAGE_KEY,
-  getChromeLocalStorageAdapter,
+  getChromeSessionHistoryAdapter,
+  preparePrivateSession,
   type StorageAreaAdapter,
 } from "../extension/src/storage/monitoring-store.js";
 
@@ -624,13 +625,13 @@ describe("WS1 ChromeStorageMonitoringStore", () => {
     }
   });
 
-  describe("getChromeLocalStorageAdapter", () => {
+  describe("getChromeSessionHistoryAdapter", () => {
     afterEach(() => {
       delete (globalThis as { chrome?: unknown }).chrome;
     });
 
     it("returns undefined when chrome.storage is unavailable and delegates get/set when mocked", async () => {
-      expect(getChromeLocalStorageAdapter()).toBeUndefined();
+      expect(getChromeSessionHistoryAdapter()).toBeUndefined();
 
       const get = vi.fn(() =>
         Promise.resolve({ [MONITORING_STORAGE_KEY]: {} }),
@@ -638,18 +639,19 @@ describe("WS1 ChromeStorageMonitoringStore", () => {
       const set = vi.fn(() => Promise.resolve());
       (globalThis as { chrome?: unknown }).chrome = {
         storage: {
+          session: { get, set },
           local: { get, set },
         },
       };
 
-      const adapter = getChromeLocalStorageAdapter();
+      const adapter = getChromeSessionHistoryAdapter();
       expect(adapter).toBeDefined();
       await adapter?.get(MONITORING_STORAGE_KEY);
-      await adapter?.set({ [MONITORING_STORAGE_KEY]: { ok: true } });
+      await adapter?.set({ test: true });
 
       expect(get).toHaveBeenCalledWith(MONITORING_STORAGE_KEY);
       expect(set).toHaveBeenCalledWith({
-        [MONITORING_STORAGE_KEY]: { ok: true },
+        test: true,
       });
     });
   });
@@ -1442,4 +1444,28 @@ it("skips annotation callbacks for ineligible attempts while still disqualifying
   } finally {
     vi.useRealTimers();
   }
+});
+
+it("writes a durable pause before removing legacy records and fails closed on interruption", async () => {
+  const order: string[] = [];
+  const sessionGet = vi.fn();
+  const storage = {
+    local: {
+      getKeys: () => Promise.resolve([MONITORING_STORAGE_KEY]),
+      get: () => Promise.resolve({}),
+      set: (values: Record<string, unknown>) => {
+        expect(values.pss_startup_v2).toEqual({review: true, retentionMs: MONITORING_DEFAULT_RETENTION_MS});
+        order.push("pause");
+        return Promise.resolve();
+      },
+      remove: () => {
+        order.push("remove");
+        return Promise.reject(new Error("interrupted"));
+      },
+    },
+    session: {get: sessionGet},
+  };
+  await expect(preparePrivateSession(storage as unknown as typeof chrome.storage)).rejects.toThrow("interrupted");
+  expect(order).toEqual(["pause", "remove"]);
+  expect(sessionGet).not.toHaveBeenCalled();
 });

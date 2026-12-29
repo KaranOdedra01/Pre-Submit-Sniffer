@@ -47,7 +47,7 @@ it.each([true, false])(
       getKeys: supported
         ? () => Promise.resolve(Object.keys(settings))
         : undefined,
-    } as unknown as chrome.storage.LocalStorageArea;
+    } as unknown as chrome.storage.SessionStorageArea;
     expect(await policyKeys(area)).toHaveLength(5);
     expect(await sitePreferences(area, origin)).toEqual({
       [rule]: "allow",
@@ -83,7 +83,7 @@ function fixture() {
     Promise.resolve(createDefaultMonitoringState()),
   );
   vi.stubGlobal("chrome", {
-    storage: { local: { get, onChanged } },
+    storage: { session: { get, onChanged } },
     runtime: { sendMessage },
   });
   return {

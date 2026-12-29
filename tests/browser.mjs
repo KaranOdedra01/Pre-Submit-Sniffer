@@ -106,7 +106,7 @@ try {
     guideLink.click(),
   ]);
   await setupPage.waitForLoadState("load");
-  await expect(setupPage.locator("article img")).toHaveCount(18);
+  await expect(setupPage.locator("article img")).toHaveCount(4);
   assert.ok(
     await setupPage
       .locator("article img")
@@ -122,8 +122,8 @@ try {
     await setupPage.locator('nav a[href="#' + lang + '"]').click();
     await expect(
       setupPage.locator('article span[lang="' + lang + '"]:visible'),
-    ).toHaveCount(18);
-    await expect(setupPage.locator("article span:visible")).toHaveCount(18);
+    ).toHaveCount(4);
+    await expect(setupPage.locator("article span:visible")).toHaveCount(4);
     assert.ok(
       await setupPage.evaluate(
         () => document.documentElement.scrollWidth <= window.innerWidth,
@@ -131,9 +131,9 @@ try {
     );
   }
   await setupPage.close();
-  await page.bringToFront();
+  await ui.bringToFront();
   console.log(
-    "Setup guide, 18 screenshot files, three languages and mobile layout passed",
+    "Setup guide, 4 screenshot files, three languages and mobile layout passed",
   );
   await ui.getByText("Try a sample", { exact: true }).click();
   await expect(ui.locator(".playground")).toBeVisible();
@@ -153,13 +153,16 @@ try {
   const recordPractice = (request) => practiceRequests.push(request.url());
   ui.on("request", recordPractice);
   await ui.getByText("Playground", { exact: true }).click();
+  if (process.env.PSS_STORE_CAPTURE) await sandbox.screenshot({path:"docs/setup/practice.png"});
   await practice("Add sample email");
+  if (process.env.PSS_STORE_CAPTURE) await sandbox.screenshot({path:"docs/setup/sample.png"});
   await practice("Strict");
   await practice("Simulate an early request");
   await expect(sandbox.getByText("The page reports a stop")).toBeVisible();
   await practice("Monitor");
   await expect(sandbox.locator(".halted")).toHaveCount(0);
   await expect(sandbox).toContainText("The site tried to send the email");
+  if (process.env.PSS_STORE_CAPTURE) await sandbox.screenshot({path:"docs/setup/result.png"});
   for (const [id, result] of [
     ["read", "No request was seen"],
     ["visit", "No match found"],
@@ -201,6 +204,7 @@ try {
   console.log(
     "Six playground scenarios, mode changes, cancel, allow, reset and no requests or storage changes passed",
   );
+  await page.bringToFront();
   const learning = ui.locator(".learning");
   for (const [lang, button, title] of [
     ["hi", "सीखें", "फ़ील्ड पढ़ना"],
@@ -218,11 +222,30 @@ try {
   await ui.getByRole("button", { name: "Check tab status" }).click();
   await expect(ui.getByText("Not started", {exact:true})).toBeVisible();
   await expect(ui.locator(".network-health")).toHaveCount(0);
+  await expect(ui.getByTestId("data-notice").first()).toBeVisible();
+  await expect(ui.getByTestId("data-notice").first()).toBeInViewport({ratio:1});
+  const decline = await context.newPage();
+  await page.bringToFront();
+  await decline.goto("chrome-extension://" + id + "/popup.html");
+  const cancel = decline.getByRole("button", {name:"Close without activating"});
+  await cancel.focus();
+  await expect(cancel).toBeFocused();
+  const dismissed = decline.waitForEvent("close", {timeout:5000});
+  // Chrome may close the popup between keydown and Playwright's keyup.
+  await cancel.press("Enter").catch(error => {
+    if (!decline.isClosed()) throw error;
+  });
+  await dismissed;
+  await ui.getByRole("button", { name: "Check tab status" }).click();
+  await expect(ui.getByText("Not started", {exact:true})).toBeVisible();
+  await expect(ui.getByText("Close without activating")).toBeVisible();
+  if (process.env.PSS_STORE_CAPTURE) await ui.locator("main").screenshot({path:"docs/setup/activate.png"});
   await ui.getByText("Activate on this tab").click({ timeout: 4000 });
   await ui.getByText(/Checking requests/).waitFor({ timeout: 6000 });
   await ui.getByRole("button", { name: "Check tab status" }).click();
   await expect(ui.getByText("Monitoring Active", {exact:true})).toBeVisible();
   await expect(ui.locator(".network-health")).toContainText("Checking requests");
+  if (process.env.PSS_STORE_CAPTURE) await ui.locator("main").screenshot({path:"docs/setup/monitor.png"});
   console.log("Activated", hits.length);
   const boundary = await ui.evaluate(async () => {
     const [tab] = await chrome.tabs.query({active: true, lastFocusedWindow: true});
@@ -254,6 +277,27 @@ try {
   const password = "PasswordCanary_001";
   const field = page.locator("[type=email]");
   await page.locator("[type=password]").fill(password);
+  await page.evaluate(async () => {
+    const otp = document.createElement("input");
+    otp.type = "tel";
+    otp.autocomplete = "one-time-code";
+    otp.id = "otp";
+    document.body.append(otp);
+    await fetch("/idle?marker=before-edit");
+  });
+  await page.locator("#otp").fill("9000000000");
+  await page.locator("#otp").blur();
+  await page.locator("#otp").evaluate(e => e.remove());
+  await page.waitForTimeout(650);
+  assert.equal((await history()).events.length, 0);
+  await waitForCount(0);
+  const diagnostics = ui.getByLabel("Include unmatched requests for this site this session");
+  await ui.getByText("Settings and history", {exact:true}).click();
+  await expect(diagnostics).not.toBeChecked();
+  await diagnostics.click();
+  await expect(diagnostics).toBeChecked();
+  await ui.getByText("Settings and history", {exact:true}).click();
+  console.log("No password, OTP or unmatched records by default. Diagnostics opted in.");
   const reads = async () =>
     (await history()).events.filter((e) => e.eventType === "script_read");
   await page.evaluate(() =>
@@ -410,12 +454,12 @@ try {
   );
   await waitForCount(4);
   await expect.poll(alertText).toContain("Latest of 4 matches");
-  await ui.getByText("Settings and history").click();
+  await ui.getByText("Settings and history", {exact:true}).click();
   const alerts = ui.getByLabel("Show privacy alerts");
   await alerts.uncheck();
   await expect.poll(alertText).toBe("");
   await alerts.check();
-  await ui.getByText("Settings and history").click();
+  await ui.getByText("Settings and history", {exact:true}).click();
   const initial = (await history()).networkEvents;
   assert.deepEqual(initial.map(e => e.evidence.sources), [
     [["body"]], [["body"]], [["body"]], [["message"]],
@@ -830,6 +874,8 @@ try {
       (e) => e.frameId === 0 && e.pageOrigin === origin,
     ),
   );
+  const disk = await worker.evaluate(async () => JSON.stringify(await chrome.storage.local.get()));
+  assert.ok(!disk.includes(origin) && !disk.includes(payment) && !disk.includes("pss_m1_state_v1"));
   const stored = await worker.evaluate(async () =>
     JSON.stringify([
       await chrome.storage.local.get(),
@@ -873,7 +919,7 @@ try {
   if (process.env.PSS_SCREENSHOTS)
     await ui.locator("main").screenshot({ path: "docs/popup.png" });
   await expect(ui.getByText("Open dashboard")).toBeVisible();
-  await ui.getByText("Settings and history").click();
+  await ui.getByText("Settings and history", {exact:true}).click();
   assert.ok(
     Number(await ui.getByTestId("origin-event-count").innerText()) >= 17,
   );
@@ -933,11 +979,17 @@ try {
   await ui.getByText("Checks by API").click();
   await expect(ui.locator("details[open]")).toContainText("sendBeacon");
   await ui.getByText("Checks by API").click();
+  await ui.getByRole("button", { name: /^Matches / }).click();
   await ui.locator(".activity-row summary").first().click();
   await expect(ui.locator("details[open] .why")).toBeVisible();
+  if (process.env.PSS_STORE_CAPTURE) {
+    const old = ui.viewportSize();
+    await ui.setViewportSize({width:1280,height:800});
+    await ui.locator(".activity-row[open] .investigation").first().evaluate(el => el.scrollIntoView({block:"start"}));
+    await ui.locator(".activity-row[open] .investigation").first().screenshot({path:"docs/setup/match.png"});
+    await ui.setViewportSize(old);
+  }
   await ui.locator(".activity-row summary").first().click();
-  if (process.env.PSS_SCREENSHOTS)
-    await ui.getByRole("button", { name: /^Matches / }).click();
   if (process.env.PSS_SCREENSHOTS) {
     await ui.screenshot({ path: "docs/dashboard.png", fullPage: true });
   }
@@ -990,6 +1042,8 @@ try {
   await expect.poll(async () => (await history()).retentionMs).toBe(3600000);
   const download = ui.waitForEvent("download", { timeout: 5000 });
   await ui.getByRole("button", { name: "Save report" }).click();
+  await expect(ui.getByLabel(/Daily totals only/)).toBeChecked();
+  await ui.getByLabel(/Daily totals only/).uncheck();
   await ui.getByLabel("Include individual events in JSON").check();
   await ui.getByText("Download JSON").click();
   const report = await download;
@@ -1010,6 +1064,13 @@ try {
     "Reported stopped (2)",
   );
   await expect(map).not.toContainText(payment);
+  if (process.env.PSS_STORE_CAPTURE) {
+    const old = ui.viewportSize();
+    await ui.setViewportSize({width:1280,height:800});
+    await map.evaluate(el => el.scrollIntoView({block:"center"}));
+    await ui.screenshot({path:"docs/store/flow.png",animations:"disabled"});
+    await ui.setViewportSize(old);
+  }
   if (process.env.PSS_SCREENSHOTS)
     await map.screenshot({ path: "docs/data-flow.png" });
   await map.locator("summary").first().click();
@@ -1087,7 +1148,7 @@ try {
   );
   await ui.evaluate(async () => {
     const key = "pss_m1_state_v1";
-    const data = (await chrome.storage.local.get(key))[key];
+    const data = (await chrome.storage.session.get(key))[key];
     const sample = data.networkEvents.find(
       (e) => e.requestApi === "fetch" && e.evidence?.category === "email",
     );
@@ -1112,7 +1173,7 @@ try {
           ? { category: "none", timing: "unknown", action: "observed" }
           : { category: "email", timing: "before", action: "observed" },
     }));
-    await chrome.storage.local.set({
+    await chrome.storage.session.set({
       [key]: { ...data, networkEvents: [...data.networkEvents, ...records] },
     });
   });
@@ -1132,6 +1193,7 @@ try {
   await expect(ui.locator(".feed")).not.toContainText("example.invalid");
   await expect(ui.locator(".feed")).not.toContainText("Mixpanel");
   await ui.getByRole("button", { name: "Save report" }).click();
+  await ui.getByLabel(/Daily totals only/).uncheck();
   const preview = ui.locator(".export-preview");
   await expect(preview.locator(".export-totals strong")).toHaveText([
     "4",
@@ -1312,17 +1374,26 @@ try {
   await controls.goto("chrome-extension://" + id + "/popup.html");
   await stale.bringToFront();
   await controls.reload();
+  assert.equal(persisted.globalEnabled, false);
+  await controls.getByText("Settings and history", {exact:true}).click();
+  await controls.getByText("Resume all monitoring").click();
+  await expect(controls.getByText("Pause all monitoring")).toBeVisible();
+  await controls.getByText("Settings and history", {exact:true}).click();
   await controls.getByText("Activate on this tab").click({ timeout: 5000 });
   await expect(controls.getByText(/Checking requests/)).toBeVisible();
+  await controls.getByText("Settings and history", {exact:true}).click();
+  await controls.getByLabel("Include unmatched requests for this site this session").click();
+  await expect(controls.getByLabel("Include unmatched requests for this site this session")).toBeChecked();
+  await controls.getByText("Settings and history", {exact:true}).click();
   await checkProtection(stale, controls, hits, payment, origin);
-  await controls.evaluate(() => chrome.storage.local.set({
+  await controls.evaluate(() => chrome.storage.session.set({
     pss_m1_state_v1: { broken: true },
   }));
   const recovered = await controls.evaluate(() =>
     chrome.runtime.sendMessage({type: "PSS_HISTORY"}));
   assert.equal(recovered.globalEnabled, false);
-  assert.ok(recovered.pausedOrigins.includes(origin));
-  await expect(controls.getByText(/Monitoring paused during storage recovery/)).toBeVisible();
+  assert.deepEqual(recovered.pausedOrigins, []);
+  await expect(controls.getByText(/Monitoring paused for review/)).toBeVisible();
   await expect.poll(() => stale.evaluate(() => window.dispatchEvent(
     new CustomEvent("pss:live", { cancelable: true, detail: "strict" }),
   ))).toBe(true);
@@ -1333,7 +1404,7 @@ try {
   const stoppedHistory = await controls.evaluate(() =>
     chrome.runtime.sendMessage({type: "PSS_HISTORY"}));
   assert.equal(stoppedHistory.networkEvents.length, 0);
-  console.log("Corrupt history recovery paused monitoring and retained site pauses");
+  console.log("Corrupt history recovery paused monitoring");
 } finally {
   await context.close();
   server.close();

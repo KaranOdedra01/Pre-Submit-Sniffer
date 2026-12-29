@@ -1,4 +1,4 @@
-/* global chrome, document, XMLHttpRequest */
+/* global chrome, document, XMLHttpRequest, window */
 import { chromium, expect } from "@playwright/test";
 import { createServer } from "node:http";
 import { cp, mkdtemp, readFile, writeFile, rm } from "node:fs/promises";
@@ -177,6 +177,9 @@ try {
   await expect(ui.getByText("Uninspected attempts · 0 / 5")).toBeVisible();
   await website.selectOption("http://parent.invalid");
   await expect(ui.getByText("Page matches with browser metadata · 1 / 1")).toBeVisible();
+  // Switching sites must unmount all controls for the previous origin.
+  await expect(ui.getByRole("button", {name:"Add rule", exact:true})).toHaveCount(1);
+  await expect(ui.getByLabel("Destination address")).toHaveCount(1);
   await ui.getByRole("button", { name: "Recheck status" }).click();
   await expect(ui.getByText("Browser permission is off.")).toBeVisible();
   assert.equal(await permission(), false);
@@ -186,8 +189,16 @@ try {
   await expect(row.locator(".evidence-steps time")).toHaveCount(2);
   await expect(row.locator(".evidence-sources")).toContainText("Chrome observed matching request metadata");
   await expect(row.locator(".evidence-sources")).toContainText("Recent edits support");
+  if (process.env.PSS_STORE_CAPTURE) {
+    await ui.setViewportSize({width:1280, height:800});
+    await row.locator("summary").evaluate(el => el.scrollIntoView({block:"start"}));
+    await ui.evaluate(() => window.scrollBy(0, -150));
+    await ui.screenshot({path:"docs/store/investigation.png", animations:"disabled"});
+    await ui.evaluate(() => window.scrollTo(0, document.body.scrollHeight));
+    await ui.screenshot({path:"docs/store/controls.png", animations:"disabled"});
+  }
   assert.doesNotMatch(await row.innerText(), /synthetic@|private-path|private-query/);
-  const stored = await ui.evaluate(async () => JSON.stringify(await chrome.storage.local.get(null)));
+  const stored = await ui.evaluate(async () => JSON.stringify([await chrome.storage.local.get(), await chrome.storage.session.get()]));
   assert.doesNotMatch(stored, /synthetic(?:\+next)?@|private-query|private-path|other\.invalid/);
   // Removing browser observation must not grant new hosts or disable the
   // independently authorized parent. Recheck after the worker has restarted.

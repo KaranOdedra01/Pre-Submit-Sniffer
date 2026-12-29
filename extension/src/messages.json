@@ -1,4 +1,57 @@
 {
+  "Privacy policy": {"hi":"गोपनीयता नीति","gu":"ગોપનીયતા નીતિ"},
+  "Chrome supplies request URLs for permitted sites. We compare origins, method and timing with page reports. This optional check reads no bodies. The page monitor separately inspects supported request text.": {
+    "hi": "Chrome अनुमति वाली साइटों के अनुरोध URL देता है। हम मूल पता, तरीका और समय पेज रिपोर्ट से मिलाते हैं। यह वैकल्पिक जाँच बॉडी नहीं पढ़ती। पेज मॉनिटर अलग से समर्थित अनुरोध पाठ जाँचता है।",
+    "gu": "Chrome પરવાનગીવાળી સાઇટની વિનંતીના URL આપે છે. અમે મૂળ સરનામું, પદ્ધતિ અને સમય પેજના અહેવાલ સાથે સરખાવીએ છીએ. આ વૈકલ્પિક તપાસ બોડી વાંચતી નથી. પેજ મોનિટર અલગથી સમર્થિત વિનંતીનું લખાણ તપાસે છે."
+  },
+  "Session only": {
+    "hi": "केवल इस सत्र में",
+    "gu": "ફક્ત આ સત્રમાં"
+  },
+  "History ends at browser restart or extension reload. Older records expire on access. Exports default to daily totals. Detailed files can identify sites and times and remain after clearing history.": {
+    "hi": "ब्राउज़र फिर शुरू करने या एक्सटेंशन रीलोड करने पर इतिहास मिट जाता है। पुरानी प्रविष्टियाँ खोलने पर हटती हैं। डिफ़ॉल्ट निर्यात में दैनिक कुल हैं। विस्तृत फ़ाइलों में साइट और समय हो सकते हैं और इतिहास मिटाने पर भी वे बचती हैं।",
+    "gu": "બ્રાઉઝર ફરી શરૂ થતાં અથવા એક્સટેન્શન ફરી લોડ થતાં ઇતિહાસ ભૂંસાઈ જાય છે. જૂની નોંધો જોતી વખતે દૂર થાય છે. મૂળભૂત નિકાસમાં દૈનિક કુલ છે. વિગતવાર ફાઇલોમાં સાઇટ અને સમય હોઈ શકે છે અને ઇતિહાસ ભૂંસ્યા પછી પણ તે રહે છે."
+  },
+  "Monitoring paused for review. Earlier activity, site rules and individual pauses may have been cleared. Check site access before resuming.": {
+    "hi": "समीक्षा के लिए निगरानी रुकी है। पिछली गतिविधि, साइट के नियम और अलग रोक हट सकती हैं। फिर शुरू करने से पहले अनुमतियाँ जाँचें।",
+    "gu": "સમીક્ષા માટે દેખરેખ રોકી છે. અગાઉની પ્રવૃત્તિ, સાઇટના નિયમો અને અલગ વિરામ દૂર થયા હોઈ શકે છે. ફરી શરૂ કરતાં પહેલાં પરવાનગીઓ તપાસો."
+  },
+  "History ends at browser restart or extension reload, even if you choose a longer limit.": {
+    "hi": "लंबी सीमा चुनने पर भी ब्राउज़र फिर शुरू करने या एक्सटेंशन रीलोड करने पर इतिहास मिट जाता है।",
+    "gu": "લાંબી મર્યાદા પસંદ કરો તો પણ બ્રાઉઝર ફરી શરૂ થતાં અથવા એક્સટેન્શન ફરી લોડ થતાં ઇતિહાસ ભૂંસાઈ જાય છે."
+  },
+  "We compare email, phone and card entries for 15 seconds with requests that may contain messages or credentials. We skip recognized password and one-time-code fields.": {
+    "hi": "हम 15 सेकंड तक ईमेल, फ़ोन और कार्ड की प्रविष्टियाँ अनुरोधों से मिलाते हैं। इनमें संदेश या लॉगिन जानकारी हो सकती है। पहचाने गए पासवर्ड और एक बार के कोड वाले फ़ील्ड छोड़ देते हैं।",
+    "gu": "અમે 15 સેકન્ડ સુધી ઈમેલ, ફોન અને કાર્ડની નોંધો વિનંતીઓ સાથે સરખાવીએ છીએ. તેમાં સંદેશા અથવા લૉગિન માહિતી હોઈ શકે છે. ઓળખાયેલા પાસવર્ડ અને એક વખતના કોડનાં ફીલ્ડ છોડીએ છીએ."
+  },
+  "Field activity, matches, origins and times stay in this browser session. The default limit is 24 hours. Site modes and rules reset at restart. Pause or clear in Settings and history.": {
+    "hi": "फ़ील्ड गतिविधि, मिलान, मूल पते और समय इस ब्राउज़र सत्र में रहते हैं। डिफ़ॉल्ट सीमा 24 घंटे है। फिर शुरू करने पर साइट मोड और नियम रीसेट होते हैं। सेटिंग और इतिहास में रोकें या मिटाएँ।",
+    "gu": "ફીલ્ડ પ્રવૃત્તિ, મેળ, મૂળ સરનામાં અને સમય આ બ્રાઉઝર સત્રમાં રહે છે. મૂળભૂત મર્યાદા 24 કલાક છે. ફરી શરૂ કરતાં સાઇટ મોડ અને નિયમો રીસેટ થાય છે. સેટિંગ અને ઇતિહાસમાં રોકો અથવા ભૂંસો."
+  },
+  "Include unmatched requests for this site this session": {
+    "hi": "इस सत्र में इस साइट के बेमेल अनुरोध भी शामिल करें",
+    "gu": "આ સત્રમાં આ સાઇટની મેળ વગરની વિનંતીઓ પણ સામેલ કરો"
+  },
+  "For troubleshooting, also save request origins, times and types without a match, even before typing. Turn off to stop. Clear site history to delete earlier records.": {
+    "hi": "समस्या की जाँच के लिए बिना मिलान के भी अनुरोध के मूल पते, समय और प्रकार सहेजें, टाइप करने से पहले भी। रोकने के लिए बंद करें। पुरानी प्रविष्टियाँ हटाने के लिए साइट का इतिहास मिटाएँ।",
+    "gu": "સમસ્યા તપાસવા મેળ વગર પણ વિનંતીના મૂળ સરનામાં, સમય અને પ્રકાર સાચવો, ટાઇપ કરતાં પહેલાં પણ. રોકવા માટે બંધ કરો. જૂની નોંધો દૂર કરવા સાઇટનો ઇતિહાસ ભૂંસો."
+  },
+  "Settings unavailable": {
+    "hi": "सेटिंग उपलब्ध नहीं है",
+    "gu": "સેટિંગ ઉપલબ્ધ નથી"
+  },
+  "Close without activating": {
+    "hi": "सक्रिय किए बिना बंद करें",
+    "gu": "સક્રિય કર્યા વિના બંધ કરો"
+  },
+  "Resuming covers all sites still granted access. Review Chrome site permissions before resuming.": {
+    "hi": "फिर शुरू करने पर सभी अनुमति वाली साइटें शामिल होंगी। पहले Chrome में साइट अनुमतियाँ जाँचें।",
+    "gu": "ફરી શરૂ કરતાં પરવાનગીવાળી બધી સાઇટ સામેલ થશે. પહેલાં Chrome માં સાઇટ પરવાનગીઓ તપાસો."
+  },
+  "A site pause becomes a global pause after restart. Chrome site permissions remain until revoked.": {
+    "hi": "फिर शुरू करने पर एक साइट की रोक सभी साइटों पर लागू होगी। Chrome की अनुमतियाँ हटाने तक रहेंगी।",
+    "gu": "ફરી શરૂ કરતાં એક સાઇટનો વિરામ બધી સાઇટ પર લાગુ થશે. Chrome ની પરવાનગીઓ દૂર કરો ત્યાં સુધી રહેશે."
+  },
   "Removed for space": {"hi":"जगह बनाने के लिए हटाए गए","gu":"જગ્યા માટે દૂર કરેલા"},
   "Older combined losses": {"hi":"पहले के संयुक्त नुकसान","gu":"અગાઉની સંયુક્ત ખોટ"},
   "All sites": {"hi":"सभी साइटें","gu":"બધી સાઇટ્સ"},
@@ -978,9 +1031,9 @@
     "hi": "। पढ़ने से डेटा भेजना साबित नहीं होता।",
     "gu": ". વાંચવાથી ડેટા મોકલાયો હોવાનું સાબિત થતું નથી."
   },
-  "No requests seen here yet": {
-    "hi": "यहाँ अभी कोई अनुरोध नहीं दिखा",
-    "gu": "અહીં હજુ કોઈ વિનંતી દેખાઈ નથી"
+  "No saved requests yet": {
+    "hi": "अभी कोई अनुरोध सहेजा नहीं गया",
+    "gu": "હજી કોઈ વિનંતી સાચવી નથી"
   },
   "Before submit →": {
     "hi": "जमा करने से पहले →",
@@ -1046,13 +1099,13 @@
     "hi": "फ़ॉर्म जमा करने से पहले कोई मिलान नहीं मिला।",
     "gu": "ફોર્મ મોકલતાં પહેલાં કોઈ મેળ મળ્યો નથી."
   },
-  "Script reads were reported. We saw no request attempts.": {
-    "hi": "स्क्रिप्ट के पढ़ने की सूचना मिली। अनुरोध नहीं दिखा।",
-    "gu": "સ્ક્રિપ્ટે વાંચ્યાની નોંધ મળી. વિનંતી દેખાઈ નથી."
+  "Script reads were reported. No requests were saved.": {
+    "hi": "स्क्रिप्ट के पढ़ने की सूचना मिली। कोई अनुरोध सहेजा नहीं गया।",
+    "gu": "સ્ક્રિપ્ટે વાંચ્યાની નોંધ મળી. કોઈ વિનંતી સાચવી નથી."
   },
-  "We saw form activity but no request attempts.": {
-    "hi": "फ़ॉर्म की गतिविधि दिखी, कोई अनुरोध नहीं दिखा।",
-    "gu": "ફોર્મની પ્રવૃત્તિ દેખાઈ, કોઈ વિનંતી દેખાઈ નથી."
+  "Form activity was recorded. No requests were saved.": {
+    "hi": "फ़ॉर्म की गतिविधि दर्ज हुई। कोई अनुरोध सहेजा नहीं गया।",
+    "gu": "ફોર્મની પ્રવૃત્તિ નોંધાઈ. કોઈ વિનંતી સાચવી નથી."
   },
   "No activity saved for this website.": {
     "hi": "इस वेबसाइट की कोई गतिविधि सहेजी नहीं गई।",

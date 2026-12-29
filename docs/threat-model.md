@@ -1,5 +1,9 @@
 # Threat model
 
+## Privacy boundaries in 1.3.2
+
+Session storage reduces exposure after restart. It does not defend against a compromised browser, privileged developer tools or a user sharing identifiable exports. Chrome retains site grants separately. The page can interfere with its own instrumentation. Recognized password and one-time-code controls are excluded, but custom fields and supported request strings can still expose private text. Diagnostics widen the saved request set for one site and session. A restart or reload clears per-site protection choices. Recheck Strict mode before relying on it.
+
 Version 1.3.1 preserves the original URL string during resolution. This reduces discrepancies in rule selection. Page telemetry remains untrusted. Validation reuses only successfully checked origins within one snapshot and checks page and destination schemes independently.
 
 A page can suppress, trigger or forge coverage and disposal events. The popup accepts only known API identifiers and never renders arbitrary page explanations. API replacement may reflect a legitimate framework or polyfill. The extension leaves replacements alone. A successful identity check cannot detect all bypasses or establish that a wrapper installed before activation is native.

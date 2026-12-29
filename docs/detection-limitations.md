@@ -1,5 +1,9 @@
 # Detection coverage
 
+## Saved evidence in 1.3.2
+
+Counts and timelines reflect saved reports. By default unmatched requests are omitted, including unrelated polling. Enable unmatched diagnostics for a site in Settings and history if you need those reports. A zero count cannot establish that no requests occurred. Recognized password and one-time-code inputs are skipped, including supported autocomplete hints. Unmarked custom controls may evade recognition. History and rules end with the browser session even if you select seven days.
+
 ## Troubleshooting in 1.3.1
 
 The popup can name fetch, XHR, sendBeacon and WebSocket when installation fails or a periodic check finds a changed method. A navigator instance override or a changed XHR or WebSocket prototype can also trigger a warning. Unaffected monitors can keep reporting. A changed wrapper that still forwards calls can produce unverified evidence. A bypass can produce no report at all.

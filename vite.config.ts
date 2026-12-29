@@ -28,6 +28,12 @@ function copyManifestPlugin(): Plugin {
 
       mkdirSync(distDir, { recursive: true });
       copyFileSync(manifestSrc, manifestDest);
+      // Manual installation illustrations stay in the GitHub documentation.
+      const setup = resolve(distDir, "setup");
+      mkdirSync(setup, { recursive: true });
+      for (const name of ["practice", "activate", "monitor", "match"]) {
+        copyFileSync(resolve(rootDir, "docs/setup", name + ".png"), resolve(setup, name + ".png"));
+      }
     },
   };
 }

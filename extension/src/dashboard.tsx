@@ -94,7 +94,7 @@ function BrowserObservation({ calls }: { calls: readonly NetworkEvent[] }) {
   }
   return <section className="paper space-y-3">
     <h2>{t("Browser observation")}</h2>
-    <p>{t("Compare matching page reports with Chrome request metadata. Both sites need access. This adds no site access and reads no request bodies.")}</p>
+    <p>{t("Chrome supplies request URLs for permitted sites. We compare origins, method and timing with page reports. This optional check reads no bodies. The page monitor separately inspects supported request text.")}</p>
     <p role="status">{t(pending ? "Waiting for Chrome…" : observationLabels[status])}</p>
     {status === "waiting" && <p>{t("Permission granted. Chrome may need a full restart before it reports requests. Missing evidence is inconclusive.")}</p>}
     <div className="flex flex-wrap gap-2">
@@ -187,7 +187,7 @@ export function Dashboard() {
     function refresh(changes?: Record<string, chrome.storage.StorageChange>) {
       if (changes && !Object.keys(changes).some(isPolicyKey)) return;
       const request = ++version;
-      void policyKeys(chrome.storage.local).then(
+      void policyKeys(chrome.storage.session).then(
         (names) => {
           if (request === version) setKeys(names);
         },
@@ -196,11 +196,11 @@ export function Dashboard() {
         },
       );
     }
-    chrome.storage.local.onChanged.addListener(refresh);
+    chrome.storage.session.onChanged.addListener(refresh);
     refresh();
     return () => {
       version++;
-      chrome.storage.local.onChanged.removeListener(refresh);
+      chrome.storage.session.onChanged.removeListener(refresh);
     };
   }, []);
   const scope = useMemo(() => {
@@ -308,7 +308,7 @@ export function Dashboard() {
           <Brand />
           <span className="privacy">
             <Icon name="lock" size={16} />
-            {t("Saved on this device")}
+            {t("Session only")}
           </span>
         </div>
       </header>
@@ -715,15 +715,15 @@ export function Dashboard() {
                 </p>
               )}
               {site && (
-                <div className="space-y-3 mt-4">
-                  <Policy key={site} origin={site} />
+                <div key={site} className="space-y-3 mt-4">
+                  <Policy origin={site} />
                   <p className="my-2">
                     {t(
                       "Choose what to do for each address. These rules work only in Warn and Strict modes.",
                     )}
                   </p>
-                  <SiteRulesTools key={site} origin={site} savedRuleKeys={savedRuleKeys} />
-                  <PageWindow key={site} items={rules} size={12} label={t("Rule page")}>
+                  <SiteRulesTools origin={site} savedRuleKeys={savedRuleKeys} />
+                  <PageWindow items={rules} size={12} label={t("Rule page")}>
                     {page => page.map(d => <DestinationRule key={d} origin={site} destination={d} />)}
                   </PageWindow>
                 </div>
@@ -734,7 +734,7 @@ export function Dashboard() {
               <h2 className="text-lg font-semibold">{t("Your history")}</h2>
               <p>
                 {t(
-                  "Save report downloads the activity in this view as a JSON file. It includes site addresses and times. Keep it private. We never save what you type. Old records are removed when history is checked. Clearing history keeps your site settings.",
+                  "History ends at browser restart or extension reload. Older records expire on access. Exports default to daily totals. Detailed files can identify sites and times and remain after clearing history.",
                 )}
               </p>
               <div className="flex flex-wrap items-center gap-3">

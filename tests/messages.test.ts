@@ -306,6 +306,7 @@ describe("M0 runtime message validation and service worker handler", () => {
         storage: {
           local: {
             setAccessLevel: vi.fn().mockResolvedValue(undefined),
+            getKeys: () => Promise.resolve([...localMap.keys()]),
             get: (keys: string | string[]) => Promise.resolve(Object.fromEntries(
               [keys].flat().map((key) => [key, localMap.get(key)]),
             )),
@@ -317,8 +318,10 @@ describe("M0 runtime message validation and service worker handler", () => {
             },
           },
           session: {
-            get: (key: string) =>
-              Promise.resolve({ [key]: sessionMap.get(key) }),
+            setAccessLevel: vi.fn().mockResolvedValue(undefined),
+            get: (keys: string | string[]) => Promise.resolve(Object.fromEntries(
+              [keys].flat().map(key => [key, sessionMap.get(key)]),
+            )),
             set: (items: Record<string, unknown>) => {
               for (const [k, v] of Object.entries(items)) {
                 sessionMap.set(k, v);
@@ -396,7 +399,7 @@ describe("M0 runtime message validation and service worker handler", () => {
       // Trigger onInstalled listener and verify persisted authorizedOrigins synced
       onInstalledListener?.();
       await vi.waitFor(() => {
-        expect(localMap.get("pss_m1_state_v1")).toMatchObject({
+        expect(sessionMap.get("pss_m1_state_v1")).toMatchObject({
           authorizedOrigins: ["https://example.com"],
         });
       });
@@ -405,7 +408,7 @@ describe("M0 runtime message validation and service worker handler", () => {
       grantedOrigins.add("https://added.example/*");
       permissionsAddedListener?.();
       await vi.waitFor(() => {
-        expect(localMap.get("pss_m1_state_v1")).toMatchObject({
+        expect(sessionMap.get("pss_m1_state_v1")).toMatchObject({
           authorizedOrigins: ["https://example.com", "https://added.example"],
         });
       });
@@ -440,7 +443,7 @@ describe("M0 runtime message validation and service worker handler", () => {
       grantedOrigins.delete("https://example.com/*");
       permissionsRemovedListener?.();
       await vi.waitFor(() => {
-        expect(localMap.get("pss_m1_state_v1")).toMatchObject({
+        expect(sessionMap.get("pss_m1_state_v1")).toMatchObject({
           authorizedOrigins: ["https://added.example"],
         });
         expect(sessionMap.get("pss_m1_session_v1")).toEqual({
@@ -459,7 +462,7 @@ describe("M0 runtime message validation and service worker handler", () => {
       grantedOrigins.delete("https://added.example/*");
       permissionsRemovedListener?.();
       await vi.waitFor(() => {
-        expect(localMap.get("pss_m1_state_v1")).toMatchObject({
+        expect(sessionMap.get("pss_m1_state_v1")).toMatchObject({
           authorizedOrigins: ["https://example.com"],
         });
       });
@@ -616,8 +619,21 @@ describe("M0 runtime message validation and service worker handler", () => {
         storage: {
           local: {
             setAccessLevel: vi.fn().mockResolvedValue(undefined),
+            getKeys: () => Promise.resolve([...localMap.keys()]),
             get: (keys: string | string[]) => Promise.resolve(Object.fromEntries(
               [keys].flat().map((key) => [key, localMap.get(key)]),
+            )),
+            set: (items: Record<string, unknown>) => {
+              for (const [k, v] of Object.entries(items)) {
+                localMap.set(k, v);
+              }
+              return Promise.resolve();
+            },
+          },
+          session: {
+            setAccessLevel: vi.fn().mockResolvedValue(undefined),
+            get: (keys: string | string[]) => Promise.resolve(Object.fromEntries(
+              [keys].flat().map(key => [key, sessionMap.get(key)]),
             )),
             set: async (items: Record<string, unknown>) => {
               if (delayNextLocalSet) {
@@ -626,15 +642,6 @@ describe("M0 runtime message validation and service worker handler", () => {
                   releaseDelayedLocalSet = resolve;
                 });
               }
-              for (const [k, v] of Object.entries(items)) {
-                localMap.set(k, v);
-              }
-            },
-          },
-          session: {
-            get: (key: string) =>
-              Promise.resolve({ [key]: sessionMap.get(key) }),
-            set: async (items: Record<string, unknown>) => {
               if (delayNextSessionSet) {
                 delayNextSessionSet = false;
                 await new Promise<void>((resolve) => {
@@ -734,7 +741,7 @@ describe("M0 runtime message validation and service worker handler", () => {
       releaseDelayedGetAll?.();
 
       await vi.waitFor(() => {
-        expect(localMap.get("pss_m1_state_v1")).toMatchObject({
+        expect(sessionMap.get("pss_m1_state_v1")).toMatchObject({
           authorizedOrigins: ["https://example.com"],
         });
       });
@@ -799,7 +806,7 @@ describe("M0 runtime message validation and service worker handler", () => {
       releaseDelayedLocalSet?.();
       await Promise.all([rec1, rec2]);
 
-      const persistedBeforeRestart = localMap.get("pss_m1_state_v1") as {
+      const persistedBeforeRestart = sessionMap.get("pss_m1_state_v1") as {
         events: Array<{ eventId: string }>;
       };
       expect(persistedBeforeRestart.events.map((e) => e.eventId)).toEqual([

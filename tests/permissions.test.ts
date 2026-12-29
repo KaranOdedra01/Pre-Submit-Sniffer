@@ -187,7 +187,7 @@ it("bounds storage work across eight simulated hours of network bursts", async (
   const sender = { id: "ext-id-1", tab: makeTab(), frameId: 0, documentId: "document", origin };
   await handleMonitoringMessage({ type: "FIELD_MONITOR_READY" }, sender, env.deps);
   vi.useFakeTimers();
-  vi.stubGlobal("chrome", { storage: { local: { get: () => Promise.resolve({}) } } });
+  vi.stubGlobal("chrome", { storage: { session: { get: () => Promise.resolve({ ["diagnostics:" + origin]: true }) } } });
   const writes = vi.spyOn(env.localStorage, "set");
   const reads = vi.spyOn(env.localStorage, "get");
   const sessionReads = vi.spyOn(env.sessionStorage, "get");
@@ -268,7 +268,7 @@ it("invalidates a pending browser annotation when host access changes during the
   const contains = vi.fn(() => pending);
   vi.useFakeTimers();
   vi.stubGlobal("chrome", {
-    storage: { local: { get: () => Promise.resolve({}) } },
+    storage: { session: { get: () => Promise.resolve({}) } },
     permissions: { contains },
     webRequest: { onBeforeRequest: {
       addListener: (fn: typeof observe) => { observe = fn; },
@@ -311,7 +311,7 @@ it("acknowledges only retained attempts and rejects contradictory policy reports
   };
   await handleMonitoringMessage({ type: "FIELD_MONITOR_READY" }, sender, env.deps);
   const get = vi.fn().mockResolvedValue({});
-  vi.stubGlobal("chrome", { storage: { local: { get } } });
+  vi.stubGlobal("chrome", { storage: { session: { get } } });
   try {
     const attempt = {
       eventId: "page_attempt", timestamp: Date.now(), sequence: 1,
@@ -481,7 +481,7 @@ describe("Document-scoped monitoring", () => {
     const frame = sender(4, "child_unique", child);
     expect((await handleMonitoringMessage(ready, frame, deps)).ok).toBe(true);
     expect(await sessionStore.hasReadyTab(10, parent)).toBe(false);
-    vi.stubGlobal("chrome", { storage: { local: { get: vi.fn().mockResolvedValue({}) } } });
+    vi.stubGlobal("chrome", { storage: { session: { get: vi.fn().mockResolvedValue({}) } } });
     try {
       const report = { type: "PSS_RECORD", attempt: {
         eventId: "page_attempt", timestamp: Date.now(), sequence: 1,

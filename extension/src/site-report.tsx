@@ -61,9 +61,9 @@ function description(r: Summary) {
   if (r.requests)
     return t("We found no matching requests before a form submit.");
   if (r.reads)
-    return t("Script reads were reported. We saw no request attempts.");
+    return t("Script reads were reported. No requests were saved.");
   return r.fields
-    ? t("We saw form activity but no request attempts.")
+    ? t("Form activity was recorded. No requests were saved.")
     : t("No activity saved for this website.");
 }
 const labels = {

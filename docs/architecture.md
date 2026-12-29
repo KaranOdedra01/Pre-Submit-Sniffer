@@ -1,5 +1,9 @@
 # Architecture
 
+## Session storage in 1.3.2
+
+The worker restricts both Chrome storage areas to trusted contexts before use. Startup removes legacy activity and site keys after saving a global review flag. Session storage keeps history, consent, deletion cutoffs, tab readiness, rules and diagnostics across worker suspensions. Only display preferences, a retention limit and a global review flag need to survive browser restart. Chrome grants are independent. A paused origin sets the review flag so a restart cannot silently re-enable monitoring. Reports and badges observe session changes. Unmatched requests can disambiguate in-memory browser observations but enter history only when opted in for that origin. Earlier sections below describe version-specific behavior.
+
 ## Request and history handling in 1.3.1
 
 The captured URL constructor resolves the original target against the document base. Fetch skips enforcement for detectable invalid method tokens, forbidden methods and GET or HEAD bodies. The native call runs once with its original arguments. Request inspection uses both the stream lock and prior-use getters without reading the body.
@@ -124,7 +128,7 @@ flowchart TD
     SW -->|Inject packaged script| MAIN[Page world API wrappers]
     MAIN -->|Untrusted metadata only| ISO
     ISO -->|Validated messages| SW
-    SW -->|Bounded history| DB[Chrome local storage]
+    SW -->|Bounded history| DB[Chrome session storage]
     SW -->|Session grants| Session[Chrome session storage]
     DB -->|Changes trigger refresh| Report[Popup and dashboard]
     Report -->|History and deletion| SW

@@ -49,6 +49,10 @@ function Walkthrough({
           rel="noopener noreferrer"
         >
           {t("Setup in pictures")}
+        </a>{" · "}
+        <a className="underline" href="https://github.com/KaranOdedra01/Pre-Submit-Sniffer/blob/main/docs/privacy-policy.md"
+          target="_blank" rel="noopener noreferrer">
+          {t("Privacy policy")}
         </a>
       </div>
       <div className="walk-bottom">

@@ -37,6 +37,9 @@ for (const name of [
 ]) {
   copy(join("docs", name), join("docs", name));
 }
+for (const [, file] of read("docs/setup.md").matchAll(/\((setup\/[a-z]+\.(?:jpg|png))\)/g)) {
+  copy(join("docs", file), join("docs", file));
+}
 writeFileSync(
   join(out, "README.md"),
   read("docs/github-readme.md")
@@ -44,7 +47,7 @@ writeFileSync(
     .replace(
       "{{setup}}",
       read("docs/setup.md")
-        .replaceAll("](setup/", "](extension/setup/")
+        .replaceAll("](setup/", "](docs/setup/")
         .replace(/^#/gm, "##"),
     ),
 );

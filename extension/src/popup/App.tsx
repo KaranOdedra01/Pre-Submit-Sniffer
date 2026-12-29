@@ -1,3 +1,4 @@
+import { watchSetting } from "../shared/storage-reads";
 import { useLanguage } from "../use-language";
 import { t, language } from "../i18n";
 import { DisplayTools } from "../guide";
@@ -120,6 +121,35 @@ function describeStatusDetail(
   }
 
   return t("We can see form activity. Some requests may be missed.");
+}
+
+function DataNotice() {
+  return <p className="text-xs leading-relaxed" data-testid="data-notice">
+    {t("We compare email, phone and card entries for 15 seconds with requests that may contain messages or credentials. We skip recognized password and one-time-code fields.")}
+    {" "}{t("Field activity, matches, origins and times stay in this browser session. The default limit is 24 hours. Site modes and rules reset at restart. Pause or clear in Settings and history.")}
+  </p>;
+}
+
+function Diagnostics({ origin }: { origin: string }) {
+  const [enabled, setEnabled] = useState(false);
+  const [failed, setFailed] = useState(false);
+  const key = "diagnostics:" + origin;
+  useEffect(() => {
+    if (typeof chrome === "undefined" || !("storage" in chrome) || !("session" in chrome.storage)) return;
+    return watchSetting(key, v => { setEnabled(v === true); }, () => { setFailed(true); });
+  }, [key]);
+  return <div className="space-y-1">
+    <label className="flex items-start gap-2">
+      <input type="checkbox" checked={enabled} onChange={e => {
+        const next = e.currentTarget.checked;
+        void (next ? chrome.storage.session.set({ [key]: true }) : chrome.storage.session.remove(key))
+          .then(() => { setFailed(false); }, () => { setFailed(true); });
+      }} />
+      {t("Include unmatched requests for this site this session")}
+    </label>
+    <p>{t("For troubleshooting, also save request origins, times and types without a match, even before typing. Turn off to stop. Clear site history to delete earlier records.")}</p>
+    {failed && <p role="alert">{t("Settings unavailable")}</p>}
+  </div>;
 }
 
 export function App({
@@ -677,6 +707,8 @@ function ReadyPopupView({
       {isOriginEligible && tabId !== null && summary.globalEnabled && !isOriginPaused &&
         (summary.siteAccessMode === "none" ||
           (summary.siteAccessMode === "active_tab_temporary" && summary.status === "unavailable")) && (
+          <div className="space-y-2 p-1">
+            <DataNotice />
             <button
               type="button"
               disabled={busyAction}
@@ -687,6 +719,10 @@ function ReadyPopupView({
             >
               {t("Activate on this tab")}
             </button>
+            <button type="button" className="w-full underline text-xs" onClick={() => { window.close(); }}>
+              {t("Close without activating")}
+            </button>
+          </div>
         )}
       {isOriginEligible && (!summary.globalEnabled || isOriginPaused) && (
         <p className="text-xs">{t("Open Settings and history below to resume monitoring. Check both the global and site switches.")}</p>
@@ -753,6 +789,8 @@ function ReadyPopupView({
         {isOriginEligible && tabId !== null && (
           <div className="space-y-2 rounded-md border border-slate-200 bg-white p-3 text-xs">
             <p className="font-medium text-slate-800">{t("Site access")}</p>
+            {summary.status === "active" && <Diagnostics key={currentOrigin} origin={currentOrigin} />}
+            {persistentSupport.supported && summary.siteAccessMode !== "persistent_origin" && <DataNotice />}
             {persistentSupport.supported && (
               <p>{t("Always-on access lets monitoring start on future visits. Chrome will ask for this address pattern. Remove access here at any time.")}
                 <code className="block break-all">{persistentSupport.matchPattern}</code>
@@ -803,6 +841,10 @@ function ReadyPopupView({
         )}
 
         <div className="space-y-2 rounded-md border border-slate-200 bg-white p-3 text-xs">
+          {!summary.globalEnabled && <>
+            <DataNotice />
+            <p>{t("Resuming covers all sites still granted access. Review Chrome site permissions before resuming.")}</p>
+          </>}
           <button
             type="button"
             disabled={busyAction}
@@ -876,11 +918,7 @@ function ReadyPopupView({
           )}
         </div>
 
-        <p className="rounded-md border border-slate-200 bg-slate-100 p-2.5 text-xs leading-relaxed text-slate-700">
-          {t(
-            "We check recent email, phone and card entries for 15 seconds. We skip password fields and never save what you type.",
-          )}
-        </p>
+        <p className="text-xs">{t("A site pause becomes a global pause after restart. Chrome site permissions remain until revoked.")}</p>
       </details>
     </>
   );

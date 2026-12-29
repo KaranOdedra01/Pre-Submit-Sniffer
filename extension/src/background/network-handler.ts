@@ -203,7 +203,15 @@ export async function networkMessage(
     return false;
   }
   if (message.type === "PSS_PREFERENCES") {
-    return sitePreferences(chrome.storage.local, auth.pageOrigin);
+    const ui = await chrome.storage.local.get(["ui-language", "ui-dark", "ui-large", "ui-muteAlerts"]);
+    const settings = await sitePreferences(chrome.storage.session, auth.pageOrigin);
+    for (const key of ["ui-dark", "ui-large", "ui-muteAlerts"]) {
+      if (typeof ui[key] === "boolean") settings[key] = ui[key];
+    }
+    const language: unknown = ui["ui-language"];
+    if (language === "en" || language === "hi" || language === "gu")
+      settings["ui-language"] = language;
+    return settings;
   }
   if (message.type === "PSS_START") {
     await chrome.scripting.executeScript({
@@ -231,7 +239,8 @@ export async function networkMessage(
   }
   const modeKey = policyKey(auth.pageOrigin);
   const destinationKey = ruleKey(auth.pageOrigin, a.destinationOrigin ?? "");
-  const prefs = await chrome.storage.local.get([modeKey, destinationKey]);
+  const diagnostic = "diagnostics:" + auth.pageOrigin;
+  const prefs = await chrome.storage.session.get([modeKey, destinationKey, diagnostic]);
   const mode: unknown = prefs[modeKey];
   const rule: unknown = prefs[destinationKey];
   if (
@@ -255,6 +264,12 @@ export async function networkMessage(
     const evidence = { ...event.evidence };
     delete evidence.sources;
     event = { ...event, evidence };
+  }
+  if (a.evidence.category === "none" && prefs[diagnostic] !== true) {
+    // Nonmatches still disambiguate concurrent Chrome observations in memory.
+    if (pending && pending === observation && epoch === observationEpoch)
+      pending.page(event, sender.documentId, received);
+    return true;
   }
   const retained = saveReport(store, event).then(result =>
     result.recordedCount > 0 && result.state.networkEvents.some(item => item.eventId === eventId),

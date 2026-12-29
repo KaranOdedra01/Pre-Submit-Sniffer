@@ -289,7 +289,7 @@ export async function checkProtection(page, popup, hits, site, other) {
   assert.equal(await send("/seventeenth-field", "extra16@example.invalid"), "AbortError");
   assert.equal((await nextAttempt()).evidence.action, "cancelled");
   assert.ok(!hits.includes("/seventeenth-field"));
-  const saved = await popup.evaluate(async () => JSON.stringify(await chrome.storage.local.get()));
+  const saved = await popup.evaluate(async () => JSON.stringify([await chrome.storage.local.get(), await chrome.storage.session.get()]));
   for (const value of [card, phone, "+919000000000", "fresh@example.invalid", "extra16@example.invalid"])
     assert.ok(!saved.includes(value));
   console.log("Mixed categories, ambiguous email, field links, negative control and storage scan passed");

@@ -235,21 +235,67 @@ function deduplicateOrigins(origins: readonly string[]): string[] {
   return [...unique];
 }
 
-export function getChromeLocalStorageAdapter(): StorageAreaAdapter | undefined {
-  const globalWithChrome = globalThis as { readonly chrome?: typeof chrome };
-  const storage = globalWithChrome.chrome?.storage;
-  if (!storage) {
-    return undefined;
+const STARTUP = "pss_startup_v2";
+
+// No origins, identifiers or evidence go to disk. If some sites were paused,
+// require a global review after restart instead of forgetting a pause silently.
+export async function preparePrivateSession(storage: typeof chrome.storage) {
+  const { local, session } = storage;
+  const keys = typeof local.getKeys === "function" ? await local.getKeys() : Object.keys(await local.get(null));
+  const legacy = keys.filter(k => [MONITORING_STORAGE_KEY, CONSENT_KEY, RECOVERY_KEY].includes(k)
+    || k.startsWith("protection:") || k.startsWith("fetch-rule:"));
+  const saved = await local.get(STARTUP);
+  const startup: unknown = saved[STARTUP];
+  const review = legacy.length > 0 || (startup !== undefined &&
+    (!startup || typeof startup !== "object" || !("review" in startup) || startup.review !== false));
+  const hours = startup && typeof startup === "object" && "retentionMs" in startup
+    ? startup.retentionMs : undefined;
+  const retentionMs = typeof hours === "number" && [1, 6, 24, 168].includes(hours / 3600000)
+    ? hours : MONITORING_DEFAULT_RETENTION_MS;
+  if (legacy.length) {
+    // Persist the stop before deleting an older profile, even if migration is interrupted.
+    await local.set({ [STARTUP]: { review: true, retentionMs } });
+    await local.remove(legacy);
   }
-  const local = storage.local;
+  const snapshot = await session.get([MONITORING_STORAGE_KEY, CONSENT_KEY]);
+  if (legacy.length || (snapshot[MONITORING_STORAGE_KEY] === undefined && snapshot[CONSENT_KEY] === undefined)) {
+    const enabled = !review;
+    await session.set({
+      [MONITORING_STORAGE_KEY]: { ...createDefaultMonitoringState(), globalEnabled: enabled, retentionMs },
+      [CONSENT_KEY]: { globalEnabled: enabled, pausedOrigins: [] },
+      [RECOVERY_KEY]: review,
+    });
+  }
+}
+
+export function getChromeSessionHistoryAdapter(): StorageAreaAdapter | undefined {
+  const storage = (globalThis as { chrome?: { storage?: Partial<typeof chrome.storage> } }).chrome?.storage;
+  if (!storage?.session || !storage.local) return undefined;
+  const { session, local } = storage;
+  let previous = "";
   return {
-    session: {
-      get: key => storage.session.get(key),
-      set: items => storage.session.set(items),
+    session: { get: key => session.get(key), set: items => session.set(items) },
+    getSnapshot: () => session.get([MONITORING_STORAGE_KEY, CONSENT_KEY]),
+    get: key => session.get(key),
+    async set(items) {
+      const state = items[MONITORING_STORAGE_KEY] as PersistedMonitoringState | undefined;
+      if (state) {
+        const startup = {
+          review: !state.globalEnabled || state.pausedOrigins.length > 0,
+          retentionMs: state.retentionMs,
+        };
+        const next = JSON.stringify(startup);
+        if (previous !== next) {
+          previous = "";
+          if (startup.review) await local.set({ [STARTUP]: startup });
+          await session.set(items);
+          if (!startup.review) await local.set({ [STARTUP]: startup });
+          previous = next;
+          return;
+        }
+      }
+      await session.set(items);
     },
-    getSnapshot: () => local.get([MONITORING_STORAGE_KEY, CONSENT_KEY]),
-    get: (key: string) => local.get(key),
-    set: (items: Record<string, unknown>) => local.set(items),
   };
 }
 

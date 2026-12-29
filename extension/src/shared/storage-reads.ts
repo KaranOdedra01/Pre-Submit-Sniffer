@@ -2,7 +2,7 @@ import { isMode, isRule, policyKey, rulePrefix } from "./policy";
 import { isNormalizedNetworkDestinationOrigin } from "../security/redaction";
 import { languageOf } from "./language";
 
-type Local = Pick<chrome.storage.LocalStorageArea, "get" | "getKeys">;
+type Local = Pick<chrome.storage.SessionStorageArea, "get" | "getKeys">;
 export function isPolicyKey(key: string) {
   return key.startsWith("protection:") || key.startsWith("fetch-rule:");
 }
@@ -49,7 +49,8 @@ export function watchSetting(
   apply: (value: unknown) => void,
   failed: () => void,
 ) {
-  const area = chrome.storage.local;
+  if (!("storage" in chrome) || !("session" in chrome.storage)) return () => undefined;
+  const area = chrome.storage.session;
   let ignore = false;
   function change(items: Record<string, chrome.storage.StorageChange>) {
     if (!Object.hasOwn(items, key)) return;

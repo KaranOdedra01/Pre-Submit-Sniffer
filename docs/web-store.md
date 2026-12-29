@@ -1,65 +1,70 @@
-# Chrome Web Store review materials
+# Chrome Web Store submission worksheet · 1.3.2
 
-For 1.3.1, select Pre-Submit-Sniffer-1.3.1.zip with manifest.json at its root. Review the new history counters and the unchanged permissions before submission.
+Use the extension ZIP from `release:check`. Upload `Pre-Submit-Sniffer-1.3.2.zip` with `manifest.json` at its root. Keep the checksum beside the ZIP for verification. The generated source archive, outer CI archive, screenshots and checksum are separate from the extension upload.
 
-This is a review worksheet. No publication or approval is implied.
-
-## Submission fields
-
-- **Package** — Use the verified inner ZIP from [the release procedure](github-publishing.md). Store artwork, instructions and checksums stay outside the upload.
-- **Privacy policy** — https://github.com/KaranOdedra01/Pre-Submit-Sniffer/blob/main/docs/privacy-policy.md
-- **Support** — [Project issues](https://github.com/KaranOdedra01/Pre-Submit-Sniffer/issues). Use synthetic examples only. Never request personal reports or browsing data.
-- **Suggested category** — Privacy & Security. The listing here is English. The interface also supports Hindi and Gujarati.
-- **Artwork** — [128×128 icon](../extension/public/icons/icon-128.png), [1280×800 dashboard screenshot](store/dashboard.png) and [440×280 promotional tile](store/tile.png). The screenshot uses local synthetic activity.
-
-## Proposed listing
+## English listing
 
 **Pre-Submit Sniffer**
 
 See when supported requests match recent form input before submission. Review evidence locally and optionally stop eligible calls.
 
-Activate the extension on a website before typing. Open the dashboard to inspect field categories, request methods, destination origins and the limits of each report. Try simulated examples in the offline playground. Monitoring is the default. Warn and Strict can interrupt supported fetch, XHR and sendBeacon calls. WebSocket messages are observation only.
+### Detailed description
 
-A field read alone cannot establish transmission. Page scripts can interfere with monitoring. Browser metadata cannot verify a request body or prove receipt. Pre-Submit Sniffer cannot see server-side forwarding. Use the privacy controls to clear local history and review exports before sharing them.
+Before typing, choose a tab or grant access to a site for future visits. Pre-Submit Sniffer compares recent email, phone and card-like entries with supported outgoing requests for 15 seconds on your device. Request text can contain private messages or credentials. Recognized password and one-time-code fields are skipped.
 
-## Purpose and access
+The extension keeps field activity, matches, website and destination origins, times and outcomes in your browser session. It can record field activity even without a match. History expires on access after 24 hours by default and clears on browser restart or extension reload. You can pause, revoke access or clear history. The extension sends no activity to the developer.
 
-**Single purpose** — Help users investigate and optionally interrupt supported pre-submit requests that match recently edited form data.
+Monitor lets requests continue. Warn asks about eligible calls unless a saved rule decides. Strict tries to stop eligible calls and can interrupt a website. WebSocket checks are observation only. Websites can interfere with monitoring. A match cannot prove delivery.
 
-| Dashboard item | Proposed justification |
+Open a request to inspect its destination and timing. Optional diagnostics keep unmatched request metadata for a site this session, even before typing. Optional Chrome observation compares request metadata for permitted sites. Exports default to daily totals. Detailed downloads can identify sites and survive clearing. Try the offline Playground with sample data first.
+
+### Links and assets
+
+- [Homepage](https://karanodedra01.github.io/Pre-Submit-Sniffer/) · [Privacy policy](https://github.com/KaranOdedra01/Pre-Submit-Sniffer/blob/main/docs/privacy-policy.md) · [Public support](https://github.com/KaranOdedra01/Pre-Submit-Sniffer/issues)
+- Karan Odedra · [Private support](mailto:karanodii9@gmail.com). Ask users to omit sensitive data.
+- Upload [padded icon](store/icon-128.png) and [small tile](store/tile.png). Suggested screenshot order is [investigate a match](store/investigation.png), [follow destinations](store/flow.png), [dashboard](store/dashboard.png), [privacy controls](store/controls.png). These are synthetic local tests. The flow and dashboard captures include unmatched diagnostics. The investigation uses optional browser observation. The dashboard shows an optional seven-day maximum, bounded by the browser session.
+- Run `node scripts/store-art.mjs` to render the tile and padded icon. Build first, then run `PSS_STORE_CAPTURE=1 node tests/browser.mjs` (PowerShell uses `$env:PSS_STORE_CAPTURE='1'`). Repeat with `node tests/browser-observation.mjs` under the same environment for the investigation and controls. Review the images and rerun `npm run release:check` after changing guide assets. See [image specifications](https://developer.chrome.com/docs/webstore/images).
+
+## Single purpose and permissions
+
+Help users investigate and optionally interrupt supported attempts to send recently edited form information before an observed submit. Reports, practice and tracker labels explain that activity.
+
+| Permission | Purpose |
 | --- | --- |
-| activeTab | Start monitoring in the tab the user explicitly activates. |
-| scripting | Run the bundled field monitor and page API instrumentation on authorized documents. Register persistent monitoring only for approved sites. |
-| storage | Store settings, bounded sanitized activity and temporary readiness information locally. |
-| Optional HTTP and HTTPS hosts | Request a specific site when the user opts into future monitoring. Websites are unknown at installation. |
-| Optional webRequest | Correlate eligible request metadata for accessible pages with page reports. The listener does not request bodies or headers. |
-| Remote code | The submitted package runs bundled code. No external script delivery or backend analysis. |
+| activeTab | Temporary access to the chosen top-level tab after the user invokes the extension. |
+| scripting | Inject bundled monitoring code into authorized documents and register scripts for specifically approved sites. |
+| storage | Keep bounded evidence and site decisions in trusted session storage. Save display options, retention preference and a restart review flag locally. Remove older local evidence on upgrade. |
+| Optional http://*/* and https://*/* | Websites are chosen after installation. The popup requests the displayed scheme and host pattern for future visits. Chrome patterns cannot restrict ports. Non-default ports use temporary activation. Each embedded frame needs site authorization. |
+| Optional webRequest | Compare permitted Chrome request URLs reduced to origins, method and timing with page evidence. No blocking, header or request body access via this listener. Separate page wrappers inspect supported request strings. |
 
-Review [permission details](permissions.md), [coverage](detection-limitations.md) and [privacy fields](https://developer.chrome.com/docs/webstore/cws-dashboard-privacy) against the final ZIP. Confirm disclosures about website content, personal and financial data, authentication-related content, user activity and browsing information using the dashboard definitions. Sensitive content may be processed transiently on device. Excluding password inputs does not guarantee that request strings contain no secrets. Local reports can retain site origins, times, field categories and outcomes. The extension sends no activity to its developer. Users control local exports.
+All executable code, examples and tracker labels are packaged. No remote executable code or remote analysis service. Incognito is disabled.
 
-## Data-use review
+## Privacy practices to review before certification
 
-Review each applicable dashboard definition, including processing on the device. The publisher must make the final declarations.
+Use the [dashboard definitions](https://developer.chrome.com/docs/webstore/cws-dashboard-privacy) and [user data guidance](https://developer.chrome.com/docs/webstore/program-policies/user-data-faq). Include local processing in the assessment.
 
-| Data to consider | What the extension does |
+| Category | Evidence |
 | --- | --- |
-| Personal and financial information | Temporarily compares eligible email, telephone and card-like input with supported outgoing strings on the device. Stores categories and outcomes. |
-| Authentication and website content | Password controls are excluded from value matching. Other request strings can contain sensitive material, including credentials or messages. They are processed in memory. No passkey access. |
-| Web history and user activity | Records monitored page and destination origins, interaction and request metadata, timing and outcomes. Origins may identify people. No general browser history permission. |
-| Transfers and use | No advertising, sale, analytics, credit scoring, remote processing or developer access to activity. Websites still make their own requests. Users can export and share reports themselves. |
+| Personally identifiable information | Email and phone entries are compared in memory. |
+| Financial and payment information | Card-like values are compared in memory. |
+| Web history | Monitored page and destination origins, times and counts can identify visited sites. |
+| User activity | Form interaction, script-read, submit and protection metadata, including activity without a match. |
+| Website content | Form controls, supported request text, query data, structured and encoded strings. |
+| Authentication information and personal communications | Recognized credential controls are skipped. Credentials and messages may still occur in request text or unmarked controls. Assess incidental processing under each current definition. |
+| Health and location | No dedicated detector or geolocation permission. Origins and general request text can reveal sensitive context. Review before excluding either category. |
 
-## Reviewer walkthrough
+Confirm actual publisher practices for transfers, access, support, sale, ads, credit decisions and [Limited Use](https://developer.chrome.com/docs/webstore/program-policies/limited-use). No automated test can sign these declarations.
 
-1. No account, credentials or paid features are required. Open the popup, choose the offline playground and run an example. This demonstrates simulated evidence only.
-2. For a live check, use a disposable profile. From the matching source checkout run `node test-sites/demo.mjs` with Node 22. Open `http://127.0.0.1:3000/` in Chrome. The loopback server is a separate test fixture. The extension itself requires no server.
-3. Choose **Activate on this tab** and keep Monitor enabled. Paste only `demo@example.invalid`. Compare the numbered receipt with the dashboard's fetch attempt before submission.
-4. Follow the [demo steps](../README.md#local-demo) to compare Strict cancellation and an explicit submission. Optional persistent access and browser observation are unnecessary for this demonstration.
-5. Restore Monitor, pause monitoring, clear local history and stop the test server. Downloaded reports must be removed separately.
+## Instructions for reviewers
 
-## Submission checklist
+1. No login, payment or server is needed to use the extension. In Playground choose **Add sample email** and **Simulate an early request**. This is a simulation. Compare Monitor and Strict.
+2. For an optional real request, run `node test-sites/demo.mjs` from the matching source revision with Node 22.18. Open `http://127.0.0.1:3000/`, read the notice and activate the tab in Monitor. Leave automatic sending enabled. Enter only `demo@example.invalid`. Compare the port 3001 receipt with the dashboard fetch entry.
+3. Clear the input, select Strict and repeat. Look for a reported stop and unchanged `/receipts` count. Switch back to Monitor, disable automatic sending and submit separately. The submit uses port 3000. Stop the fixture with Ctrl+C.
+4. Review **Settings and history**, turn unmatched diagnostics on and off and clear history. On a permitted default-port site, review the exact grant, pause and remove always-on access. Optional browser observation may need a restart or lack permission for a destination. Disable it in the dashboard. Delete any test exports separately.
 
-- Run [release checks](github-publishing.md) on the intended commit. Upload the inner versioned ZIP with the [manifest at its root](https://developer.chrome.com/docs/webstore/prepare).
-- Verify the [128×128 icon](../extension/public/icons/icon-128.png) and [1280×800 synthetic dashboard capture](store/dashboard.png). Review [listing requirements](https://developer.chrome.com/docs/webstore/cws-dashboard-listing) and preview the listing. To refresh the capture, set `PSS_STORE_CAPTURE=1` for a local release check. Inspect it before committing.
-- Confirm a public [privacy policy](privacy-policy.md) URL in a signed-out browser, publisher identity, support contact, category, languages and distribution regions. Verify the final data-use answers and certifications yourself. No credentials belong in this repository.
-- Suggested reviewer steps — open Guide, try the offline sample, then use a controlled form with synthetic values. Activate before typing, inspect the timeline, and clear history. The playground simulates events and does not verify live interception. No account is needed.
-- Follow the [publishing procedure](https://developer.chrome.com/docs/webstore/publish) only after owner approval. Confirm the uploaded version, review warnings and check the intended visibility before submitting.
+## Publisher checklist
+
+- [ ] Publish the matching policy and reviewer resources. Check the homepage, policy and support links signed out. Confirm the version is higher than any upload for the intended item.
+- [ ] Verify registration, publisher identity, contact, two-step verification, any trader requirements and the extension ID. Avoid running unpacked and Store copies together. Their storage and permissions can differ.
+- [ ] Complete the [listing](https://developer.chrome.com/docs/webstore/cws-dashboard-listing), category, privacy answers, certifications, test instructions, visibility, regions, payment and publication controls in the developer account.
+- [ ] Preview the screenshots, inspect upload warnings and confirm distribution before [submitting](https://developer.chrome.com/docs/webstore/publish). Verify the real Store installation after approval.

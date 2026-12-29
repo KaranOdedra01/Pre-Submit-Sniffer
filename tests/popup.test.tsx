@@ -944,6 +944,7 @@ describe("M1 WS4 Popup Controls and Privacy", () => {
         },
       },
       storage: {
+        session: {get: () => Promise.resolve({}), onChanged: {addListener: vi.fn(), removeListener: vi.fn()}},
         local: {
           get: () => Promise.resolve({}),
           onChanged: { addListener: vi.fn(), removeListener: vi.fn() },

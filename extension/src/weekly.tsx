@@ -68,6 +68,7 @@ export function Weekly({
   const count = days.filter((d) => d.saved).length;
   return (
     <section className="paper weekly" aria-label={t("Weekly privacy summary")}>
+      <p>{t("History ends at browser restart or extension reload, even if you choose a longer limit.")}</p>
       <div className="flex flex-wrap items-center justify-between gap-2">
         <h2>{t("Weekly privacy summary")}</h2>
         <b>

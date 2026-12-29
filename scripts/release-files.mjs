@@ -23,7 +23,8 @@ export function validateManifest(manifest, lock = json("package-lock.json")) {
   assert.deepEqual(manifest.permissions, ["activeTab", "scripting", "storage"]);
   assert.deepEqual(manifest.optional_permissions, ["webRequest"]);
   assert.deepEqual(manifest.optional_host_permissions, ["http://*/*", "https://*/*"]);
-  const reviewed = ["manifest_version", "name", "version", "description", "action", "background",
+  assert.equal(manifest.incognito, "not_allowed");
+  const reviewed = ["incognito", "manifest_version", "name", "version", "description", "action", "background",
     "permissions", "optional_permissions", "optional_host_permissions", "icons"];
   for (const key of Object.keys(manifest))
     assert(reviewed.includes(key), "Review new manifest field: " + key);
@@ -35,8 +36,7 @@ export function collectBundle(root = "dist") {
   assert(lstatSync(root).isDirectory(), "Expected build directory");
   const required = new Set(["manifest.json", "service-worker.js", "page-monitor.js",
     "content-field-monitor.js", "dashboard.html", "popup.html", ...Object.values(icons), "setup/index.html"]);
-  const images = new Set([...read("docs/setup.md").matchAll(/\((setup\/[a-z]+\.(?:jpg|png))\)/g)].map(m => m[1]));
-  assert.equal(images.size, 18);
+  const images = new Set(["practice", "activate", "monitor", "match"].map(name => "setup/" + name + ".png"));
   for (const name of images) required.add(name);
   const files = new Map();
   function visit(prefix) {

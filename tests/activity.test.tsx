@@ -412,7 +412,7 @@ it("distinguishes empty history from field actions alone", () => {
   view.unmount();
   showReport([], true);
   expect(
-    screen.getByText(/form activity but no request attempts/),
+    screen.getByText("Form activity was recorded. No requests were saved."),
   ).toBeInTheDocument();
 });
 
@@ -572,7 +572,7 @@ it("adds normalized destination rules, rejects invalid addresses, and resets sav
   const setMock = vi.fn(() => Promise.resolve());
   const removeMock = vi.fn(() => Promise.resolve());
   (globalThis as { chrome?: unknown }).chrome = {
-    storage: { local: { get: () => Promise.resolve({ "fetch-rule:https://shop.example/https://api.example": "cancel" }),
+    storage: { session: { get: () => Promise.resolve({ "fetch-rule:https://shop.example/https://api.example": "cancel" }),
       set: setMock, remove: removeMock } },
   };
   try {

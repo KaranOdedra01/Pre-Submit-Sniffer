@@ -1,3 +1,4 @@
+import { credentialField } from "../shared/field-context";
 // Observe one ordinary property read per recent edit. Never copy the value
 // into the report or change the prototype shared by other inputs.
 export function createReadMonitor() {
@@ -16,7 +17,7 @@ export function createReadMonitor() {
   function watch(field: HTMLInputElement, expires: number) {
     forget(field);
     if (
-      field.type === "password" ||
+      credentialField(field) ||
       pending.size >= 16 ||
       Object.hasOwn(field, "value")
     )
@@ -35,11 +36,11 @@ export function createReadMonitor() {
           forget(field);
           if (
             field.isConnected &&
-            field.type !== "password" &&
+            !credentialField(field) &&
             Date.now() < expires
           )
             queueMicrotask(() => {
-              if (field.isConnected && field.type !== "password")
+              if (field.isConnected && !credentialField(field))
                 field.dispatchEvent(new Event("pss:read", { composed: true }));
             });
         }
@@ -68,7 +69,7 @@ export function createReadMonitor() {
           form
           ? field.form === form
             : !field.isConnected ||
-              field.type === "password" ||
+              credentialField(field) ||
               Date.now() >= entry.expires
         )
           forget(field);

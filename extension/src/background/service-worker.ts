@@ -37,7 +37,8 @@ import {
 import {
   ChromeStorageMonitoringStore,
   RECOVERY_KEY,
-  getChromeLocalStorageAdapter,
+  getChromeSessionHistoryAdapter,
+  preparePrivateSession,
 } from "../storage/monitoring-store.js";
 import {
   ChromeSessionMonitoringStore,
@@ -983,7 +984,7 @@ function createRuntimeDeps(): MonitoringServiceDeps | undefined {
   };
   const chromeApi = globalWithChrome.chrome;
   const runtime = getChromeRuntime();
-  const localAdapter = getChromeLocalStorageAdapter();
+  const historyAdapter = getChromeSessionHistoryAdapter();
   const sessionAdapter = getChromeSessionStorageAdapter();
   const permissionsAdapter = getChromePermissionsAdapter();
   const scriptingAdapter = getChromeScriptingAdapter();
@@ -992,7 +993,7 @@ function createRuntimeDeps(): MonitoringServiceDeps | undefined {
   if (
     !chromeApi ||
     !runtime ||
-    !localAdapter ||
+    !historyAdapter ||
     !sessionAdapter ||
     !permissionsAdapter ||
     !tabsApi
@@ -1000,7 +1001,7 @@ function createRuntimeDeps(): MonitoringServiceDeps | undefined {
     return undefined;
   }
 
-  const monitoringStore = new ChromeStorageMonitoringStore(localAdapter);
+  const monitoringStore = new ChromeStorageMonitoringStore(historyAdapter);
   const sessionStore = new ChromeSessionMonitoringStore(sessionAdapter);
   const scriptRegistry =
     scriptingAdapter !== undefined
@@ -1061,6 +1062,8 @@ export function registerServiceWorkerListeners(): void {
     try {
       if (!local?.setAccessLevel) return false;
       await local.setAccessLevel({ accessLevel: "TRUSTED_CONTEXTS" });
+      await chrome.storage.session.setAccessLevel({ accessLevel: "TRUSTED_CONTEXTS" });
+      await preparePrivateSession(chrome.storage);
       return true;
     } catch {
       return false;
@@ -1073,7 +1076,7 @@ export function registerServiceWorkerListeners(): void {
   }
   // Never forward storage change values. Each authorized document requests
   // its own validated settings snapshot using Chrome sender attribution.
-  local?.onChanged?.addListener((changes) => {
+  function settingsChanged(changes: Record<string, chrome.storage.StorageChange>) {
     if (changes[RECOVERY_KEY]?.newValue === true) {
       const current = getOrCreateRuntimeDeps();
       if (current) void stopReadyTabs(current).catch(() => undefined);
@@ -1090,7 +1093,10 @@ export function registerServiceWorkerListeners(): void {
         }
       }
     });
-  });
+  }
+  local?.onChanged?.addListener(settingsChanged);
+  const sessionArea = (globalThis as { chrome?: { storage?: { session?: Partial<chrome.storage.SessionStorageArea> } } }).chrome?.storage?.session;
+  sessionArea?.onChanged?.addListener(settingsChanged);
 
   runtime.onMessage.addListener(
     (
@@ -1191,7 +1197,7 @@ export function registerServiceWorkerListeners(): void {
       const deps = getOrCreateRuntimeDeps();
       if (deps) return stopReadyTabs(deps);
     } else if (chromeApi.action && chromeApi.storage) {
-      registerBadge(chromeApi.action, chromeApi.storage.local);
+      registerBadge(chromeApi.action, chromeApi.storage.session);
     }
   }).catch(() => undefined);
   runtimePartial.onInstalled?.addListener(() => {

@@ -1,12 +1,12 @@
 # Permissions and injection
 
-Version 1.3.1 keeps activeTab, scripting and storage. Browser observation and host access remain optional. Upgrading from 1.3.0 adds no permissions.
+Version 1.3.2 keeps activeTab, scripting and storage. Browser observation and host access remain optional. Upgrading from 1.3.1 adds no permissions. Incognito is disabled in the manifest.
 
 The popup checks the refreshed origin, access mode and active status before announcing that persistent monitoring is on. Removal feedback checks both the Chrome result and the refreshed authorized origins. In the dashboard, permission changes wait for Chrome and recheck the grant. **Recheck status** only inspects existing access and retries a missing listener when authorized.
 
 0.21.0 adds optional `webRequest`. Required permissions and site access remain unchanged. The dashboard requests or removes this permission after a click and reads the grant from Chrome. The browser may require a full restart after the first grant. The grant does not establish that any request was visible.
 
-The worker calls [storage.local.setAccessLevel](https://developer.chrome.com/docs/extensions/reference/api/storage) with TRUSTED_CONTEXTS at startup. Monitoring messages are rejected if that restriction cannot be applied. The isolated script obtains validated site preferences through the worker. A settings change sends a refresh notification without any storage values. Session storage remains at its trusted default.
+The worker calls [storage.local.setAccessLevel](https://developer.chrome.com/docs/extensions/reference/api/storage) with TRUSTED_CONTEXTS at startup. Monitoring messages are rejected if that restriction cannot be applied. The isolated script obtains validated site preferences through the worker. A settings change sends a refresh notification without any storage values. The worker explicitly restricts session storage to trusted contexts too.
 
 ## Declared Manifest Permissions
 
@@ -15,7 +15,7 @@ In `extension/manifest.json`:
 | Manifest Field | Current Value | Justification |
 | --- | --- | --- |
 | `manifest_version` | `3` | Required Manifest V3 platform target. |
-| `permissions` | `["activeTab", "scripting", "storage"]` | **Minimal API set:** `activeTab` provides temporary user-initiated host access to the currently active tab without broad host access; `scripting` injects `content-field-monitor.js` on explicit activation and page-monitor.js for authorized documents and registers user-authorized persistent origin scripts; `storage` persists local settings/metadata events (`chrome.storage.local`) and ephemeral tab/readiness state (`chrome.storage.session`). |
+| `permissions` | `["activeTab", "scripting", "storage"]` | **Minimal API set:** `activeTab` provides temporary user-initiated host access to the currently active tab without broad host access; `scripting` injects `content-field-monitor.js` on explicit activation and page-monitor.js for authorized documents and registers user-authorized persistent origin scripts; `storage` keeps display preferences, a retention limit and a review flag locally. Evidence, site rules, consent, readiness and diagnostics use session storage. |
 | `optional_host_permissions` | `["http://*/*", "https://*/*"]` | **Explicit opt-in ceiling:** Allows `chrome.permissions.request({ origins: ["scheme://host/*"] })` for one user-approved default-port HTTP/HTTPS origin at a time, only after explicit user button click in the popup. |
 | `host_permissions` | *(omitted)* | No automatic or blanket website access at install time; `<all_urls>` is never requested or accepted. |
 | `optional_permissions` | `["webRequest"]` | Compare metadata from onBeforeRequest with a saved match. Chrome requires access to both the initiator and the destination. No headers, request body, blocking listener or DNR rules. |

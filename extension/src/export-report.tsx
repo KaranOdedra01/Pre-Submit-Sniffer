@@ -57,7 +57,7 @@ export function ExportReport({
     setRange((prev) => ({ ...prev, to: next }));
   };
   const [details, setDetails] = useState(false);
-  const [reduced, setReduced] = useState(false);
+  const [reduced, setReduced] = useState(true);
   const valid = from && to && from <= to && to <= max && from >= min;
   const { events: rows, ...summary } = summarizeReport(
     events,

@@ -42,7 +42,13 @@ export function parseAutocompleteToken(element: Element): string | undefined {
 }
 
 // Both worlds classify the control independently. Only MAIN reads its value.
+export function credentialField(field: Element) {
+  return field.getAttribute("type")?.toLowerCase() === "password" ||
+    /(?:^|\s)(?:current-password|new-password|one-time-code)(?:\s|$)/i.test(field.getAttribute("autocomplete") ?? "");
+}
+
 export function matchingType(field: HTMLInputElement) {
+  if (credentialField(field)) return null;
   if (!["email", "tel", "text", "number"].includes(field.type)) return null;
   const token = parseAutocompleteToken(field);
   if (token === "cc-number") return token;

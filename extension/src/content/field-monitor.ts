@@ -1,5 +1,5 @@
 import { connectNetwork } from "./network";
-import { matchingType, parseAutocompleteToken } from "../shared/field-context";
+import { credentialField, matchingType, parseAutocompleteToken } from "../shared/field-context";
 import { createSyntheticFieldId } from "../security/redaction.js";
 import { getChromeRuntime } from "../shared/chrome-runtime.js";
 import type {
@@ -152,6 +152,7 @@ function resolveContentEditableHost(start: Element): Element | null {
 }
 
 function classifyControlElement(start: Element): ClassifiedControl | null {
+  if (credentialField(start)) return null;
   const tag = start.tagName.toUpperCase();
 
   if (tag === "INPUT") {
@@ -288,7 +289,7 @@ export function initFieldMonitor(
   function forgetEdits(target?: Element) {
     for (const [ref, edit] of matchingEdits) {
       const input = ref.deref();
-      if (!input?.isConnected || input.type === "password" || edit.until <= now() ||
+      if (!input?.isConnected || credentialField(input) || edit.until <= now() ||
           input === target || input.form === target) matchingEdits.delete(ref);
     }
   }

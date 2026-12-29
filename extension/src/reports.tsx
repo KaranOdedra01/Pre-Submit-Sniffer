@@ -46,8 +46,8 @@ export function Policy({ origin }: { origin: string }) {
             if (isMode(next))
               void (
                 next === "monitor"
-                  ? chrome.storage.local.remove(key)
-                  : chrome.storage.local.set({ [key]: next })
+                  ? chrome.storage.session.remove(key)
+                  : chrome.storage.session.set({ [key]: next })
               ).catch(() => {
                 setError(true);
               });
@@ -106,8 +106,8 @@ export function DestinationRule({
           const next = e.target.value;
           void (
             isRule(next)
-              ? chrome.storage.local.set({ [key]: next })
-              : chrome.storage.local.remove(key)
+              ? chrome.storage.session.set({ [key]: next })
+              : chrome.storage.session.remove(key)
           ).catch(() => {
             setError(true);
           });
@@ -151,13 +151,13 @@ export function SiteRulesTools({
     setError(null);
     setSaving(true);
     try {
-      const current = await chrome.storage.local.get(key);
+      const current = await chrome.storage.session.get(key);
       if (Object.hasOwn(current, key)) {
         setError(current[key] === action ? "This rule is already saved." :
           "A different rule exists. Change it in the saved list below.");
         return;
       }
-      await chrome.storage.local.set({ [key]: action });
+      await chrome.storage.session.set({ [key]: action });
       setAddress("");
       setNotice("Rule saved.");
     } catch {
@@ -175,7 +175,7 @@ export function SiteRulesTools({
       return;
     }
     setResetKeys([]);
-    void chrome.storage.local.remove(resetKeys).then(
+    void chrome.storage.session.remove(resetKeys).then(
       () => { setNotice("Site rules reset. Site mode is unchanged."); },
       () => { setError("Rule unavailable"); },
     );
@@ -360,7 +360,7 @@ export function SitePanel({
   return (
     <section className="site-panel">
       {recovered && history && !history.globalEnabled && (
-        <p role="alert">{t("Monitoring paused during storage recovery. Review site settings before resuming. Some history may be missing.")}</p>
+        <p role="alert">{t("Monitoring paused for review. Earlier activity, site rules and individual pauses may have been cleared. Check site access before resuming.")}</p>
       )}
       {history && origin && <Policy key={origin} origin={origin} />}
       {active && <p className="network-health">
@@ -389,7 +389,7 @@ export function SitePanel({
                 ? headline(match)
                 : attempts.length
                   ? t("No match in the data we could check")
-                  : t("No requests seen here yet")}
+                  : t("No saved requests yet")}
             </b>
             {match && <TrackerLabel origin={match.destinationOrigin} explain />}
             {match && <RiskIndicator event={match} />}

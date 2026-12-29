@@ -1,8 +1,8 @@
 # Pre-Submit Sniffer setup in pictures
 
-For a 1.3.1 upgrade, keep the same installation folder, replace its contents with the new compiled files, click Reload on the extension card and refresh open tabs. Check that the card shows 1.3.1.
+For a 1.3.2 upgrade, keep the same installation folder, replace its contents with the new compiled files, click Reload on the extension card and refresh open tabs. Check that the card shows 1.3.2. Older local history and site rules are removed. Review site grants before resuming monitoring.
 
-Use Chrome on a computer. The images show Windows and Chrome for Testing. In the extension, open **Guide → Setup in pictures** for the instructions in English, हिन्दी or ગુજરાતી. Click any screenshot to see it at full size.
+Use Chrome on a computer. The images show Windows and Chrome for Testing. In the extension, open **Guide → Setup in pictures** for the four-step activation guide in English, हिन्दी or ગુજરાતી. Click any screenshot to see it at full size.
 
 ## Download and extract
 
@@ -60,7 +60,7 @@ Use Chrome on a computer. The images show Windows and Chrome for Testing. In the
 
 ## Monitor a website
 
-**13.** Open a regular website with a form. Click the shield, skip the guide if open and click Activate on this tab. The example uses a local test page.
+**13.** Open a regular website with a form. Click the shield, read the notice and click Activate on this tab. The example uses a local test page.
 
 ![Monitor a website — activate](setup/activate.png)
 
