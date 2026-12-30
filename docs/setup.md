@@ -1,12 +1,12 @@
 # Pre-Submit Sniffer setup in pictures
 
-For a 1.3.2 upgrade, keep the same installation folder, replace its contents with the new compiled files, click Reload on the extension card and refresh open tabs. Check that the card shows 1.3.2. Older local history and site rules are removed. Review site grants before resuming monitoring.
+Save any reports you need first. For an upgrade, replace the compiled files in the same folder, click **Reload** on the extension card and refresh open tabs. Check that the card shows **1.4.0**. Updating clears session history and resets site modes and rules. Review site grants before resuming monitoring.
 
-Use Chrome on a computer. The images show Windows and Chrome for Testing. In the extension, open **Guide → Setup in pictures** for the four-step activation guide in English, हिन्दी or ગુજરાતી. Click any screenshot to see it at full size.
+Use desktop Chrome. The guide shows the v1.4.0 download, archive layout and Chrome for Testing. Inside the extension, choose **Guide → Setup in pictures** for the activation guide in English, हिन्दी or ગુજરાતી.
 
 ## Download and extract
 
-**1.** Use a maintainer-provided versioned ZIP when available. The pictured Code → Download ZIP menu on the source repository downloads source. For that route, install Node 22.18 or a newer 22.x release, extract the repository, and run `npm ci` then `npm run build` from the folder with `package.json`.
+**1.** [Download the ready-to-install v1.4.0 ZIP](https://github.com/KaranOdedra01/Pre-Submit-Sniffer/releases/download/v1.4.0/Pre-Submit-Sniffer-1.4.0.zip). Check the [SHA-256 file](https://github.com/KaranOdedra01/Pre-Submit-Sniffer/releases/download/v1.4.0/Pre-Submit-Sniffer-1.4.0.zip.sha256) before opening the ZIP. GitHub’s **Code → Download ZIP** gives you source files that require a build.
 
 ![Download and extract — download](setup/download.png)
 
@@ -14,7 +14,7 @@ Use Chrome on a computer. The images show Windows and Chrome for Testing. In the
 
 ![Download and extract — extract](setup/extract.jpg)
 
-**3.** Use the extracted versioned ZIP folder directly, `dist/` for a source build, or `extension/` for the prebuilt standalone bundle pictured below. Keep this folder in place.
+**3.** Open the extracted folder. Keep it in place after installation. For a source build, choose the generated **dist** folder. For a standalone bundle, choose **extension**.
 
 ![Download and extract — folder](setup/folder.jpg)
 
@@ -36,7 +36,7 @@ Use Chrome on a computer. The images show Windows and Chrome for Testing. In the
 
 ![Set up Chrome — installed](setup/installed.png)
 
-**8.** Turn on Pin to toolbar so the purple shield stays visible. If it is already on, leave it on.
+**8.** The illustration shows **Pin to toolbar** switched off. Turn it on to keep the purple shield visible. If it is already on, leave it on.
 
 ![Set up Chrome — pin](setup/pin.png)
 

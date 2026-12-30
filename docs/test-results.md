@@ -1,6 +1,6 @@
-# Extension interface preview
+# 1.4.0 release verification
 
-Local verification on Windows with Node 22.18.0. This entry covers the source redesign after the published 1.3.2 release. The original Store preparation record and original release hash remain below.
+Windows verification on 30 December 2026 with Node 22.18.0. The prior Store preparation record and its original release digest remain below.
 
 | Check | Result |
 | --- | --- |
@@ -9,10 +9,12 @@ Local verification on Windows with Node 22.18.0. This entry covers the source re
 | `node tests/compatibility.mjs chrome` and `node tests/compatibility.mjs msedge` | Chrome 159.0.8154.113 and Edge 159.0.4402.78 passed both local form scenarios, including restricted APIs and disposal. |
 | `node tests/browser.mjs`, `node tests/browser-observation.mjs` and `node tests/dashboard.mjs` | Chromium 161.0.8219.4 passed the interaction and observation flows and the dashboard stress test. The picture guide, Store screenshots and sample export were refreshed with synthetic activity. |
 | Visual and accessibility review | Reviewed rendered screens and ran axe-core 4.14.1 against 20 combinations of views, languages and display preferences. No violations reported with WCAG A and AA tags through 2.2 in the final scans. This does not include a screen reader trial. |
-| `npm run release:check` | Passed all five packaged Chromium suites, including storage across restarts. The separately named preview has SHA-256 `f678fc9c6a73083146c1e9b3d19fecf1b102d66c4fbaab6434d8ab963bc03fe1`. |
-| Rebuild | Both build directories produced the same 27-entry archive at 593,042 bytes. The four setup PNGs account for most of the size increase and load on the picture guide page. |
+| Live smoke checks | Chrome, Edge and Chromium passed the optional live checks on Selenium, Wikipedia and the GitHub policy page. No form data was entered or submitted on public sites. |
+| Website | Local browser checks passed across 19 viewport widths from 320 to 1920 pixels, including the interactive demo, animation controls, keyboard navigation, image tabs and accessibility scans at 390 and 1440 pixels. |
+| `npm run release:check` | All five browser suites passed on the extracted ZIP, including the 1,000-event dashboard and storage across restarts. The 27-entry ZIP is 615,886 bytes. Its SHA-256 digest is `780373cede0af4754f29d364628b3d5718906201f402b43fd7cf85eaa0e81a18`. |
+| Dependency review | npm audit reported no known vulnerabilities. |
 
-See the [design decisions and limitations](extension-design.md). The project still requires a release version decision before distribution.
+See the [design decisions and limitations](extension-design.md). The redesigned popup and dashboard use packaged assets. The manual setup illustrations show the versioned download and archive structure.
 
 ---
 

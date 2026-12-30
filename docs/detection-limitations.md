@@ -1,6 +1,8 @@
 # Detection coverage
 
-## Saved evidence in 1.3.2
+## Saved evidence in 1.4.0
+
+The popup counters summarize saved activity for the current origin. A zero can reflect incomplete checks, discarded unmatched details or expired history. The dashboard’s API table uses the selected site scope. It cannot count missing reports.
 
 Counts and timelines reflect saved reports. By default unmatched requests are omitted, including unrelated polling. Enable unmatched diagnostics for a site in Settings and history if you need those reports. A zero count cannot establish that no requests occurred. Recognized password and one-time-code inputs are skipped, including supported autocomplete hints. Unmarked custom controls may evade recognition. History and rules end with the browser session even if you select seven days.
 

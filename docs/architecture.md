@@ -1,6 +1,10 @@
 # Architecture
 
-## Session storage in 1.3.2
+## Display layer in 1.4.0
+
+The popup and dashboard import the shared theme. Vite bundles the website font, shield and wave with the extension. The release checker validates the theme assets against the source files. Dark mode is the default when there is no saved preference. The in-page alert uses a closed shadow root and system fonts. No display assets are exposed to websites. See the [interface review](extension-design.md).
+
+## Session storage in 1.4.0
 
 The worker restricts both Chrome storage areas to trusted contexts before use. Startup removes legacy activity and site keys after saving a global review flag. Session storage keeps history, consent, deletion cutoffs, tab readiness, rules and diagnostics across worker suspensions. Only display preferences, a retention limit and a global review flag need to survive browser restart. Chrome grants are independent. A paused origin sets the review flag so a restart cannot silently re-enable monitoring. Reports and badges observe session changes. Unmatched requests can disambiguate in-memory browser observations but enter history only when opted in for that origin. Earlier sections below describe version-specific behavior.
 

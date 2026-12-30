@@ -1,0 +1,3 @@
+# Keep theme assets identical in Windows and Linux extension archives.
+site/*.svg text eol=lf
+site/manrope-license.txt text eol=lf

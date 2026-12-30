@@ -1,6 +1,8 @@
 # Threat model
 
-## Privacy boundaries in 1.3.2
+## Privacy boundaries in 1.4.0
+
+Display assets ship with the extension. No network font, analytics endpoint or new website permission is required. A dark or green status treatment does not establish that all requests were inspected. Check the separate coverage message and the evidence for each attempt.
 
 Session storage reduces exposure after restart. It does not defend against a compromised browser, privileged developer tools or a user sharing identifiable exports. Chrome retains site grants separately. The page can interfere with its own instrumentation. Recognized password and one-time-code controls are excluded, but custom fields and supported request strings can still expose private text. Diagnostics widen the saved request set for one site and session. A restart or reload clears per-site protection choices. Recheck Strict mode before relying on it.
 

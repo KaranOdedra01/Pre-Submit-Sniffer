@@ -1,6 +1,6 @@
 # Extension interface review
 
-This is a source preview. The published 1.3.2 archive and its checksum still describe the previous interface.
+Version 1.4.0 brings the website design into the extension. See the [release notes](release-1.4.0.md) and [verification results](test-results.md).
 
 [Before activation](setup/activate.png) · [Monitoring](setup/monitor.png) · [Dashboard](setup/dashboard.png) · [Light theme](dashboard-light.png) · [Page alert](alert.png)
 

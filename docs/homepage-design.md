@@ -21,6 +21,10 @@ The first pass covered eight of the ten design questions below. It left the demo
 | 9. Can visitors understand a mode before installing? | Offer a three-mode simulation using a fixed address and a reserved example hostname. Model both Warn decisions without reading fields or sending requests. [Linear](https://linear.app/) shows its workflows alongside its explanations. |
 | 10. How much needs to load first? | Reserve space for real screenshots, load them lazily, serve one local font and use small SVGs. No framework, third-party requests, analytics, video or animation library. Check initial transfers, layout stability and behavior after scrolling. [Image loading](https://web.dev/articles/browser-level-image-lazy-loading) and [Web Vitals](https://web.dev/articles/vitals) |
 
+## Release gallery
+
+The 1.4.0 gallery uses the weekly dashboard, destination map and investigation views from the extension tests. Check the gallery against the release screenshots and keep the version, structured data, download URLs and checksum link in sync.
+
 ## Validation
 
 The first visual pass needed better heading spacing, a mobile line break fix and verification of loading and motion behavior. The next pass caught a CSS specificity problem when switching to reduced motion. The browser checks now cover 19 viewport widths from 320 to 1920 CSS pixels, desktop and mobile automated accessibility scans, keyboard controls, animation pause, reduced motion, tabbed images, the demo and installation answers. Use the release checks in [GitHub publishing](github-publishing.md) for the static page and DOM tests. Inspect the live site after publishing because caches and network conditions can affect actual delivery.

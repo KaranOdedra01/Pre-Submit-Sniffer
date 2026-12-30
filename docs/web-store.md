@@ -1,6 +1,8 @@
-# Chrome Web Store submission worksheet · 1.3.2
+# Chrome Web Store submission worksheet · 1.4.0
 
-Use the extension ZIP from `release:check`. Upload `Pre-Submit-Sniffer-1.3.2.zip` with `manifest.json` at its root. Keep the checksum beside the ZIP for verification. The generated source archive, outer CI archive, screenshots and checksum are separate from the extension upload.
+Use the extension ZIP from `release:check`. Upload `Pre-Submit-Sniffer-1.4.0.zip` with `manifest.json` at its root. Keep the checksum beside the ZIP for verification. The generated source archive, outer CI archive, screenshots and checksum are separate from the extension upload.
+
+The 1.4.0 interface opens in dark mode by default. Select the sun or moon to switch themes. The popup shows saved activity for the current site and the dashboard separates investigation tools from display preferences.
 
 ## English listing
 

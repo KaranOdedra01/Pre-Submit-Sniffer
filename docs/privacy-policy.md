@@ -1,8 +1,10 @@
 # Pre-Submit Sniffer privacy policy
 
-Version 1.3.2 · 29 December 2026 · Published by Karan Odedra
+Version 1.4.0 · 30 December 2026 · Published by Karan Odedra
 
 Pre-Submit Sniffer checks whether supported requests on sites you choose contain recent form entries. It works on your device. The extension sends no activity, form values or reports to the publisher, analytics providers or other external services.
+
+The extension bundles its own interface artwork and font. Changing the theme or text size does not send information to the publisher.
 
 **Limited Use.** Pre-Submit Sniffer’s use and transfer of information received from Chrome and Google APIs complies with the Chrome Web Store User Data Policy, including the [Limited Use requirements](https://developer.chrome.com/docs/webstore/program-policies/limited-use). We use the information only for the monitoring, protection and reporting features described here. We do not sell it, use it for advertising or credit decisions, transfer it for unrelated purposes, or give people access to your activity through the extension.
 
@@ -26,7 +28,7 @@ Open the extension on an ordinary web page and activate the tab before typing. Y
 - Detailed history uses trusted extension session storage. It clears on browser restart, extension reload, disable or update. Closing one tab may leave history in the current session. Worker suspension alone does not clear it. See [Chrome storage behavior](https://developer.chrome.com/docs/extensions/reference/api/storage#property-session).
 - Records expire when accessed after the chosen limit of 1, 6 or 24 hours or 7 days. The default is 24 hours. Up to 500 field and 500 network events fit within a shared size budget. Older events can disappear earlier. Weekly views can only summarize retained data.
 - Pause monitoring for a site or globally under **Settings and history**. A site pause becomes a global pause at restart. Review remaining grants before resuming. Remove always-on access there or through Chrome. Disable optional browser observation separately in the dashboard. Pausing and revoking do not erase history.
-- Use **Clear site history** or **Clear all history** to delete saved activity. Uninstalling removes extension storage. Updating an older installation to 1.3.2 removes legacy local history and site settings and pauses monitoring for review when legacy data is found. Removing storage entries cannot erase separate backups.
+- Use **Clear site history** or **Clear all history** to delete saved activity. Uninstalling removes extension storage. Updating an older installation to 1.4.0 removes legacy local history and site settings and pauses monitoring for review when legacy data is found. Removing storage entries cannot erase separate backups.
 - **Save report** defaults to daily totals. If you choose details, JSON or printed reports may reveal addresses, times and activity. You control saving and sharing. Delete files separately, including any synced or backup copies.
 
 Websites still handle their own requests. A match, cancellation report or missing alert cannot establish what a server received. The extension cannot prevent all disclosures.

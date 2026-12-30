@@ -5,7 +5,9 @@
 
 ## Changes in {{version}}
 
-History, site modes and rules now last at most one browser session. Updating removes older local evidence and pauses monitoring when legacy data is detected. Review Chrome grants before resuming. Recognized password and one-time-code controls are skipped. Unmatched request history requires a separate choice per site and session. No additional permissions are required.
+The popup now groups site status, saved activity counts and the dashboard link. Open the dashboard to review destinations, risk indicators and checks by API. Switch themes with the sun or moon and choose **Aa** for larger text. No additional permissions are required.
+
+Export reports you need before updating. Reloading clears session history and resets site modes and rules. Review site permissions before resuming.
 
 [Release notes and upgrade steps](docs/release-{{version}}.md)
 

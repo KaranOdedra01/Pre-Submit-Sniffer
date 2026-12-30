@@ -1,27 +1,27 @@
-# Pre-Submit Sniffer 1.3.2
+# Pre-Submit Sniffer 1.4.0
 
 **[Visit the live website](https://karanodedra01.github.io/Pre-Submit-Sniffer/)** · [Screenshots](https://karanodedra01.github.io/Pre-Submit-Sniffer/#screenshots) · [Installation guide](https://karanodedra01.github.io/Pre-Submit-Sniffer/#install)
 
 A local-first Chrome Manifest V3 extension that helps you see when websites read sensitive form fields or attempt to send matching data before you intentionally submit a form. Page telemetry is best-effort and server delivery remains unverified.
 
-**[Download v1.3.2 for desktop Chrome (ZIP)](https://github.com/KaranOdedra01/Pre-Submit-Sniffer/releases/download/v1.3.2/Pre-Submit-Sniffer-1.3.2.zip)** · [SHA-256 checksum](https://github.com/KaranOdedra01/Pre-Submit-Sniffer/releases/download/v1.3.2/Pre-Submit-Sniffer-1.3.2.zip.sha256) · [GitHub release](https://github.com/KaranOdedra01/Pre-Submit-Sniffer/releases/tag/v1.3.2)
+**[Download v1.4.0 for desktop Chrome (ZIP)](https://github.com/KaranOdedra01/Pre-Submit-Sniffer/releases/download/v1.4.0/Pre-Submit-Sniffer-1.4.0.zip)** · [SHA-256 checksum](https://github.com/KaranOdedra01/Pre-Submit-Sniffer/releases/download/v1.4.0/Pre-Submit-Sniffer-1.4.0.zip.sha256) · [GitHub release](https://github.com/KaranOdedra01/Pre-Submit-Sniffer/releases/tag/v1.4.0)
 
-## Interface preview in the source build
+## New in 1.4.0
 
-The published 1.3.2 download above keeps its original design. Build this checkout to preview the redesigned [popup](docs/setup/monitor.png) and [dashboard](docs/setup/dashboard.png). The new layout starts in dark mode unless you already chose light mode. Use the sun or moon to switch themes and **Aa** for larger text. The bundled picture guide has a fixed dark theme.
+The redesigned [popup](docs/setup/monitor.png) puts the current site, monitoring status and request coverage above the dashboard link. The [dashboard](docs/setup/dashboard.png) separates display controls from investigation tools. Dark mode is the default unless you previously chose light mode. Use the sun or moon to switch themes and **Aa** for larger text. The illustrated guide has a fixed dark theme.
 
 The popup shows saved requests, matches and reported stops for the current site. Check the separate request coverage message before interpreting a zero. Open the dashboard to follow a match from the page to its destination. Expand **Checks by API** under **Request destinations** for a breakdown.
 
 [Light theme](docs/dashboard-light.png) · [Design review and test evidence](docs/extension-design.md)
 
-## Changes in 1.3.2
+## Privacy and upgrading
 
 - Read the monitoring notice before activating a tab or granting site access. Request text can contain messages and credentials. The monitor skips recognized password and one-time-code fields.
 - Field activity and matches stay in the current browser session. Individual unmatched requests are discarded unless you enable diagnostics for that site under **Settings and history**. Counts describe saved activity.
 - History expires on access after 24 hours by default, or sooner at session end. Seven days is an upper limit within one session. Site protection modes, rules and diagnostics reset on restart. Exports default to daily totals. Detailed files can identify sites and remain until deleted separately.
-- **Upgrading an existing installation** removes old local history and site settings. When legacy data is found, monitoring pauses for review. Check Chrome site permissions before resuming. An individual site pause also becomes a global pause on restart. Chrome grants remain until removed.
+- **Export any reports you need before updating.** Reloading ends session history and resets site settings. When legacy data is found, monitoring pauses for review. Check Chrome site permissions before resuming. An individual site pause also becomes a global pause on restart. Chrome grants remain until removed.
 
-See the [privacy policy](docs/privacy-policy.md), [release notes](docs/release-1.3.2.md) and [test results](docs/test-results.md).
+See the [privacy policy](docs/privacy-policy.md), [release notes](docs/release-1.4.0.md) and [test results](docs/test-results.md).
 
 If request checks stop, the popup lists affected APIs when available. Reload the page and activate monitoring again. In **Live activity**, expand a request to see where the page reported each match, including URL queries, request bodies and WebSocket messages. A Base64 label means the matcher decoded a string before comparing it. Browser evidence remains a separate metadata check. See the [coverage limits](docs/detection-limitations.md).
 
@@ -35,7 +35,7 @@ If request checks stop, the popup lists affected APIs when available. Reload the
 This GitHub release has not been reviewed by the Chrome Web Store. Updates are manual. Replace the files in the same folder, click **Reload** on the extension card and refresh open sites. See the [illustrated installation steps](#how-to-install-in-chrome).
 
 ![Popup with example monitoring data](docs/popup.png)
-![Investigation dashboard with synthetic data](docs/dashboard.png)
+![Investigation dashboard with synthetic data](docs/setup/dashboard.png)
 
 ## First use and troubleshooting
 
@@ -72,7 +72,7 @@ If paused, check both the site and global settings. If authorized but unavailabl
 Follow these steps to load the extension locally (see the full [18-step illustrated guide](docs/setup.md) for download/extract and offline practice screenshots):
 
 **1. Build or download the extension folder**
-- **Compiled package** — Use the verified 1.3.2 ZIP from the release build, [check its SHA-256 digest](docs/github-publishing.md#build-and-verify) and extract it to a permanent folder.
+- **Compiled package** — Use the verified 1.4.0 ZIP from the release build, [check its SHA-256 digest](docs/github-publishing.md#build-and-verify) and extract it to a permanent folder.
 - **Source checkout or GitHub Code → Download ZIP** — Extract first, install Node 22.18 or a newer 22.x release, open a terminal beside `package.json` and run `npm ci` followed by `npm run build`. Use `dist/`. The source `extension/` folder lacks compiled scripts.
 - **Standalone GitHub bundle** — If you received a generated `GitHub-Upload-…` folder, use the built `extension/` inside it.
 
