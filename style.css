@@ -167,6 +167,8 @@ details p{max-width:80ch;margin-bottom:32px;color:var(--muted)}
 footer{border-top:1px solid var(--line)}
 footer .bar{min-height:120px;flex-wrap:wrap}
 footer .brand{margin-right:auto}
+footer .credits{border-top:1px solid var(--line);padding-block:20px;color:var(--muted);font-size:14px;text-align:center;text-wrap:balance}
+footer .credits strong{color:var(--purple);white-space:nowrap}
 @keyframes rise{from{opacity:0;transform:translateY(28px)}to{opacity:1;transform:none}}
 @media(prefers-reduced-motion:no-preference){
   .arrive{animation:rise .66s cubic-bezier(.22,.72,.28,1) both}
