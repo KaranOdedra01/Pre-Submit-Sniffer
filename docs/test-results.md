@@ -1,3 +1,21 @@
+# Extension interface preview
+
+Local verification on Windows with Node 22.18.0. This entry covers the source redesign after the published 1.3.2 release. The original Store preparation record and original release hash remain below.
+
+| Check | Result |
+| --- | --- |
+| `npm run lint`, `npm run typecheck`, `npm test`, `npm run build` | Passed, including 300 tests in 20 files. |
+| `npm run test:release` | 20 passed, including a new negative case for altered theme assets. |
+| `node tests/compatibility.mjs chrome` and `node tests/compatibility.mjs msedge` | Chrome 159.0.8154.113 and Edge 159.0.4402.78 passed both local form scenarios, including restricted APIs and disposal. |
+| `node tests/browser.mjs`, `node tests/browser-observation.mjs` and `node tests/dashboard.mjs` | Chromium 161.0.8219.4 passed the interaction and observation flows and the dashboard stress test. The picture guide, Store screenshots and sample export were refreshed with synthetic activity. |
+| Visual and accessibility review | Reviewed rendered screens and ran axe-core 4.14.1 against 20 combinations of views, languages and display preferences. No violations reported with WCAG A and AA tags through 2.2 in the final scans. This does not include a screen reader trial. |
+| `npm run release:check` | Passed all five packaged Chromium suites, including storage across restarts. The separately named preview has SHA-256 `f678fc9c6a73083146c1e9b3d19fecf1b102d66c4fbaab6434d8ab963bc03fe1`. |
+| Rebuild | Both build directories produced the same 27-entry archive at 593,042 bytes. The four setup PNGs account for most of the size increase and load on the picture guide page. |
+
+See the [design decisions and limitations](extension-design.md). The project still requires a release version decision before distribution.
+
+---
+
 # 1.3.2 Chrome Web Store preparation
 
 Local Windows verification on 29 December 2026 with Node 22.18.0. The lint, strict TypeScript, Vitest, build and release checks passed. The packaged browser phase was interrupted and restarted with `node scripts/package-release.mjs --test` on the same final build.

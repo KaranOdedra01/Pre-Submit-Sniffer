@@ -36,13 +36,15 @@ export function collectBundle(root = "dist") {
   assert(lstatSync(root).isDirectory(), "Expected build directory");
   const required = new Set(["manifest.json", "service-worker.js", "page-monitor.js",
     "content-field-monitor.js", "dashboard.html", "popup.html", ...Object.values(icons), "setup/index.html"]);
+  const theme = ["manrope.woff2", "manrope-license.txt", "shield.svg", "wave.svg"];
+  for (const name of theme) required.add("theme/" + name);
   const images = new Set(["practice", "activate", "monitor", "match"].map(name => "setup/" + name + ".png"));
   for (const name of images) required.add(name);
   const files = new Map();
   function visit(prefix) {
     for (const item of readdirSync(join(root, prefix), {withFileTypes: true})) {
       const name = prefix + item.name;
-      if (item.isDirectory() && ["assets", "icons", "setup"].includes(name)) {
+      if (item.isDirectory() && ["assets", "icons", "setup", "theme"].includes(name)) {
         visit(name + "/");
         continue;
       }
@@ -55,6 +57,9 @@ export function collectBundle(root = "dist") {
   }
   visit("");
   for (const file of required) assert(files.has(file), "Missing " + file);
+  for (const file of theme) {
+    assert(files.get("theme/" + file).equals(readFileSync(join("site", file))), "Theme drift: " + file);
+  }
   const manifest = JSON.parse(files.get("manifest.json"));
   validateManifest(manifest);
   assert.deepEqual(manifest, json("extension/manifest.json"), "Manifest drift");

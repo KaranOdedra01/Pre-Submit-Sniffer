@@ -3,7 +3,8 @@ import { useEffect, useState } from "react";
 type Preference = "dark" | "large" | "advanced" | "guided" | "muteAlerts";
 export function useOption(name: Preference) {
   const key = "ui-" + name;
-  const [enabled, setEnabled] = useState(false);
+  const defaultOn = name === "dark";
+  const [enabled, setEnabled] = useState(defaultOn);
   const [ready, setReady] = useState(false);
   const [failed, setFailed] = useState(false);
   useEffect(() => {
@@ -13,14 +14,14 @@ export function useOption(name: Preference) {
     function update(items: Record<string, chrome.storage.StorageChange>) {
       if (items[key]) {
         changed = true;
-        setEnabled(items[key].newValue === true);
+        setEnabled((items[key].newValue ?? defaultOn) === true);
       }
     }
     chrome.storage.local.onChanged.addListener(update);
     void chrome.storage.local.get(key).then(
       (items) => {
         if (active) {
-          if (!changed) setEnabled(items[key] === true);
+          if (!changed) setEnabled((items[key] ?? defaultOn) === true);
           setReady(true);
         }
       },
@@ -32,7 +33,7 @@ export function useOption(name: Preference) {
       active = false;
       chrome.storage.local.onChanged.removeListener(update);
     };
-  }, [key]);
+  }, [key, defaultOn]);
   function save(value: boolean) {
     setEnabled(value);
     if (!ready) return;

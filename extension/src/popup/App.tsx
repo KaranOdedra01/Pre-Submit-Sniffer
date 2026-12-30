@@ -2,7 +2,7 @@ import { watchSetting } from "../shared/storage-reads";
 import { useLanguage } from "../use-language";
 import { t, language } from "../i18n";
 import { DisplayTools } from "../guide";
-import { Brand } from "../activity";
+import { Brand, Icon } from "../activity";
 import { fieldAction } from "../history";
 import { useHistory } from "../history";
 import { AlertSetting, SitePanel } from "../reports";
@@ -65,17 +65,6 @@ function formatStatusLabel(status: MonitoringStatus): string {
       return t("Monitoring Paused");
     case "unavailable":
       return t("Monitoring Unavailable");
-  }
-}
-
-function formatStatusClasses(status: MonitoringStatus): string {
-  switch (status) {
-    case "active":
-      return "border-emerald-300 bg-emerald-50 text-emerald-900";
-    case "paused":
-      return "border-amber-300 bg-amber-50 text-amber-900";
-    case "unavailable":
-      return "border-slate-300 bg-slate-100 text-slate-800";
   }
 }
 
@@ -523,7 +512,7 @@ export function App({
     <main className="popup">
       <header>
         <Brand />
-        <span>{t("Local only")}</span>
+        <span><Icon name="lock" size={14} />{t("Local only")}</span>
       </header>
 
       <DisplayTools popup />
@@ -674,32 +663,30 @@ function ReadyPopupView({
       )}
 
       <div
-        className={`rounded-md border p-3 text-xs ${formatStatusClasses(summary.status)}`}
+        className="site-status" data-state={summary.status}
       >
-        <div className="flex items-center justify-between gap-2">
-          <span className="font-semibold">
+        <div className="signal">
+          <span>
             {summary.status === "paused" && summary.globalEnabled && !isOriginPaused &&
               summary.siteAccessMode === "none" ? t("Not started") : formatStatusLabel(summary.status)}
-          </span>
-          <span className="font-medium">
-            {formatAccessMode(summary.siteAccessMode)}
           </span>
         </div>
         <dl className="mt-2">
           <dt className="sr-only">{t("Website")}</dt>{" "}
           <dd
             data-testid="current-origin"
-            className="break-all text-base font-semibold text-slate-900"
+            className="origin"
           >
             {activeTab.incognito
               ? t("Disabled (Incognito)")
               : (currentOrigin ?? t("Unavailable on this page"))}
           </dd>
         </dl>
-        <p className="mt-1.5 leading-relaxed">
+        <div className="access-type">{formatAccessMode(summary.siteAccessMode)}</div>
+        <p>
           {describeStatusDetail(activeTab, summary)}
         </p>
-        <button type="button" className="mt-2 underline font-semibold" disabled={busyAction} onClick={onRecheck}>
+        <button type="button" className="recheck" disabled={busyAction} onClick={onRecheck}>
           {t("Check tab status")}
         </button>
       </div>
@@ -707,7 +694,7 @@ function ReadyPopupView({
       {isOriginEligible && tabId !== null && summary.globalEnabled && !isOriginPaused &&
         (summary.siteAccessMode === "none" ||
           (summary.siteAccessMode === "active_tab_temporary" && summary.status === "unavailable")) && (
-          <div className="space-y-2 p-1">
+          <div className="activation space-y-2">
             <DataNotice />
             <button
               type="button"
@@ -715,7 +702,7 @@ function ReadyPopupView({
               onClick={() => {
                 onActivateTab(tabId);
               }}
-              className="w-full rounded bg-slate-900 px-3 py-1.5 font-medium text-white hover:bg-slate-800 disabled:opacity-50"
+              className="primary w-full disabled:opacity-50"
             >
               {t("Activate on this tab")}
             </button>

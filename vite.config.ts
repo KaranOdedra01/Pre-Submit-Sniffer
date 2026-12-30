@@ -28,6 +28,7 @@ function copyManifestPlugin(): Plugin {
 
       mkdirSync(distDir, { recursive: true });
       copyFileSync(manifestSrc, manifestDest);
+      copyFileSync(resolve(rootDir, "site/manrope-license.txt"), resolve(distDir, "theme/manrope-license.txt"));
       // Manual installation illustrations stay in the GitHub documentation.
       const setup = resolve(distDir, "setup");
       mkdirSync(setup, { recursive: true });
@@ -85,6 +86,7 @@ export default defineConfig({
     outDir: distDir,
     emptyOutDir: true,
     sourcemap: false,
+    assetsInlineLimit: 0,
     rollupOptions: {
       input: {
         dashboard: resolve(extensionDir, "dashboard.html"),
@@ -100,7 +102,9 @@ export default defineConfig({
             ? "service-worker.js"
             : "assets/[name]-[hash].js",
         chunkFileNames: "assets/[name]-[hash].js",
-        assetFileNames: "assets/[name]-[hash][extname]",
+        assetFileNames: asset => asset.names.some(name => /\.(svg|woff2)$/.test(name))
+          ? "theme/[name][extname]"
+          : "assets/[name]-[hash][extname]",
       },
     },
   },

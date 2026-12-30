@@ -6,6 +6,14 @@ A local-first Chrome Manifest V3 extension that helps you see when websites read
 
 **[Download v1.3.2 for desktop Chrome (ZIP)](https://github.com/KaranOdedra01/Pre-Submit-Sniffer/releases/download/v1.3.2/Pre-Submit-Sniffer-1.3.2.zip)** · [SHA-256 checksum](https://github.com/KaranOdedra01/Pre-Submit-Sniffer/releases/download/v1.3.2/Pre-Submit-Sniffer-1.3.2.zip.sha256) · [GitHub release](https://github.com/KaranOdedra01/Pre-Submit-Sniffer/releases/tag/v1.3.2)
 
+## Interface preview in the source build
+
+The published 1.3.2 download above keeps its original design. Build this checkout to preview the redesigned [popup](docs/setup/monitor.png) and [dashboard](docs/setup/dashboard.png). The new layout starts in dark mode unless you already chose light mode. Use the sun or moon to switch themes and **Aa** for larger text. The bundled picture guide has a fixed dark theme.
+
+The popup shows saved requests, matches and reported stops for the current site. Check the separate request coverage message before interpreting a zero. Open the dashboard to follow a match from the page to its destination. Expand **Checks by API** under **Request destinations** for a breakdown.
+
+[Light theme](docs/dashboard-light.png) · [Design review and test evidence](docs/extension-design.md)
+
 ## Changes in 1.3.2
 
 - Read the monitoring notice before activating a tab or granting site access. Request text can contain messages and credentials. The monitor skips recognized password and one-time-code fields.

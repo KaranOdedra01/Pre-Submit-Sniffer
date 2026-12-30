@@ -1,0 +1,283 @@
+/* Shared offline visual language for the two extension documents. */
+@font-face {
+  font-family: Manrope;
+  src: url("../../../site/manrope.woff2") format("woff2");
+  font-weight: 400 800;
+  font-display: swap;
+}
+:root {
+  --ink: #19162d;
+  --muted: #56546d;
+  --accent: #5632b9;
+  --line: #dcd9ec;
+  --canvas: #f6f5fc;
+  --quiet: #f1effb;
+  --tint: #ebe5ff;
+  --good: #00685a;
+  --warn: #854400;
+  --mint: #6effd2;
+  --hero: #e4dcff;
+  --glow: #8e64ff1a;
+  --art: url("../../../site/shield.svg");
+  --wave: url("../../../site/wave.svg");
+}
+:root.night {
+  --canvas: #090910;
+  --surface: #131320;
+  --quiet: #1b1a2b;
+  --tint: #2e254b;
+  --hero: #321e6b;
+  --glow: #673eff2b;
+  --ink: #faf9ff;
+  --muted: #c1bdd4;
+  --line: #343248;
+  --accent: #c5acff;
+  --good: var(--mint);
+  --warn: #ffcb80;
+  --button: #6d4ade;
+}
+@media screen {
+  :root { background: var(--canvas); color: var(--ink); }
+  body {
+    background: radial-gradient(ellipse 72% 480px at 80% 0, var(--glow), transparent);
+    min-height: 100vh;
+    font-family: inherit;
+    font-weight: 500;
+    accent-color: var(--button);
+  }
+  :focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; }
+  h1, h2, .brand, .origin { font-weight: 800; letter-spacing: -.04em; }
+  :root :is(.top, .popup header) {
+    background: var(--canvas);
+    border-bottom: 1px solid var(--line);
+  }
+  .top .shell { flex-wrap: wrap; min-height: 72px; height: auto; padding-block: 12px; gap: 12px; }
+  .top .display-tools { margin-left: auto; }
+  .top .walk { order: 1; width: 100%; }
+  :root :is(.top .privacy, .popup header > span) {
+    font-weight: 700;
+    font-size: 12px;
+    border-radius: 24px;
+    padding: 5px 10px;
+    color: var(--good);
+    background: color-mix(in srgb, var(--good) 9%, transparent);
+    border: 1px solid color-mix(in srgb, var(--good) 22%, transparent);
+  }
+  .display-tools button { padding-inline: 10px; }
+  .display-tools button[aria-expanded=true] { color: var(--accent); background: var(--tint); }
+  .display-tools .try { border-color: color-mix(in srgb, var(--accent) 30%, transparent); }
+  :root .primary, :root .activation .primary {
+    background: var(--mint);
+    color: #08251e;
+    font-weight: 800;
+    border: 1px solid #32dcac;
+    box-shadow: 0 4px 18px #20d9ad12;
+    gap: 8px;
+  }
+  :root .primary:hover { background: #9dffe1; }
+  :root .primary:disabled { opacity: .6; }
+  .night :is(.popup,.dashboard) button:hover { filter: none; }
+  .night .report-link, .night .view-switch button[aria-pressed=true] { color: var(--accent); }
+  .night .view-switch button[aria-pressed=true] { background: var(--tint); }
+  :root .display-tools button:hover, :root .view-actions .report-link:is(:hover,[aria-expanded=true]) {
+    color: var(--accent); background: var(--tint);
+  }
+
+  /* Current tab. Keep health distinct from the permission and monitoring state. */
+  .popup { width: 418px; }
+  .popup header { padding: 12px 15px; }
+  .popup .brand { gap: 8px; }
+  .popup .brand img { width: 31px; height: 31px; }
+  .popup .display-tools.compact { padding: 9px 14px 0; gap: 2px; font-size: 12px; }
+  .popup .compact :is(button,select) { min-height: 34px; gap: 4px; padding: 5px 6px; }
+  .popup .compact select { max-width: 94px; }
+  .popup-body { padding: 11px 14px 15px; }
+  .popup .site-status, .dashboard .highlight {
+    position: relative;
+    isolation: isolate;
+    background: radial-gradient(ellipse at 85% 24%, var(--hero), transparent 77%), var(--surface);
+    border: 1px solid color-mix(in srgb, var(--accent) 39%, var(--surface));
+    border-radius: 17px;
+  }
+  .site-status::before, .highlight::before {
+    content: "";
+    position: absolute;
+    inset: 0;
+    border-radius: inherit;
+    background: var(--wave) center bottom / 100% 34% no-repeat,
+      radial-gradient(var(--accent) .8px, transparent 1px) 0 0 / 17px 17px;
+    z-index: -1;
+    opacity: .15;
+    pointer-events: none;
+  }
+  .popup .site-status { padding: 15px 15px 10px; }
+  .site-status::after, .highlight::after {
+    content: "";
+    background: var(--art) center / contain no-repeat;
+    position: absolute;
+    width: 86px;
+    height: 90px;
+    top: 9px;
+    right: 10px;
+    filter: drop-shadow(0 4px 11px #7044ff63);
+    z-index: -1;
+  }
+  .site-status :is(.signal,dl,.access-type) { margin-right: 82px; }
+  .signal, .eyebrow {
+    font: 700 11px/1.5 ui-monospace, Consolas, monospace;
+    text-transform: uppercase;
+    letter-spacing: .08em;
+  }
+  .signal { display: flex; align-items: center; color: var(--accent); gap: 8px; }
+  [data-state=active] .signal, :root .highlight .eyebrow { color: var(--good); }
+  [data-state=paused] .signal { color: var(--warn); }
+  .signal::before {
+    content: "";
+    flex: none;
+    width: 7px;
+    height: 7px;
+    border-radius: 50%;
+    background: currentColor;
+    box-shadow: 0 0 10px currentColor;
+  }
+  .origin { font-size: 18px; line-height: 1.35; overflow-wrap: anywhere; }
+  .access-type { font-size: .95em; color: var(--muted); margin: 2px 0 12px; }
+  .site-status p { color: var(--ink); font-size: .95em; }
+  .recheck { font-weight: 700; color: var(--accent); min-height: 28px; margin-top: 3px; }
+  .recheck:hover, .popup .report-link:hover { text-decoration: underline; }
+  .activation { padding: 0 3px; }
+  .activation button:last-child { min-height: 26px; }
+  .popup .site-panel { padding: 0; background: none; border: none; grid-template-columns: minmax(0,1fr); gap: 10px; }
+  .network-health { padding-inline: 4px; flex-wrap: wrap; }
+  .network-health i { flex: none; }
+  .activation ~ .site-panel .primary {
+    color: var(--accent);
+    border-color: var(--line);
+    background: var(--quiet);
+    box-shadow: none;
+  }
+  .activation ~ .site-panel .primary:hover { background: var(--tint); }
+  .site-counts { display: grid; grid-template-columns: 1fr 1fr 1.3fr; gap: 7px; }
+  .site-counts span {
+    display: grid;
+    align-content: start;
+    padding: 9px 10px;
+    border: 1px solid var(--line);
+    border-radius: 12px;
+    background: var(--surface);
+    color: var(--muted);
+    font-size: .9em;
+    font-weight: 600;
+  }
+  .site-counts strong { font-size: 22px; line-height: 1.3; color: var(--ink); font-variant-numeric: tabular-nums; }
+  .site-counts span:nth-child(2) strong { color: var(--accent); }
+  .site-counts span:last-child strong { color: var(--good); }
+  .site-mode, .popup .site-panel .mini, .popup .extra {
+    background: var(--surface);
+    border: 1px solid var(--line);
+    border-radius: 14px;
+    padding: 13px;
+  }
+  .site-mode label, .extra summary { font-size: 1.08em; }
+  .site-mode p, .badge-help { font-size: .95em; }
+  .popup .site-panel .mini { color: var(--ink); border-left: 3px solid var(--accent); }
+  .extra summary { min-height: 26px; }
+  .extra[open] summary { color: var(--accent); }
+  .popup .walk { padding: 12px; gap: 6px; }
+  .walk-bottom { flex-wrap: wrap; }
+  .popup .walk-bottom button { padding-inline: 9px; }
+
+  /* Dashboard hierarchy and evidence surfaces */
+  .dashboard { padding-top: 26px; gap: 16px; }
+  .page-title h1 { line-height: 1.32; }
+  @media (forced-colors: none) {
+    .page-title h1 {
+      background: linear-gradient(105deg,var(--ink) 28%,var(--accent) 76%,#9a338e);
+      background-clip: text;
+      color: transparent;
+    }
+    .night .page-title h1 { background-image: linear-gradient(105deg,var(--ink) 28%,#b097ff 73%,#f2a4ee); }
+  }
+  .website { min-width: 0; }
+  .website select { min-width: 0; }
+  .view-actions { display: flex; flex-wrap: wrap; gap: 5px; align-items: center; flex: 1; }
+  .view-actions .report-link { padding: 9px 12px; border-radius: 9px; color: var(--muted); font-weight: 700; }
+  .view-actions .report-link svg { color: var(--accent); }
+  .view-switch { margin-left: auto; padding: 3px; background: var(--surface); }
+  .view-switch button { min-height: 34px; padding: 6px 14px; }
+  .dashboard .highlight {
+    background: radial-gradient(ellipse at 12% 40%, var(--hero), transparent 68%), var(--surface);
+    padding: 25px 24px 25px 126px;
+    gap: 22px;
+    grid-template-columns: minmax(0,1fr) minmax(0,1.4fr);
+  }
+  .highlight::after { left: 16px; top: calc(50% - 52px); width: 96px; height: 104px; }
+  .highlight h2 { font-size: clamp(21px,2vw,26px); }
+  .highlight p { font-size: 14px; }
+  .highlight .place, .highlight .guide { background: color-mix(in srgb,var(--surface) 89%,transparent); border-color: var(--line); }
+  .highlight .guide { padding: 15px; }
+  .dashboard .api-summary { padding: 12px 20px; }
+  .api-summary summary { font-size: 14px; color: var(--accent); min-height: 25px; }
+  .api-summary p { margin: 6px 0 12px; }
+  .api-summary table { width: 100%; font-size: .88em; text-align: right; font-variant-numeric: tabular-nums; }
+  .api-summary :is(th,td) { overflow-wrap: anywhere; padding: 8px 3px; border-top: 1px solid var(--line); }
+  .api-summary th:first-child { text-align: left; }
+  .api-summary thead { color: var(--muted); }
+  .dashboard .risk-overview { padding: 18px 22px; }
+  .risk-grid { margin-top: 12px; }
+  .risk-grid > * { background: var(--quiet); padding: 11px 14px; gap: 5px; }
+  .risk-grid strong { font-size: 24px; font-weight: 800; font-variant-numeric: tabular-nums; }
+  .night .priority-first { background: #442333; color: #ffadbb; }
+  .night .priority-review { background: #3b2c1f; color: #ffd08c; }
+  .night .priority-limited { background: #1d2e49; color: #aacfff; }
+  .night .priority-none { background: #323147; color: #d9d6ed; }
+  .night .halted .connector { color: var(--good); }
+  .night .row-text b { color: var(--ink); }
+  .row-text b { font-weight: 700; }
+  .night .live i, .night .network-health .ok { background: var(--good); box-shadow: 0 0 9px #6effd266; }
+  .activity-row[open] { background: var(--quiet); }
+  .activity-row[open] > summary { box-shadow: inset 3px 0 var(--accent); }
+  .dashboard .rows { scrollbar-color: var(--accent) var(--quiet); }
+  .night dialog::backdrop { background: #050410ca; }
+  .night dialog { border-color: #504169; box-shadow: 0 20px 90px #020208aa; }
+  .night select option { color: var(--ink); background: var(--surface); }
+  .night :is(input, textarea)::placeholder { color: var(--muted); }
+  .large .popup .display-tools { font-size: 16px; }
+  .large .popup .signal { font-size: 14px; }
+  .large .origin { font-size: 21px; }
+  @media (max-width: 1000px) {
+    .dashboard .highlight { padding: 22px; grid-template-columns: minmax(0,1fr); }
+    .highlight::after { display: none; }
+    .top .display-tools { order: 1; width: 100%; margin-left: 0; }
+    .top .walk { order: 2; }
+  }
+  @media (max-width: 620px) {
+    .view-actions .report-link { padding-inline: 7px; }
+    .view-actions .view-switch { margin: 5px 0 0; }
+    .top .shell { gap: 8px; }
+    .top .brand { font-size: 17px; }
+    .top .display-tools { display: grid; grid-template-columns: repeat(3,minmax(0,1fr)); gap: 5px; }
+    .top .display-tools button { padding: 6px 3px; justify-content: center; gap: 4px; overflow-wrap: anywhere; }
+    .top .display-tools select { width: 100%; }
+    .top .display-tools .try svg { display: none; }
+    .top .display-tools .try { font-size: .91em; }
+    .dashboard { gap: 12px; padding-top: 16px; }
+    .dashboard :is(.highlight,.risk-overview) { padding: 16px; }
+    .popup header { flex-wrap: wrap; }
+    .popup .display-tools.compact { flex-wrap: wrap; }
+  }
+  @media (prefers-reduced-motion: no-preference) {
+    button, .primary, .activity-row summary, .risk-grid > *, .report-link {
+      transition: color .16s, background-color .16s, border-color .16s, transform .16s;
+    }
+    .primary:hover, .risk-grid button:enabled:hover { transform: translateY(-1px); }
+    .primary:active { transform: translateY(1px); }
+    .site-status::after, .highlight::after { animation: drift 3.8s ease-in-out; }
+    .walk, .demo[open], .flow-map, .activity-row[open] .why { animation: arrive .2s ease-out; }
+    @keyframes drift { 50% { transform: translateY(-4px) rotate(3deg); } }
+    @keyframes arrive { from { transform: translateY(5px); } }
+  }
+}
+@media print {
+  :root.night, body { color-scheme: light; background: white; color: black; }
+}

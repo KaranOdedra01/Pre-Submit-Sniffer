@@ -222,6 +222,16 @@ try {
   await ui.getByRole("button", { name: "Check tab status" }).click();
   await expect(ui.getByText("Not started", {exact:true})).toBeVisible();
   await expect(ui.locator(".network-health")).toHaveCount(0);
+  // Exercise the actual toolbar constraints, including the pre-consent disclosure.
+  const originalSize = ui.viewportSize();
+  await ui.setViewportSize({width: 418, height: 600});
+  await ui.evaluate(() => document.fonts.ready);
+  assert.ok(await ui.evaluate(() => document.fonts.check("700 16px Manrope")));
+  await expect(ui.locator(".brand")).toHaveCSS("font-family", /Manrope/);
+  await expect(ui.locator(".activation .primary")).toHaveCSS("color", "rgb(8, 37, 30)");
+  await expect(ui.locator(".activation .primary")).toBeInViewport({ratio: 1});
+  await expect(ui.getByText("Close without activating")).toBeInViewport({ratio: 1});
+  assert.ok(await ui.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth));
   await expect(ui.getByTestId("data-notice").first()).toBeVisible();
   await expect(ui.getByTestId("data-notice").first()).toBeInViewport({ratio:1});
   const decline = await context.newPage();
@@ -245,6 +255,9 @@ try {
   await ui.getByRole("button", { name: "Check tab status" }).click();
   await expect(ui.getByText("Monitoring Active", {exact:true})).toBeVisible();
   await expect(ui.locator(".network-health")).toContainText("Checking requests");
+  await expect(ui.locator(".site-counts strong")).toHaveText(["0", "0", "0"]);
+  await expect(ui.getByText("Open dashboard")).toBeInViewport({ratio:1});
+  await ui.setViewportSize(originalSize);
   if (process.env.PSS_STORE_CAPTURE) await ui.locator("main").screenshot({path:"docs/setup/monitor.png"});
   console.log("Activated", hits.length);
   const boundary = await ui.evaluate(async () => {
@@ -653,7 +666,7 @@ try {
   await expect(dashboard.locator(".protocol")).toHaveCount(0);
   await dashboard.getByRole("button", { name: "Advanced" }).click();
   await expect(dashboard.locator(".protocol").first()).toBeVisible();
-  await dashboard.getByRole("button", { name: "Dark mode" }).click();
+  await expect(dashboard.getByRole("button", { name: "Dark mode" })).toHaveAttribute("aria-pressed", "true");
   await dashboard.getByRole("button", { name: "Larger text" }).click();
   await expect(ui.locator("html")).toHaveClass(/night/);
   await expect(ui.locator("html")).toHaveClass(/large/);
@@ -669,6 +682,8 @@ try {
       .evaluate((el) => window.getComputedStyle(el, "::after").animationName),
     "none",
   );
+  assert.equal(await dashboard.locator(".highlight").evaluate(el =>
+    window.getComputedStyle(el, "::after").animationName), "none");
   if (process.env.PSS_SCREENSHOTS) {
     await dashboard.getByRole("button", { name: /^Matches / }).click();
     await dashboard.locator(".activity-row summary").first().click();
@@ -743,6 +758,10 @@ try {
   await dashboard.getByRole("button", { name: "Dark mode" }).click();
   await dashboard.getByRole("button", { name: "Larger text" }).click();
   await expect(ui.locator("html")).not.toHaveClass(/night/);
+  await dashboard.reload();
+  await expect(dashboard.getByRole("button", { name: "Dark mode" })).toHaveAttribute("aria-pressed", "false");
+  await dashboard.getByRole("button", { name: "Dark mode" }).click();
+  await expect(ui.locator("html")).toHaveClass(/night/);
   await expect.poll(badge).toBe("7");
   console.log(
     "Guide, offline demo, badge, appearance, report view and reduced motion passed",

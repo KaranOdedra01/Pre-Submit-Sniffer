@@ -73,6 +73,15 @@ test("produces repeatable ZIPs with a root manifest, bundled entry points and no
   assert(!Object.keys(extracted).some(name => name.startsWith("dist/") || name.startsWith("extension/")));
 });
 
+test("includes only reviewed local theme files and preserves the font license", t => {
+  const dir = fixture(t);
+  const files = collectBundle(dir);
+  for (const name of ["manrope.woff2", "manrope-license.txt", "shield.svg", "wave.svg"])
+    assert(files.get("theme/" + name).equals(readFileSync("site/" + name)));
+  writeFileSync(join(dir, "theme/shield.svg"), "<svg/>");
+  assert.throws(() => collectBundle(dir), /Theme drift/);
+});
+
 test("packages Windows and Unix text identically without rewriting scripts or images", t => {
   const dir = fixture(t);
   const expected = archive(collectBundle(dir)).zip;

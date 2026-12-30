@@ -112,6 +112,10 @@ try {
   await expect(saved).toHaveCount(0);
   await expect(page.getByLabel("Rule for https://" + "d".repeat(48) + "1.invalid", {exact:true})).toBeVisible();
   await address.fill("");
+  await page.locator(".api-summary summary").click();
+  const apiTable = page.getByRole("table", {name: "Checks by API"});
+  await expect(apiTable.getByRole("columnheader")).toHaveText(["Request API", "Requests", "Matches", "Unverified"]);
+  await expect(apiTable.getByRole("rowheader")).toHaveText(["fetch", "xhr", "sendBeacon", "websocket"]);
   await page.getByRole("button", { name: "Larger text" }).click();
   await page.getByRole("button", { name: "Dark mode" }).click();
   await page.getByRole("button", { name: "Advanced" }).click();
@@ -126,7 +130,7 @@ try {
     await page.setViewportSize({ width, height: 760 });
     const overflow = await page.evaluate(() => {
       const nodes = [document.documentElement, ...document.querySelectorAll(
-        ".feed,.rows,.places,.request-filters,.page-controls,.investigation,.evidence-steps,.evidence-sources")];
+        ".api-summary,.feed,.rows,.places,.request-filters,.page-controls,.investigation,.evidence-steps,.evidence-sources")];
       return nodes.filter(el => el.scrollWidth > el.clientWidth + 1)
         .map(el => [el.tagName, el.className, el.scrollWidth, el.clientWidth]);
     });

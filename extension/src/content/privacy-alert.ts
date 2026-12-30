@@ -8,7 +8,10 @@ const lifetime = 12000;
 const styles = `
 :host{all:initial!important;position:fixed!important;right:14px!important;bottom:14px!important;z-index:2147483647!important;display:block!important;width:min(354px,calc(100vw - 28px))!important;direction:ltr!important}
 section{--paper:#fff;--line:#ddd9fa;--ink:#21223b;--accent:#5738bc;--tone:#f0edff;--muted:#545771;box-sizing:border-box;max-height:calc(100vh - 30px);overflow:auto;padding:17px 18px;background:var(--paper,#fff);border:1px solid var(--line,#ddd9fa);border-radius:18px;box-shadow:0 12px 46px #1d185d33,0 2px 8px #201f4014;font:14px/1.48 system-ui,sans-serif;color:var(--ink,#21223b);overflow-wrap:anywhere;text-align:left}
-section.dark{--ink:#f4f4ff;--paper:#1d2135;--line:#444864;--accent:#cdbfff;--tone:#332e55;--muted:#c8cbe1}
+section.dark{--ink:#faf9ff;--paper:#141222;--line:#534576;--accent:#c5adff;--tone:#30264b;--muted:#ccc6de}
+section.dark button:first-child{background:#6effd2;color:#09251f}
+section.dark header span{background:#442c36;color:#ffb0b6}
+section{border-top:3px solid var(--accent)}
 section.large{font-size:17px}
 header,footer{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap}
 header{color:var(--accent,#5738bc);font-size:.88em;font-weight:700}
@@ -137,7 +140,7 @@ export function createPrivacyAlerts() {
   let lang: Language = "en";
   let latest: { attempt: ContentNetworkAttempt; time: Date } | undefined;
   let muted = false;
-  let dark = false;
+  let dark = true;
   let large = false;
   function clear() {
     window.clearTimeout(timer);
@@ -171,7 +174,7 @@ export function createPrivacyAlerts() {
         muted = value === true;
         if (muted) clear();
       }
-      if (key === "ui-dark") dark = value === true;
+      if (key === "ui-dark") dark = (value ?? true) === true;
       if (key === "ui-large") large = value === true;
       apply();
     },

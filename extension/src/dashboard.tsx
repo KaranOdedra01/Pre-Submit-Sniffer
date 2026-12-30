@@ -21,6 +21,7 @@ import { useHistory, hasMatch } from "./history";
 import { Brand, Icon, Highlight, ActivityRow } from "./activity";
 import { createPopupClient } from "./popup/popup-client";
 import "./popup/index.css";
+import "./popup/theme.css";
 
 const control =
   "rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm font-medium hover:border-teal-600";
@@ -306,6 +307,7 @@ export function Dashboard() {
       <header className="top">
         <div className="shell">
           <Brand />
+          <DisplayTools />
           <span className="privacy">
             <Icon name="lock" size={16} />
             {t("Session only")}
@@ -313,8 +315,59 @@ export function Dashboard() {
         </div>
       </header>
       <main className="shell dashboard">
+        {advanced.failed && (
+          <p role="alert">{t("Could not save the report view.")}</p>
+        )}
+        <div className="page-title">
+          <h1>
+            {report
+              ? t("Website privacy report")
+              : t("Where is my data going?")}
+          </h1>
+          <div className="tools">
+            <label className="website">
+              <Icon name="globe" />
+              <select
+                aria-label={t("Website")}
+                value={site}
+                onChange={(e) => {
+                  choose(e.target.value);
+                }}
+              >
+                <option value="">{t("All websites")}</option>
+                {Array.from(new Set([...sites, ...(site ? [site] : [])])).map(
+                  (s) => (
+                    <option value={s} key={s}>
+                      {s}
+                    </option>
+                  ),
+                )}
+              </select>
+            </label>
+            {report && site && (
+              <button
+                className="primary"
+                onClick={() => {
+                  window.print();
+                }}
+              >
+                <Icon name="export" />
+                {t("Print / Save PDF")}
+              </button>
+            )}
+            <button
+              className="primary"
+              onClick={() => {
+                setExporting(true);
+              }}
+            >
+              <Icon name="export" size={17} />
+              {t("Save report")}
+            </button>
+          </div>
+        </div>
         <div className="display-bar">
-          <div className="flex flex-wrap items-center gap-3">
+          <div className="view-actions">
             <button
               className="report-link flex items-center gap-2"
               onClick={() => {
@@ -368,58 +421,6 @@ export function Dashboard() {
               </div>
             )}
           </div>
-          <DisplayTools />
-        </div>
-        {advanced.failed && (
-          <p role="alert">{t("Could not save the report view.")}</p>
-        )}
-        <div className="page-title">
-          <h1>
-            {report
-              ? t("Website privacy report")
-              : t("Where is my data going?")}
-          </h1>
-          <div className="tools">
-            <label className="website">
-              <Icon name="globe" />
-              <select
-                aria-label={t("Website")}
-                value={site}
-                onChange={(e) => {
-                  choose(e.target.value);
-                }}
-              >
-                <option value="">{t("All websites")}</option>
-                {Array.from(new Set([...sites, ...(site ? [site] : [])])).map(
-                  (s) => (
-                    <option value={s} key={s}>
-                      {s}
-                    </option>
-                  ),
-                )}
-              </select>
-            </label>
-            {report && site && (
-              <button
-                className="primary"
-                onClick={() => {
-                  window.print();
-                }}
-              >
-                <Icon name="export" />
-                {t("Print / Save PDF")}
-              </button>
-            )}
-            <button
-              className="primary"
-              onClick={() => {
-                setExporting(true);
-              }}
-            >
-              <Icon name="export" size={17} />
-              {t("Save report")}
-            </button>
-          </div>
         </div>
         {missing && (
           <p role="status">
@@ -451,16 +452,6 @@ export function Dashboard() {
               />
             )}
             <Highlight calls={calls} fields={fields.length} />
-            <details className="paper my-3 p-4">
-              <summary className="cursor-pointer font-semibold">{t("Checks by API")}</summary>
-              <p>{t("Saved attempts, matches and unverified outcomes for the selected site scope. Missing reports cannot be counted.")}</p>
-              {(["fetch", "xhr", "sendBeacon", "websocket"] as const).map((api) => {
-                const rows = calls.filter((call) => call.requestApi === api);
-                return <p key={api}><b>{api}</b> · {rows.length} / {rows.filter(hasMatch).length} / {
-                  rows.filter((row) => !row.evidence || row.evidence.action === "unverified").length
-                }</p>;
-              })}
-            </details>
             <RiskOverview
               calls={calls}
               selected={filter}
@@ -658,6 +649,33 @@ export function Dashboard() {
                     </p>
                   )}
                 </section>
+                <details className="paper api-summary">
+                  <summary className="cursor-pointer font-semibold">{t("Checks by API")}</summary>
+                  <p>{t("Saved attempts, matches and unverified outcomes for the selected site scope. Missing reports cannot be counted.")}</p>
+                  <table aria-label={t("Checks by API")}>
+                    <thead>
+                      <tr>
+                        <th scope="col">{t("Request API")}</th>
+                        <th scope="col">{t("Requests")}</th>
+                        <th scope="col">{t("Matches")}</th>
+                        <th scope="col">{t("Unverified")}</th>
+                      </tr>
+                    </thead>
+                    <tbody>
+                      {(["fetch", "xhr", "sendBeacon", "websocket"] as const).map((api) => {
+                        const rows = calls.filter((call) => call.requestApi === api);
+                        return (
+                          <tr key={api}>
+                            <th scope="row">{api}</th>
+                            <td>{rows.length}</td>
+                            <td>{rows.filter(hasMatch).length}</td>
+                            <td>{rows.filter(row => !row.evidence || row.evidence.action === "unverified").length}</td>
+                          </tr>
+                        );
+                      })}
+                    </tbody>
+                  </table>
+                </details>
                 <section className="paper">
                   <h2>{t("How to read this")}</h2>
                   {[

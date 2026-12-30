@@ -47,8 +47,8 @@
       body:has(#en:target) a[href="#en"],
       body:has(#hi:target) a[href="#hi"],
       body:has(#gu:target) a[href="#gu"] {
-        color: white;
-        background: #5941cc;
+        color: #0a211e;
+        background: #6effd2;
       }
       span[lang] {
         display: none;
@@ -107,18 +107,26 @@
         object-fit: contain;
         border: 1px solid #e7e7ef;
       }
-      @media (prefers-color-scheme: dark) {
+      @font-face {
+        font-family: Manrope;
+        src: url("../theme/manrope.woff2") format("woff2");
+        font-weight: 400 800;
+      }
+      body { font-family: Manrope, system-ui, sans-serif; }
+      @media screen {
         body {
-          background: #131527;
-          color: #eeeefa;
+          background: radial-gradient(ellipse 700px 400px at 78% 0, #2f205d, transparent), #090910;
+          color: #f9f8ff;
         }
-        article {
-          background: #202338;
-          border-color: #444766;
-        }
-        h2 {
-          color: #c1afff;
-        }
+        header { padding-bottom: 20px; border-bottom: 1px solid #39344d; }
+        h1 { letter-spacing: -.04em; font-weight: 800; }
+        h2 { color: #ceb5ff; }
+        nav a:hover { background: #332756; }
+        nav a:focus-visible, article a:focus-visible { outline: 3px solid #6effd2; }
+        article { background: #141321; border-color: #353348; }
+        article img { border-color: #443a65; }
+        article b { color: #6effd2; background: #163435; }
+        p { color: #d2cde3; }
       }
       @media print {
         nav {

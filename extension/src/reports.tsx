@@ -35,7 +35,7 @@ export function Policy({ origin }: { origin: string }) {
     );
   }, [key]);
   return (
-    <div className="space-y-2">
+    <div className="site-mode space-y-2">
       <label className="flex items-center justify-between gap-4 font-semibold">
         {t("Site mode")}
         <select
@@ -362,7 +362,7 @@ export function SitePanel({
       {recovered && history && !history.globalEnabled && (
         <p role="alert">{t("Monitoring paused for review. Earlier activity, site rules and individual pauses may have been cleared. Check site access before resuming.")}</p>
       )}
-      {history && origin && <Policy key={origin} origin={origin} />}
+
       {active && <p className="network-health">
         <i className={ready ? "ok" : ""} />
         {t(requestHealth[health])}
@@ -372,51 +372,12 @@ export function SitePanel({
           ).join(", ")}</strong>
         )}
       </p>}
-      {error ? (
-        <p>{t("History unavailable")}</p>
-      ) : (
-        history &&
-        origin && (
-          <div className="mini">
-            {reads > 0 && (
-              <p className="mb-2">
-                {t("Reported script reads ·")} {reads}
-                {t(". A read alone does not mean data was sent.")}
-              </p>
-            )}
-            <b>
-              {match
-                ? headline(match)
-                : attempts.length
-                  ? t("No match in the data we could check")
-                  : t("No saved requests yet")}
-            </b>
-            {match && <TrackerLabel origin={match.destinationOrigin} explain />}
-            {match && <RiskIndicator event={match} />}
-            {match && (
-              <p>
-                {t("Before submit →")} <b>{address(match.destinationOrigin)}</b>{" "}
-                &middot; {outcome(match)}
-              </p>
-            )}
-            <p>
-              {attempts.length} {t("requests ·")}{" "}
-              {attempts.filter(hasMatch).length} {t("matches ·")}{" "}
-              {
-                attempts.filter((e) => e.evidence?.action === "cancelled")
-                  .length
-              }{" "}
-              {t("reported stopped")}
-            </p>
-          </div>
-        )
-      )}
-      {history && history.networkEvents.some(hasMatch) && (
-        <p className="badge-help">
-          {t(
-            "The toolbar counts saved matches on all sites, including reported stops.",
-          )}
-        </p>
+      {history && origin && (
+        <div className="site-counts">
+          <span><strong>{attempts.length}</strong>{t("Requests")}</span>
+          <span><strong>{attempts.filter(hasMatch).length}</strong>{t("Matches")}</span>
+          <span><strong>{attempts.filter(e => e.evidence?.action === "cancelled").length}</strong>{t("Reported stops")}</span>
+        </div>
       )}
       <a
         className="primary"
@@ -441,6 +402,44 @@ export function SitePanel({
         <Icon name="shield" />
         {t("Website privacy report")}
       </a>
+      {history && origin && <Policy key={origin} origin={origin} />}
+      {error ? (
+        <p>{t("History unavailable")}</p>
+      ) : (
+        history &&
+        origin && (reads > 0 || attempts.length > 0) && (
+          <div className="mini">
+            {reads > 0 && (
+              <p className="mb-2">
+                {t("Reported script reads ·")} {reads}
+                {t(". A read alone does not mean data was sent.")}
+              </p>
+            )}
+            <b>
+              {match
+                ? headline(match)
+                : attempts.length
+                  ? t("No match in the data we could check")
+                  : t("No saved requests yet")}
+            </b>
+            {match && <TrackerLabel origin={match.destinationOrigin} explain />}
+            {match && <RiskIndicator event={match} />}
+            {match && (
+              <p>
+                {t("Before submit →")} <b>{address(match.destinationOrigin)}</b>{" "}
+                &middot; {outcome(match)}
+              </p>
+            )}
+          </div>
+        )
+      )}
+      {history && history.networkEvents.some(hasMatch) && (
+        <p className="badge-help">
+          {t(
+            "The toolbar counts saved matches on all sites, including reported stops.",
+          )}
+        </p>
+      )}
     </section>
   );
 }

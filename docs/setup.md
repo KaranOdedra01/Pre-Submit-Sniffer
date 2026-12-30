@@ -68,11 +68,11 @@ Use Chrome on a computer. The images show Windows and Chrome for Testing. In the
 
 ![Monitor a website — monitor](setup/monitor.png)
 
-**15.** Choose Open dashboard. This example uses test data. Your site may show zero matches.
+**15.** Choose Open dashboard below the saved request counts. In this example, monitoring has just started and all three counts are zero.
 
 ![Monitor a website — open](setup/open.png)
 
-**16.** Check the website menu. From is the page you used. Tried to send to is the destination of the attempted request.
+**16.** Check the website menu. This illustration uses synthetic history. **From** identifies the page and **Tried to send to** identifies the destination of the attempt. Choose the sun or moon to switch themes.
 
 ![Monitor a website — dashboard](setup/dashboard.png)
 

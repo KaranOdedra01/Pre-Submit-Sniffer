@@ -103,7 +103,7 @@ export function DisplayTools({ popup = false }: { popup?: boolean }) {
   const show = guided.ready && !guided.enabled;
   return (
     <>
-      <div className="display-tools">
+      <div className={popup ? "display-tools compact" : "display-tools"}>
         <LanguagePicker />
         <button
           aria-label={t("Dark mode")}
@@ -114,7 +114,6 @@ export function DisplayTools({ popup = false }: { popup?: boolean }) {
           }}
         >
           <Icon name={dark.enabled ? "sun" : "moon"} size={17} />
-          {!popup && t("Dark mode")}
         </button>
         <button
           aria-label={t("Larger text")}
