@@ -69,3 +69,7 @@ Activation uses temporary tab access and local scripts. Persistent access is opt
 GitHub copies require manual updates. Download and extract the latest copy. Replace the contents of the original **extension** folder with the new files, keeping the same folder path. Open `chrome://extensions`, click **Reload** on the extension card, refresh open pages and reactivate monitoring. To uninstall, click **Remove**. Downloaded reports remain on your computer.
 
 **Manifest missing?** Extract the ZIP first. Open the extracted project and select its **extension** subfolder. The folder you select must contain `manifest.json` directly.
+
+---
+
+Created and managed by **Karan Odedra** and **Vishal Nakum**.

@@ -18,7 +18,7 @@ import { createRoot } from "react-dom/client";
 import { useEffect, useMemo, useState } from "react";
 import { Policy, DestinationRule, AlertSetting, SiteRulesTools } from "./reports";
 import { useHistory, hasMatch } from "./history";
-import { Brand, Icon, Highlight, ActivityRow } from "./activity";
+import { Brand, ProjectCredit, Icon, Highlight, ActivityRow } from "./activity";
 import { createPopupClient } from "./popup/popup-client";
 import "./popup/index.css";
 import "./popup/theme.css";
@@ -805,6 +805,7 @@ export function Dashboard() {
           </>
         )}{" "}
       </main>
+      <ProjectCredit />
     </>
   );
 }

@@ -23,6 +23,7 @@ Open a request to inspect its destination and timing. Optional diagnostics keep 
 ### Links and assets
 
 - [Homepage](https://karanodedra01.github.io/Pre-Submit-Sniffer/) · [Privacy policy](https://github.com/KaranOdedra01/Pre-Submit-Sniffer/blob/main/docs/privacy-policy.md) · [Public support](https://github.com/KaranOdedra01/Pre-Submit-Sniffer/issues)
+- Created and managed by Karan Odedra and Vishal Nakum.
 - Karan Odedra · [Private support](mailto:karanodii9@gmail.com). Ask users to omit sensitive data.
 - Upload [padded icon](store/icon-128.png) and [small tile](store/tile.png). Suggested screenshot order is [investigate a match](store/investigation.png), [follow destinations](store/flow.png), [dashboard](store/dashboard.png), [privacy controls](store/controls.png). These are synthetic local tests. The flow and dashboard captures include unmatched diagnostics. The investigation uses optional browser observation. The dashboard shows an optional seven-day maximum, bounded by the browser session.
 - Run `node scripts/store-art.mjs` to render the tile and padded icon. Build first, then run `PSS_STORE_CAPTURE=1 node tests/browser.mjs` (PowerShell uses `$env:PSS_STORE_CAPTURE='1'`). Repeat with `node tests/browser-observation.mjs` under the same environment for the investigation and controls. Review the images and rerun `npm run release:check` after changing guide assets. See [image specifications](https://developer.chrome.com/docs/webstore/images).

@@ -43,6 +43,8 @@ test("canonical URL, software metadata and README agree with the page", () => {
   assert.equal(doc.querySelector(".version").textContent, "v" + version);
   assert(read("README.md").includes(app.downloadUrl));
   assert(read("docs/release-" + version + ".md").includes(version));
+  assert.equal(doc.querySelector("footer .credits").textContent, "Created and managed by Karan Odedra and Vishal Nakum");
+  assert.deepEqual(app.creator.map(person => person.name), ["Karan Odedra", "Vishal Nakum"]);
   assert.equal(app.url, url);
   assert.equal(app.description, meta("description"));
   assert.equal(app.image, meta("og:image"));

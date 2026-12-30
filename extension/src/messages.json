@@ -1,4 +1,8 @@
 {
+  "Created and managed by Karan Odedra and Vishal Nakum": {
+    "hi": "Karan Odedra और Vishal Nakum द्वारा निर्मित और प्रबंधित",
+    "gu": "Karan Odedra અને Vishal Nakum દ્વારા બનાવેલ અને સંચાલિત"
+  },
   "Privacy policy": {"hi":"गोपनीयता नीति","gu":"ગોપનીયતા નીતિ"},
   "Chrome supplies request URLs for permitted sites. We compare origins, method and timing with page reports. This optional check reads no bodies. The page monitor separately inspects supported request text.": {
     "hi": "Chrome अनुमति वाली साइटों के अनुरोध URL देता है। हम मूल पता, तरीका और समय पेज रिपोर्ट से मिलाते हैं। यह वैकल्पिक जाँच बॉडी नहीं पढ़ती। पेज मॉनिटर अलग से समर्थित अनुरोध पाठ जाँचता है।",

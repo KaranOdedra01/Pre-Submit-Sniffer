@@ -142,3 +142,7 @@ Use `npm run dev` for watch builds. After installing Chromium, run **`npm run re
 ## License
 
 [MIT](LICENSE)
+
+---
+
+Created and managed by **Karan Odedra** and **Vishal Nakum**.

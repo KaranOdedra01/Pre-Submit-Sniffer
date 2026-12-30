@@ -83,6 +83,16 @@
     color: var(--accent); background: var(--tint);
   }
 
+  .project-credit {
+    border-top: 1px solid var(--line);
+    color: var(--muted);
+    padding: 16px;
+    text-align: center;
+    text-wrap: balance;
+    font-size: .9em;
+  }
+  .popup .project-credit { padding: 10px 14px; }
+
   /* Current tab. Keep health distinct from the permission and monitoring state. */
   .popup { width: 418px; }
   .popup header { padding: 12px 15px; }
@@ -279,5 +289,6 @@
   }
 }
 @media print {
+  .project-credit { display: none; }
   :root.night, body { color-scheme: light; background: white; color: black; }
 }

@@ -2,7 +2,7 @@ import { watchSetting } from "../shared/storage-reads";
 import { useLanguage } from "../use-language";
 import { t, language } from "../i18n";
 import { DisplayTools } from "../guide";
-import { Brand, Icon } from "../activity";
+import { Brand, ProjectCredit, Icon } from "../activity";
 import { fieldAction } from "../history";
 import { useHistory } from "../history";
 import { AlertSetting, SitePanel } from "../reports";
@@ -560,6 +560,7 @@ export function App({
           />
         )}
       </section>
+      <ProjectCredit />
     </main>
   );
 }

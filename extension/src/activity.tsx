@@ -57,6 +57,10 @@ export function Icon({
     </svg>
   );
 }
+export function ProjectCredit() {
+  return <footer className="project-credit">{t("Created and managed by Karan Odedra and Vishal Nakum")}</footer>;
+}
+
 export function Brand() {
   return (
     <div className="brand">
