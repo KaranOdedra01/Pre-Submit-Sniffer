@@ -1,6 +1,6 @@
 # Permissions and injection
 
-Version 1.4.0 keeps activeTab, scripting and storage. Browser observation and host access remain optional. Upgrading from 1.3.2 adds no permissions. Incognito is disabled in the manifest.
+Version 1.4.1 keeps activeTab, scripting and storage. Browser observation and host access remain optional. Upgrading from 1.4.0 adds no permissions. Incognito is disabled in the manifest.
 
 The popup checks the refreshed origin, access mode and active status before announcing that persistent monitoring is on. Removal feedback checks both the Chrome result and the refreshed authorized origins. In the dashboard, permission changes wait for Chrome and recheck the grant. **Recheck status** only inspects existing access and retries a missing listener when authorized.
 

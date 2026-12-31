@@ -27,6 +27,7 @@ for (const [name, bytes] of bundle) {
   assert(readFileSync(dest).equals(bytes));
 }
 for (const name of [
+  "setup-preview.png",
   "playground.png",
   "learning.png",
   "export.png",
@@ -48,6 +49,7 @@ writeFileSync(
       "{{setup}}",
       read("docs/setup.md")
         .replaceAll("](setup/", "](docs/setup/")
+        .replaceAll("](setup-preview.png)", "](docs/setup-preview.png)")
         .replace(/^#/gm, "##"),
     ),
 );

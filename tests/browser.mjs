@@ -89,10 +89,16 @@ try {
   await page.bringToFront();
   await ui.reload();
   const badge = () => ui.evaluate(() => chrome.action.getBadgeText({}));
+  async function expectProjectCredit(footer) {
+    await expect(footer).toBeVisible();
+    await expect(footer).toContainText("Karan Odedra");
+    await expect(footer).toContainText("Vishal Nakum");
+  }
   async function selectLanguage(view, lang) {
     await view.locator(".language-picker select").selectOption(lang);
     await expect(view.locator("html")).toHaveAttribute("lang", lang);
     await expect(view.locator(".language-picker select")).toHaveValue(lang);
+    await expectProjectCredit(view.locator(".project-credit"));
   }
   await expect(ui.getByText("Try it offline first")).toBeVisible();
   await selectLanguage(ui, "hi");
@@ -115,6 +121,7 @@ try {
       ),
   );
   await setupPage.screenshot({
+    fullPage: true,
     path: process.env.PSS_SETUP_PREVIEW ? "docs/setup-preview.png" : undefined,
   });
   await setupPage.setViewportSize({ width: 375, height: 760 });
@@ -124,6 +131,7 @@ try {
       setupPage.locator('article span[lang="' + lang + '"]:visible'),
     ).toHaveCount(4);
     await expect(setupPage.locator("article span:visible")).toHaveCount(4);
+    await expectProjectCredit(setupPage.locator('footer span[lang="' + lang + '"]:visible'));
     assert.ok(
       await setupPage.evaluate(
         () => document.documentElement.scrollWidth <= window.innerWidth,

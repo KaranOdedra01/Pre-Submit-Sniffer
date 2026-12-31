@@ -1,12 +1,12 @@
 # Pre-Submit Sniffer setup in pictures
 
-Save any reports you need first. For an upgrade, replace the compiled files in the same folder, click **Reload** on the extension card and refresh open tabs. Check that the card shows **1.4.0**. Updating clears session history and resets site modes and rules. Review site grants before resuming monitoring.
+Save any reports you need first. For an upgrade, replace the compiled files in the same folder, click **Reload** on the extension card and refresh open tabs. Check that the card shows **1.4.1**. Updating clears session history and resets site modes and rules. Review site grants before resuming monitoring.
 
-Use desktop Chrome. The guide shows the v1.4.0 download, archive layout and Chrome for Testing. Inside the extension, choose **Guide → Setup in pictures** for the activation guide in English, हिन्दी or ગુજરાતી.
+Use desktop Chrome. The guide shows the v1.4.1 download, archive layout and Chrome for Testing. Inside the extension, choose **Guide → Setup in pictures** for the activation guide in English, हिन्दी or ગુજરાતી.
 
 ## Download and extract
 
-**1.** [Download the ready-to-install v1.4.0 ZIP](https://github.com/KaranOdedra01/Pre-Submit-Sniffer/releases/download/v1.4.0/Pre-Submit-Sniffer-1.4.0.zip). Check the [SHA-256 file](https://github.com/KaranOdedra01/Pre-Submit-Sniffer/releases/download/v1.4.0/Pre-Submit-Sniffer-1.4.0.zip.sha256) before opening the ZIP. GitHub’s **Code → Download ZIP** gives you source files that require a build.
+**1.** [Download the ready-to-install v1.4.1 ZIP](https://github.com/KaranOdedra01/Pre-Submit-Sniffer/releases/download/v1.4.1/Pre-Submit-Sniffer-1.4.1.zip). Check the [SHA-256 file](https://github.com/KaranOdedra01/Pre-Submit-Sniffer/releases/download/v1.4.1/Pre-Submit-Sniffer-1.4.1.zip.sha256) before opening the ZIP. GitHub’s **Code → Download ZIP** gives you source files that require a build.
 
 ![Download and extract — download](setup/download.png)
 
@@ -32,7 +32,7 @@ Use desktop Chrome. The guide shows the v1.4.0 download, archive layout and Chro
 
 ![Set up Chrome — manifest](setup/manifest.jpg)
 
-**7.** Look for Pre-Submit Sniffer with its switch on. Click Details. Your version and ID may differ.
+**7.** Look for Pre-Submit Sniffer with its switch on. Confirm the card shows **1.4.1** and click **Details**. Your extension ID may differ.
 
 ![Set up Chrome — installed](setup/installed.png)
 
@@ -79,6 +79,8 @@ Use desktop Chrome. The guide shows the v1.4.0 download, archive layout and Chro
 **17.** Under Live activity, select Matches and expand a row. A match cannot confirm that anything arrived.
 
 ![Monitor a website — match](setup/match.png)
+
+You can verify the project credit at the bottom of the popup, dashboard or [illustrated guide](setup-preview.png). All three list **Karan Odedra** and **Vishal Nakum**.
 
 ## Update later
 

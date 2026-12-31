@@ -2,7 +2,7 @@
   "manifest_version": 3,
   "incognito": "not_allowed",
   "name": "Pre-Submit Sniffer",
-  "version": "1.4.0",
+  "version": "1.4.1",
   "description": "See when supported requests match recent form input before submission. Review evidence locally and optionally stop eligible calls.",
   "action": {
     "default_title": "Pre-Submit Sniffer",

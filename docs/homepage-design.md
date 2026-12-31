@@ -23,7 +23,7 @@ The first pass covered eight of the ten design questions below. It left the demo
 
 ## Release gallery
 
-The 1.4.0 gallery uses the weekly dashboard, destination map and investigation views from the extension tests. Check the gallery against the release screenshots and keep the version, structured data, download URLs and checksum link in sync.
+The 1.4.1 gallery uses the weekly dashboard, destination map and investigation views from the extension tests. Check the gallery against the release screenshots and keep the version, structured data, download URLs and checksum link in sync.
 
 ## Validation
 

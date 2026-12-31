@@ -5,7 +5,7 @@
 
 ## Changes in {{version}}
 
-The popup now groups site status, saved activity counts and the dashboard link. Open the dashboard to review destinations, risk indicators and checks by API. Switch themes with the sun or moon and choose **Aa** for larger text. No additional permissions are required.
+The popup, dashboard and illustrated setup guide now credit both creators, **Karan Odedra** and **Vishal Nakum**, in all three languages. Open the dashboard to review destinations, risk indicators and checks by API. Switch themes with the sun or moon and choose **Aa** for larger text. No additional permissions are required.
 
 Export reports you need before updating. Reloading clears session history and resets site modes and rules. Review site permissions before resuming.
 

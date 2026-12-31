@@ -48,6 +48,11 @@ test("store listing matches the manifest and has the review assets", () => {
 });
 
 test("store policy, disclosure translations and guide are present", () => {
+  for (const path of ["README.md", "docs/github-readme.md", "docs/privacy-policy.md",
+    "docs/release-" + version + ".md", "docs/web-store.md"]) {
+    const content = readFileSync(path, "utf8");
+    for (const name of ["Karan Odedra", "Vishal Nakum"]) assert(content.includes(name), path + " missing " + name);
+  }
   const policy = readFileSync("docs/privacy-policy.md", "utf8");
   for (const phrase of [version, "Limited Use", "Karan Odedra", "mailto:", "unmatched", "browser restart"])
     assert(policy.includes(phrase), "Policy missing " + phrase);

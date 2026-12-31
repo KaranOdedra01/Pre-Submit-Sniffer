@@ -1,3 +1,22 @@
+# 1.4.1 release verification
+
+Local checks ran on Windows on 30 December 2026. This release adds the project credit for Karan Odedra and Vishal Nakum to the downloadable extension. The only manifest change from 1.4.0 is the version. No monitoring permissions, collection rules or retention settings changed.
+
+| Check | Result |
+| --- | --- |
+| Lint, TypeScript and build | Passed. |
+| Unit and component tests | 300 passed in 20 files. |
+| Release and website checks | 20 passed, including creator names in the release notes, documentation and privacy policy. |
+| Browser compatibility | Chrome 159.0.8154.113, Edge 159.0.4402.78 and Chromium 161.0.8219.4 passed controlled local cases and live checks on Selenium, Wikipedia and GitHub. Public forms received no test data. |
+| Interface | 20 automated accessibility scans reported no violations in the tested states. The scans do not replace a screen reader trial. |
+| Website | Checked layouts from 320 to 1920 pixels, reduced motion, keyboard controls, the demo, screenshot gallery, download links and update instructions. |
+| Packaged extension | All five Chromium suites passed against the extracted ZIP. All 27 files matched the standalone build byte for byte. The ZIP is 622,994 bytes with SHA-256 `5ae895e3e1477ac64af43e71fc929a8c0cb09f9cd60c01d04fca913045ea238a`. |
+| Dependency review | npm audit reported no known vulnerabilities. |
+
+The setup images use a clean browser profile, local test pages and synthetic activity. The pictures of archive contents are diagrams of the release file layout. The previous verification records below refer to their respective versions.
+
+---
+
 # 1.4.0 release verification
 
 Windows verification on 30 December 2026 with Node 22.18.0. The prior Store preparation record and its original release digest remain below.

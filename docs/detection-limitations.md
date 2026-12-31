@@ -1,6 +1,6 @@
 # Detection coverage
 
-## Saved evidence in 1.4.0
+## Saved evidence in 1.4.1
 
 The popup counters summarize saved activity for the current origin. A zero can reflect incomplete checks, discarded unmatched details or expired history. The dashboard’s API table uses the selected site scope. It cannot count missing reports.
 

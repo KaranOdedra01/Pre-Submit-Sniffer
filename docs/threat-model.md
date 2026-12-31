@@ -1,6 +1,6 @@
 # Threat model
 
-## Privacy boundaries in 1.4.0
+## Privacy boundaries in 1.4.1
 
 Display assets ship with the extension. No network font, analytics endpoint or new website permission is required. A dark or green status treatment does not establish that all requests were inspected. Check the separate coverage message and the evidence for each attempt.
 

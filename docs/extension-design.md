@@ -1,6 +1,6 @@
 # Extension interface review
 
-Version 1.4.0 brings the website design into the extension. See the [release notes](release-1.4.0.md) and [verification results](test-results.md).
+Version 1.4.1 includes the project credit in all three languages. The popup and dashboard share a footer, and the offline guide includes the same names. See the [release notes](release-1.4.1.md) and [verification results](test-results.md).
 
 [Before activation](setup/activate.png) · [Monitoring](setup/monitor.png) · [Dashboard](setup/dashboard.png) · [Light theme](dashboard-light.png) · [Page alert](alert.png)
 
