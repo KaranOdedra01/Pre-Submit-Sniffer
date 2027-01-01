@@ -1,7 +1,9 @@
 <p align="center"><img src="extension/icons/icon-128.png" width="82" alt=""></p>
 <h1 align="center">Pre-Submit Sniffer</h1>
 <p align="center"><strong>See when a website tries to send form data before you press Submit.</strong></p>
-<p align="center">Chrome desktop · v{{version}} · English · हिन्दी · ગુજરાતી</p>
+<p align="center">Desktop Edge and Chrome · v{{version}} · English · हिन्दी · ગુજરાતી</p>
+
+<a href="https://microsoftedge.microsoft.com/addons/detail/presubmit-sniffer/agobegaphggjopgjplcmgoobbljkcblm"><img src="site/edge-add-ons.png" width="204" alt="Get Pre-Submit Sniffer from Microsoft Edge Add-ons"></a>
 
 ## Changes in {{version}}
 
@@ -11,10 +13,16 @@ Export reports you need before updating. Reloading clears session history and re
 
 [Release notes and upgrade steps](docs/release-{{version}}.md)
 
+## Install in Microsoft Edge
+
+Open [Pre-Submit Sniffer on Microsoft Edge Add-ons](https://microsoftedge.microsoft.com/addons/detail/presubmit-sniffer/agobegaphggjopgjplcmgoobbljkcblm) in desktop Edge. Check that the publisher is **Karan Odedra**, select **Get**, review the prompt and choose **Add extension**. Edge manages updates. No ZIP or Developer mode is needed.
+
+Try **Playground → Add sample email → Simulate an early request** without granting site access. To remove the store copy, open `edge://extensions` in Edge.
+
 ## Install in Chrome
 
 <details>
-<summary><strong>Open the step-by-step guide with 18 screenshots</strong></summary>
+<summary><strong>Open the setup guide with 18 Chrome screenshots</strong></summary>
 
 {{setup}}
 
@@ -62,7 +70,7 @@ A script reading a field does not prove it sent the value. A matching request do
 
 Activation uses temporary tab access and local scripts. Persistent access is optional per site. The page monitor can inspect private request text. Activity expires on access after 24 hours by default or at session end. Exports default to daily totals and must be deleted separately. Clear it under **Your history**. Review addresses and times before sharing an export.
 
-[Privacy policy](docs/privacy-policy.md) · [Detection limits](docs/detection-limitations.md) · [Tracker list](docs/tracker-list.md)
+[Edge privacy](https://karanodedra01.github.io/Pre-Submit-Sniffer/edge-privacy.html) · [Chrome privacy](docs/privacy-policy.md) · [Detection limits](docs/detection-limitations.md) · [Tracker list](docs/tracker-list.md)
 
 ### Update or remove
 

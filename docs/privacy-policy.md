@@ -1,5 +1,7 @@
 # Pre-Submit Sniffer privacy policy
 
+For the Microsoft Edge Add-ons edition, read the [Edge privacy policy](https://karanodedra01.github.io/Pre-Submit-Sniffer/edge-privacy.html). This page covers Chrome.
+
 Version 1.4.1 · 30 December 2026 · Published by Karan Odedra
 
 Created and managed by Karan Odedra and Vishal Nakum.

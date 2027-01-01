@@ -1,5 +1,15 @@
 # Pre-Submit Sniffer setup in pictures
 
+## Microsoft Edge
+
+Open [Pre-Submit Sniffer on Microsoft Edge Add-ons](https://microsoftedge.microsoft.com/addons/detail/presubmit-sniffer/agobegaphggjopgjplcmgoobbljkcblm) in desktop Edge. Check that the publisher is **Karan Odedra**, select **Get**, review the prompt and choose **Add extension**. Edge manages updates. No ZIP or Developer mode is needed.
+
+Open **Extensions → Pre-Submit Sniffer → Playground**. Choose **Add sample email**, then **Simulate an early request**. This exercise uses sample data and needs no site access.
+
+If the store says your browser is incompatible, open the link in Microsoft Edge. Check the installed version or remove the store copy at **edge://extensions**. Disable any duplicate unpacked copy before testing. See the [Edge privacy policy](https://karanodedra01.github.io/Pre-Submit-Sniffer/edge-privacy.html).
+
+## Desktop Chrome
+
 Save any reports you need first. For an upgrade, replace the compiled files in the same folder, click **Reload** on the extension card and refresh open tabs. Check that the card shows **1.4.1**. Updating clears session history and resets site modes and rules. Review site grants before resuming monitoring.
 
 Use desktop Chrome. The guide shows the v1.4.1 download, archive layout and Chrome for Testing. Inside the extension, choose **Guide → Setup in pictures** for the activation guide in English, हिन्दी or ગુજરાતી.

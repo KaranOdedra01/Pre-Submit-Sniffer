@@ -1,3 +1,4 @@
+import { createHash } from "node:crypto";
 import { runInContext } from "node:vm";
 import { test } from "node:test";
 import assert from "node:assert/strict";
@@ -62,6 +63,30 @@ test("canonical URL, software metadata and README agree with the page", () => {
     assert(readme.includes("(" + url + fragment + ")"));
     if (fragment) assert(doc.querySelector(fragment));
   }
+});
+
+test("the site and both READMEs link the official badge to the published Edge extension", () => {
+  const listing = "https://microsoftedge.microsoft.com/addons/detail/presubmit-sniffer/agobegaphggjopgjplcmgoobbljkcblm";
+  const app = JSON.parse(doc.querySelector('script[type="application/ld+json"]').textContent);
+  assert.equal(app.installUrl, listing);
+  for (const container of [".actions", "#install"]) {
+    const image = doc.querySelector(container + " a.edge-badge img");
+    assert.equal(image.parentElement.href, listing);
+    assert.equal(image.src, url + "edge-add-ons.png");
+    assert.match(image.alt, /Microsoft Edge Add-ons/);
+    assert.equal(image.closest("[data-reveal]"), null);
+  }
+  const badge = readFileSync("site/edge-add-ons.png");
+  assert.equal(createHash("sha256").update(badge).digest("hex"),
+    "aec0b32d7f8e658b7d2b226be5b1befffdcc43cbe9334882e4e3d3ace40dc458");
+  for (const file of ["README.md", "docs/github-readme.md"]) {
+    const page = new JSDOM(read(file), { url }).window.document;
+    const image = page.querySelector('a img[src="site/edge-add-ons.png"]');
+    assert.equal(image.parentElement.href, listing);
+    assert.match(image.alt, /Microsoft Edge Add-ons/);
+  }
+  assert(doc.querySelector('footer a[href="edge-privacy.html"]'));
+  assert.match(read("site/edge-privacy.html"), /Pre-Submit Sniffer.*Microsoft Edge/);
 });
 
 test("Open Graph and X reference the same full-size PNG and accessible description", () => {

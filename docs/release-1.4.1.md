@@ -4,7 +4,7 @@ Created and managed by Karan Odedra and Vishal Nakum.
 
 ## Before updating
 
-Save any reports you need. Updating or reloading ends session history and resets site modes, rules and diagnostics. Chrome site permissions persist independently. Review those grants and reselect the protection mode you want before continuing.
+Save any reports you need. Updating or reloading ends session history and resets site modes, rules and diagnostics. Browser site permissions persist independently. Review those grants and reselect the protection mode you want before continuing.
 
 ## What changed
 
@@ -13,6 +13,10 @@ Save any reports you need. Updating or reloading ends session history and resets
 - Automated browser checks cover the credits across all three languages. Permissions, detection, site access and data retention are unchanged from 1.4.0.
 
 ## Install or upgrade
+
+**Edge** — Open [Pre-Submit Sniffer on Microsoft Edge Add-ons](https://microsoftedge.microsoft.com/addons/detail/presubmit-sniffer/agobegaphggjopgjplcmgoobbljkcblm) in desktop Edge. Check that the publisher is **Karan Odedra**, select **Get**, review the prompt and choose **Add extension**. Edge manages updates. No ZIP or Developer mode is needed. [Edge privacy policy](https://karanodedra01.github.io/Pre-Submit-Sniffer/edge-privacy.html).
+
+**Chrome**
 
 1. Download **Pre-Submit-Sniffer-1.4.1.zip** and **Pre-Submit-Sniffer-1.4.1.zip.sha256** from the release assets. GitHub’s automatic source downloads require a build.
 2. Compare the SHA-256 digest with the companion file and extract the ZIP. The folder should contain **manifest.json** at its root.

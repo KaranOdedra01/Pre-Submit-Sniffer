@@ -2,6 +2,8 @@
 
 ## Version 1.4.1
 
+Use the [Microsoft Edge Add-ons listing](https://microsoftedge.microsoft.com/addons/detail/presubmit-sniffer/agobegaphggjopgjplcmgoobbljkcblm) in desktop Edge. Chrome users can [load the release ZIP manually](setup.md#desktop-chrome). The automated browser checks use local builds and do not install from a store.
+
 The UI checks exercise the popup at 418 × 600 and the dashboard at widths down to 320 pixels. They verify the local typeface, activation and decline controls, saved light preference, larger text and reduced-motion behavior. The browser tests check both creator names in each language on the popup, dashboard and setup page. The picture guide is static and uses its own dark theme.
 
 The packaged browser checks include repeated launches of Chromium with the same temporary profile. Synthetic legacy history and site keys must disappear, global review must survive restart, and session-only choices must clear. Incognito is disabled. The bundled guide covers activation in three languages. Manual installation is documented separately in [setup](setup.md).

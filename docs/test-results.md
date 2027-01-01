@@ -1,5 +1,13 @@
 # 1.4.1 release verification
 
+## Microsoft Edge Add-ons installation
+
+Installed the [published 1.4.1 package](https://microsoftedge.microsoft.com/addons/detail/presubmit-sniffer/agobegaphggjopgjplcmgoobbljkcblm) through **Get → Add extension** in desktop Edge on Windows. Edge confirmed installation and changed the store button to **Remove**. The popup opened with monitoring inactive. In the offline Playground, adding the sample email showed a field change only. Simulating the request showed a match with delivery unknown in Monitor and a reported stop in Strict. This exercise used no website grants and did not test live network blocking or automatic updates.
+
+The website checks now include both Edge badges, the original Microsoft artwork, the store destination in both README variants and the Edge privacy policy. The new regression test brings the release and website checks to 21. The results below describe the original release run.
+
+## Original release checks
+
 Local checks ran on Windows on 30 December 2026. This release adds the project credit for Karan Odedra and Vishal Nakum to the downloadable extension. The only manifest change from 1.4.0 is the version. No monitoring permissions, collection rules or retention settings changed.
 
 | Check | Result |

@@ -20,6 +20,12 @@ Use [the 1.4.1 notes](release-1.4.1.md) for the release description. Publish the
 
 For a separate standalone distribution, `npm run package:github` generates a new `GitHub-Upload-1.4.1/` with a user README, documentation and built `extension/`. Keep that folder separate from this source repository.
 
+## Microsoft Edge Add-ons
+
+The [public listing](https://microsoftedge.microsoft.com/addons/detail/presubmit-sniffer/agobegaphggjopgjplcmgoobbljkcblm) is managed separately in Partner Center. Publishing to GitHub does not update the Edge package. Check the live version before announcing an update. Test **Get → Add extension** in desktop Edge and try the offline Playground. Keep the [Edge policy](https://karanodedra01.github.io/Pre-Submit-Sniffer/edge-privacy.html) in `site/edge-privacy.html` when deploying.
+
+Use the unchanged English PNG from [Microsoft’s official badge archive](https://learn.microsoft.com/en-us/microsoft-edge/extensions/publish/add-ons-badge/) in `site/edge-add-ons.png`. The artwork belongs to Microsoft. Keep the badge linked to the listing and separate from the extension ZIP.
+
 ## Updating an unpacked copy
 
 Keep the existing folder path. Replace its contents with the verified build and use **Reload** on the extension card at `chrome://extensions`. Refresh open sites and check monitoring status. Export any required report before updating. Updating ends session history. Monitoring can pause for review when older local data is found. Verify Chrome grants, then restore intended site modes. Detailed exports can identify sites.
@@ -30,8 +36,8 @@ In Settings > Pages, keep the source set to GitHub Actions. The github-pages env
 
 When updating action pins, check the nested upload-artifact runtime and checkout. The deploy job submits the artifact ID and a short-lived identity token to the GitHub Pages API, then waits for a successful deployment. Review both jobs for warnings after deployment.
 
-The [public website](https://karanodedra01.github.io/Pre-Submit-Sniffer/) is served from the root of `gh-pages`. Edit `site/` on `main`. For a new version, update both download buttons, the checksum and release links, the version label and the SoftwareApplication JSON in `site/index.html`. If the branding changes, render `scripts/social-preview.html` at 1200 × 630 CSS pixels and device scale 1 to replace `site/social-preview.png`.
+The [public website](https://karanodedra01.github.io/Pre-Submit-Sniffer/) is served from the root of `gh-pages`. Edit `site/` on `main`. For a new version, update both Chrome ZIP buttons, the checksum and release links, the version label and the SoftwareApplication JSON in `site/index.html`. If the branding changes, render `scripts/social-preview.html` at 1200 × 630 CSS pixels and device scale 1 to replace `site/social-preview.png`.
 
-Run `node --test tests/site.test.mjs` and `npm run release:check`. After committing the verified files and pushing main, run `git subtree push --prefix site origin gh-pages`. Confirm the Pages deployment succeeded, then check the live preview image, download and sitemap. Social platforms may cache previews.
+Run `node --test tests/site.test.mjs` and `npm run release:check`. After pushing main, fetch origin and run `git subtree split --prefix site`. In a separate clean worktree based on `origin/gh-pages`, merge the returned commit with `git merge --no-edit <split-commit>`. Check `git diff --exit-code origin/main:site HEAD` before running `git push origin HEAD:gh-pages`. This preserves the separate Edge policy commit in the Pages history. Avoid force pushes. Confirm the Pages deployment succeeded, then check the live preview image, download and sitemap. Social platforms may cache previews.
 
 The [sitemap](https://karanodedra01.github.io/Pre-Submit-Sniffer/sitemap.xml) lists the single canonical page. Section anchors share that URL. The project copy of `robots.txt` documents the intended rules. [Crawlers look for this file at the host root](https://developers.google.com/search/docs/crawling-indexing/robots/create-robots-txt), outside the project directory. The HTML includes its own indexing directives.

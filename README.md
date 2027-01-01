@@ -2,7 +2,9 @@
 
 **[Visit the live website](https://karanodedra01.github.io/Pre-Submit-Sniffer/)** · [Screenshots](https://karanodedra01.github.io/Pre-Submit-Sniffer/#screenshots) · [Installation guide](https://karanodedra01.github.io/Pre-Submit-Sniffer/#install)
 
-A local-first Chrome Manifest V3 extension that helps you see when websites read sensitive form fields or attempt to send matching data before you intentionally submit a form. Page telemetry is best-effort and server delivery remains unverified.
+A local-first Manifest V3 extension for Microsoft Edge and Google Chrome that helps you see when websites read sensitive form fields or attempt to send matching data before you intentionally submit a form. Page telemetry is best-effort and server delivery remains unverified.
+
+<a href="https://microsoftedge.microsoft.com/addons/detail/presubmit-sniffer/agobegaphggjopgjplcmgoobbljkcblm"><img src="site/edge-add-ons.png" width="204" alt="Get Pre-Submit Sniffer from Microsoft Edge Add-ons"></a>
 
 **[Download v1.4.1 for desktop Chrome (ZIP)](https://github.com/KaranOdedra01/Pre-Submit-Sniffer/releases/download/v1.4.1/Pre-Submit-Sniffer-1.4.1.zip)** · [SHA-256 checksum](https://github.com/KaranOdedra01/Pre-Submit-Sniffer/releases/download/v1.4.1/Pre-Submit-Sniffer-1.4.1.zip.sha256) · [GitHub release](https://github.com/KaranOdedra01/Pre-Submit-Sniffer/releases/tag/v1.4.1)
 
@@ -23,13 +25,21 @@ The popup shows saved requests, matches and reported stops for the current site.
 - Read the monitoring notice before activating a tab or granting site access. Request text can contain messages and credentials. The monitor skips recognized password and one-time-code fields.
 - Field activity and matches stay in the current browser session. Individual unmatched requests are discarded unless you enable diagnostics for that site under **Settings and history**. Counts describe saved activity.
 - History expires on access after 24 hours by default, or sooner at session end. Seven days is an upper limit within one session. Site protection modes, rules and diagnostics reset on restart. Exports default to daily totals. Detailed files can identify sites and remain until deleted separately.
-- **Export any reports you need before updating.** Reloading ends session history and resets site settings. When legacy data is found, monitoring pauses for review. Check Chrome site permissions before resuming. An individual site pause also becomes a global pause on restart. Chrome grants remain until removed.
+- **Export any reports you need before updating.** Reloading ends session history and resets site settings. When legacy data is found, monitoring pauses for review. Check browser site permissions before resuming. An individual site pause also becomes a global pause on restart. Site grants remain until removed.
 
-See the [privacy policy](docs/privacy-policy.md), [release notes](docs/release-1.4.1.md) and [test results](docs/test-results.md).
+See the [Edge privacy policy](https://karanodedra01.github.io/Pre-Submit-Sniffer/edge-privacy.html), [Chrome privacy policy](docs/privacy-policy.md), [release notes](docs/release-1.4.1.md) and [test results](docs/test-results.md).
 
 If request checks stop, the popup lists affected APIs when available. Reload the page and activate monitoring again. In **Live activity**, expand a request to see where the page reported each match, including URL queries, request bodies and WebSocket messages. A Base64 label means the matcher decoded a string before comparing it. Browser evidence remains a separate metadata check. See the [coverage limits](docs/detection-limitations.md).
 
 ### Quick install
+
+**Microsoft Edge**
+
+Open [Pre-Submit Sniffer on Microsoft Edge Add-ons](https://microsoftedge.microsoft.com/addons/detail/presubmit-sniffer/agobegaphggjopgjplcmgoobbljkcblm) in desktop Edge. Check that the publisher is **Karan Odedra**, select **Get**, review the prompt and choose **Add extension**. Edge manages updates. No ZIP or Developer mode is needed.
+
+Open **Extensions → Pre-Submit Sniffer → Playground**. Choose **Add sample email**, then **Simulate an early request**. This exercise uses sample data and needs no site access.
+
+**Chrome (manual install)**
 
 1. [Verify the download](docs/github-publishing.md#build-and-verify) and extract the ZIP to a folder you’ll keep. The release ZIP is ready to use without Node.js.
 2. Open `chrome://extensions` and turn on **Developer mode**.
@@ -43,7 +53,7 @@ This GitHub release has not been reviewed by the Chrome Web Store. Updates are m
 
 ## First use and troubleshooting
 
-See the [privacy policy](docs/privacy-policy.md), [browser test scope](docs/compatibility.md) and [coverage limits](docs/detection-limitations.md).
+See the [Edge privacy policy](https://karanodedra01.github.io/Pre-Submit-Sniffer/edge-privacy.html), [Chrome privacy policy](docs/privacy-policy.md), [browser test scope](docs/compatibility.md) and [coverage limits](docs/detection-limitations.md).
 
 Supported fields can include a trailing `webauthn` autocomplete hint. Passkeys remain outside the monitoring scope. See the [compatibility checks](docs/compatibility.md) for the distinction between public-page checks and controlled transmission tests.
 
@@ -69,7 +79,7 @@ If paused, check both the site and global settings. If authorized but unavailabl
 - **Protection modes & per-destination rules:** Choose **Monitor** (observe only), **Warn** (prompt before sending), or **Strict** (cancel matching `fetch`, `XHR`, and `sendBeacon` calls before submit), with per-site and per-destination overrides.
 - **Investigation dashboard & reports:** Review timelines, linked edits, risk priority labels, visual data flow maps, known tracker labels, weekly summaries, and JSON/PDF exports with **Daily totals only** selected by default.
 - **Offline practice & languages:** Includes a built-in **Playground**, **Privacy lessons**, and full UI support in **English**, **हिन्दी**, and **ગુજરાતી**.
-- **Optional browser observation:** Opt into Chrome's `webRequest` metadata to corroborate page reports without inspecting request bodies or headers.
+- **Optional browser observation:** Opt into the browser’s `webRequest` metadata to corroborate page reports without inspecting request bodies or headers.
 
 ## How to Install in Chrome
 

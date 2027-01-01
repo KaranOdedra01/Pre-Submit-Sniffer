@@ -1,5 +1,7 @@
 # Chrome Web Store submission worksheet · 1.4.1
 
+This worksheet is for Chrome only. The [Edge listing](https://microsoftedge.microsoft.com/addons/detail/presubmit-sniffer/agobegaphggjopgjplcmgoobbljkcblm) uses a [separate privacy policy](https://karanodedra01.github.io/Pre-Submit-Sniffer/edge-privacy.html).
+
 Use the extension ZIP from `release:check`. Upload `Pre-Submit-Sniffer-1.4.1.zip` with `manifest.json` at its root. Keep the checksum beside the ZIP for verification. The generated source archive, outer CI archive, screenshots and checksum are separate from the extension upload.
 
 The 1.4.1 interface opens in dark mode by default. Select the sun or moon to switch themes. The popup shows saved activity for the current site and the dashboard separates investigation tools from display preferences.
